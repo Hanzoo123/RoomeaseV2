@@ -232,7 +232,7 @@ Analytics need no endpoint of their own: the charts are worked out in the browse
 
 Notifications for requests, answers, cancellations and new reviews are written to the `notifications` table (as the admin panel does for listing decisions), and the website shows them. Reservation notifications follow the person's "Reservation updates" setting.
 
-**Emails about decisions and requests** (`backend/lib/emails.php`, through Gmail): landlords when an admin approves, sends back, removes or restores their listing (admin panel); landlords when a boarder requests one of their rooms (API); boarders when a landlord approves or declines their request, or deletes the listing (API). Only to active accounts with "Email updates" on (and, for reservation emails, "Reservation updates" / "New reservation requests" on). Sent after the decision is saved, so a failed email never undoes it; `mail.log` records it. Links use `ROOMEASE_SITE_URL` from `.env`, else the address of the request.
+**Emails about decisions and requests** (`backend/lib/emails.php`, through Gmail): landlords when an admin approves, sends back, removes or restores their listing (admin panel); landlords when a boarder requests one of their rooms (API); boarders when a landlord approves or declines their request, or deletes the listing (API); boarders when a landlord messages them (API): once per stretch of unread messages (`conversations.boarder_emailed_at`, added by itself to an older database), and not while the chat was on their screen in the last 2 minutes. Only to active accounts with "Email updates" on (and, for reservation emails, "Reservation updates" / "New reservation requests" on). Sent after the decision is saved, so a failed email never undoes it; `mail.log` records it. Links use `ROOMEASE_SITE_URL` from `.env`, else the address of the request.
 
 **Everyone signed in**
 
@@ -240,7 +240,7 @@ Notifications for requests, answers, cancellations and new reviews are written t
 | --- | --- |
 | ✅ `GET /conversations` | The signed-in person's chats, newest activity first, each with its boarding house, both people, the last message and how many are unread |
 | ✅ `POST /conversations` | `{ listingId, boarderId? }`: opens the chat about a boarding house, starting it if needed. A boarder starts one about a live listing; a landlord, with a boarder who asked for a room in one of their listings |
-| ✅ `GET /conversations/{id}/messages?after=…` | Messages, oldest first; with `after` (a message id), only newer ones. The open chat asks every 5 seconds (WAMP has no WebSockets) |
+| ✅ `GET /conversations/{id}/messages?after=…&seen=1` | Messages, oldest first; with `after` (a message id), only newer ones. The open chat asks every 5 seconds (WAMP has no WebSockets), with `seen=1` while it's on screen, which marks the chat read |
 | ✅ `POST /conversations/{id}/messages` | `{ body }`, up to 2,000 characters; at most 20 a minute per person. Sending also marks the chat read |
 | ✅ `POST /conversations/{id}/read` | Marks the chat read (`boarder_last_read` / `landlord_last_read`), which clears its unread count |
 | ✅ `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `DELETE /notifications/{id}` | The newest 100 and the unread count. Each change answers with the new list. Links are app pages (`/landlord/reservations`, `/landlord/listings/12`) |

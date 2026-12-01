@@ -541,6 +541,8 @@ CREATE TABLE conversations (
     -- Read markers per side, for the unread badges.
     boarder_last_read   TIMESTAMP NULL DEFAULT NULL,
     landlord_last_read  TIMESTAMP NULL DEFAULT NULL,
+    -- When the boarder was last emailed about a landlord's message: one email until they read it.
+    boarder_emailed_at  TIMESTAMP NULL DEFAULT NULL,
     created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_conversation (boarding_house_id, boarder_id),

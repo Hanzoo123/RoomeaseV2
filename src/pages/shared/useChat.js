@@ -26,7 +26,7 @@ export default function useChat(conversation) {
     let active = true
     lastId.current = 0
     const load = async () => {
-      const result = await fetchMessages(latest.current, lastId.current)
+      const result = await fetchMessages(latest.current, lastId.current, document.visibilityState === 'visible')
       if (!active) return
       if (!result.ok) {
         setState((current) => ({ ...current, id, ready: true, error: current.id === id && current.messages.length ? '' : result.error }))

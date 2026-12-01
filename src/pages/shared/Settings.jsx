@@ -63,7 +63,7 @@ function PasswordForm() {
 const TOGGLE_COPY = {
   boarder: {
     reservations: ['Reservation updates', 'Get notified when a landlord approves or declines your request.'],
-    email: (email) => `Also email ${email} when a landlord approves or declines your request.`,
+    email: (email) => `Also email ${email} when a landlord approves or declines your request, or messages you.`,
     tips: ['New listings near you', 'Hear about new boarding houses in your preferred areas.'],
   },
   landlord: {

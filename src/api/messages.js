@@ -39,9 +39,11 @@ export async function openConversation({ listingDbId, boarderDbId }) {
   return response.ok ? { ok: true, conversation: toAppConversation(response.data.conversation) } : response
 }
 
-// Messages oldest first; with `after` (a message id), only newer ones.
-export async function fetchMessages(conversation, after = 0) {
-  const response = await api(`/conversations/${conversation.id}/messages${after ? `?after=${after}` : ''}`)
+// Messages oldest first; with `after` (a message id), only newer ones. `seen`: the chat is on
+// screen, so the server counts them as read (and doesn't email about them).
+export async function fetchMessages(conversation, after = 0, seen = false) {
+  const query = new URLSearchParams({ ...(after && { after: String(after) }), ...(seen && { seen: '1' }) }).toString()
+  const response = await api(`/conversations/${conversation.id}/messages${query ? `?${query}` : ''}`)
   return response.ok ? { ok: true, messages: response.data.messages.map((message) => toAppMessage(message, conversation.people)) } : response
 }
 

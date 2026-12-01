@@ -4,7 +4,8 @@
 //   from the admin panel, admin/includes/listing_actions.php);
 // - landlords, when a boarder requests a room in one of their listings (sent from the API);
 // - boarders, when a landlord approves or declines their reservation request, or deletes the
-//   listing they asked about (sent from the API).
+//   listing they asked about (sent from the API);
+// - boarders, when a landlord messages them, once until they read the chat (sent from the API).
 // Only to active accounts with Settings > Notifications > "Email updates" on (and, for
 // reservations, "Reservation updates" on too). When email isn't set up in .env, nothing is
 // sent or logged. A failed email never undoes the decision; backend/logs/mail.log has it.
@@ -32,10 +33,13 @@ function wants_decision_email(PDO $pdo, array $person, $aboutReservations)
   return $preferences['email_updates'] && (!$aboutReservations || $preferences['reservation_alerts']);
 }
 
-// Sends one decision email in RoomEase's style: a greeting, the paragraphs and a button.
-function send_decision_email($to, $firstName, $subject, array $paragraphs, $buttonLabel, $url)
+// Sends one email in RoomEase's style: a greeting, the paragraphs, optionally a quote (e.g. a
+// message, line breaks kept) and more paragraphs after it, and a button.
+function send_decision_email($to, $firstName, $subject, array $paragraphs, $buttonLabel, $url, $quote = null, array $after = [])
 {
-  $text = "Hi $firstName,\r\n\r\n" . implode("\r\n\r\n", $paragraphs) . "\r\n\r\n$buttonLabel: $url\r\n\r\nRoomEase\r\n";
+  $quoteText = $quote === null ? '' : "\r\n\r\n" . preg_replace('/^/m', '    ', str_replace("\r", '', $quote));
+  $afterText = $after ? "\r\n\r\n" . implode("\r\n\r\n", $after) : '';
+  $text = "Hi $firstName,\r\n\r\n" . implode("\r\n\r\n", $paragraphs) . $quoteText . $afterText . "\r\n\r\n$buttonLabel: $url\r\n\r\nRoomEase\r\n";
   $e = function ($value) {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
   };
@@ -46,6 +50,8 @@ function send_decision_email($to, $firstName, $subject, array $paragraphs, $butt
     . '<p style="margin:0 0 28px;font-size:20px;font-weight:700;color:#166534;">RoomEase</p>'
     . '<p style="margin:0 0 16px;">Hi ' . $e($firstName) . ',</p>';
   foreach ($paragraphs as $paragraph) $html .= '<p style="margin:0 0 16px;">' . $e($paragraph) . '</p>';
+  if ($quote !== null) $html .= '<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid #166534;background:#ffffff;border-radius:6px;white-space:pre-wrap;">' . $e($quote) . '</blockquote>';
+  foreach ($after as $paragraph) $html .= '<p style="margin:0 0 16px;">' . $e($paragraph) . '</p>';
   $html .= '<p style="margin:24px 0 0;"><a href="' . $e($url) . '" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#166534;color:#ffffff;text-decoration:none;font-weight:600;">' . $e($buttonLabel) . '</a></p>'
     . '<p style="margin:28px 0 0;color:#5c6b66;font-size:13px;">You get these because "Email updates" is on in your RoomEase settings.</p>'
     . '</div></body></html>';
@@ -113,6 +119,42 @@ function email_new_request(PDO $pdo, $reservationId)
     $row['message'] ? "Their message: \"{$row['message']}\"" : null,
     'Approve or decline it on RoomEase; they\'ll be told either way. Their phone number and email are with the request.',
   ])), 'Review the request', site_url('landlord/reservations'));
+}
+
+// To the boarder, when the landlord sends them a message. One email per stretch of unread
+// messages: none while the boarder has the chat open (it was seen in the last 2 minutes),
+// and none again until they've read the chat since the last email. True if sent.
+function email_new_message(PDO $pdo, $messageId)
+{
+  $select = 'SELECT m.body, c.conversation_id, c.boarder_last_read, c.boarder_emailed_at, b.name AS listing,
+      l.first_name AS l_first, l.last_name AS l_last, u.user_id, u.email, u.first_name, u.is_active, u.deleted_at
+    FROM messages m JOIN conversations c ON c.conversation_id = m.conversation_id
+    JOIN boarding_houses b ON b.boarding_house_id = c.boarding_house_id
+    JOIN users l ON l.user_id = c.landlord_id JOIN users u ON u.user_id = c.boarder_id
+    WHERE m.message_id = ? AND m.sender_id = c.landlord_id';
+  try {
+    $stmt = $pdo->prepare($select);
+    $stmt->execute([$messageId]);
+  } catch (PDOException $error) {
+    // A database imported before boarder_emailed_at existed gets it now.
+    if ($error->getCode() !== '42S22') throw $error;
+    $pdo->exec('ALTER TABLE conversations ADD COLUMN boarder_emailed_at TIMESTAMP NULL DEFAULT NULL AFTER landlord_last_read');
+    $stmt = $pdo->prepare($select);
+    $stmt->execute([$messageId]);
+  }
+  $row = $stmt->fetch(PDO::FETCH_ASSOC);
+  if (!$row || !wants_decision_email($pdo, $row, false)) return false;
+  $lastRead = $row['boarder_last_read'] ? strtotime($row['boarder_last_read']) : 0;
+  if ($lastRead > time() - 120) return false; // reading along right now
+  if ($row['boarder_emailed_at'] && strtotime($row['boarder_emailed_at']) >= $lastRead) return false; // already told
+
+  $landlord = trim($row['l_first'] . ' ' . $row['l_last']);
+  $body = mb_strlen($row['body']) > 1000 ? mb_substr($row['body'], 0, 1000) . '…' : $row['body'];
+  $sent = send_decision_email($row['email'], $row['first_name'], "$landlord sent you a message about {$row['listing']}", ["$landlord wrote:"],
+    'Reply on RoomEase', site_url("boarder/messages/{$row['conversation_id']}"), $body,
+    ['You won\'t get another email about this chat until you\'ve read it.']);
+  if ($sent === true) $pdo->prepare('UPDATE conversations SET boarder_emailed_at = NOW() WHERE conversation_id = ?')->execute([$row['conversation_id']]);
+  return $sent;
 }
 
 // After a landlord approves or declines a request (or deletes the listing, which declines

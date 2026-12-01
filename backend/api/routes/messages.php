@@ -47,12 +47,14 @@ function route_start_conversation()
   ok(['conversation' => $conversation], $insert->rowCount() ? 201 : 200);
 }
 
-// GET /conversations/{id}/messages?after=<message id>: oldest first; with `after`, only newer
-// ones (what the app asks for while the chat is open).
+// GET /conversations/{id}/messages?after=<message id>&seen=1: oldest first; with `after`, only
+// newer ones (what the app asks for while the chat is open). seen=1: the chat is on screen,
+// so it counts as read (and the boarder isn't emailed about messages they're reading).
 function route_conversation_messages($params)
 {
   $user = require_user();
   $conversation = conversation_or_404($params['id'], $user);
+  if (($_GET['seen'] ?? '') === '1') mark_read($conversation, $user);
   $after = max(0, (int) ($_GET['after'] ?? 0));
   $stmt = db()->prepare('SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? AND message_id > ? ORDER BY message_id DESC LIMIT 500) newest ORDER BY message_id');
   $stmt->execute([$conversation['conversation_id'], $after]);
@@ -78,6 +80,8 @@ function route_send_message($params)
   db()->prepare('INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)')->execute([$conversation['conversation_id'], $user['user_id'], $text]);
   $id = (int) db()->lastInsertId();
   mark_read($conversation, $user);
+  // A landlord's message reaches the boarder by email too, if they're away (see emails.php).
+  if ((int) $user['user_id'] === (int) $conversation['landlord_id']) email_new_message(db(), $id);
   $stmt = db()->prepare('SELECT * FROM messages WHERE message_id = ?');
   $stmt->execute([$id]);
   ok(['message' => public_message($stmt->fetch())], 201);

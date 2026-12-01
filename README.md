@@ -49,7 +49,8 @@ Once Gmail is set up, RoomEase emails:
 - **reset codes** for "Forgot password";
 - **landlords**, when a boarder requests one of their rooms (with the room, move-in date and the boarder's message);
 - **landlords**, when an admin approves, sends back (with the reason), removes or restores their listing;
-- **boarders**, when a landlord approves their request (with the landlord's number) or declines it (with the reason), including when the landlord deletes the listing.
+- **boarders**, when a landlord approves their request (with the landlord's number) or declines it (with the reason), including when the landlord deletes the listing;
+- **boarders**, when a landlord messages them (with the message and a Reply link): once until they read the chat, and not while they have it open.
 
 These emails go only to people with **Email updates** on in Settings (it's on by default). Emails about reservations also need **Reservation updates** (boarders) or **New reservation requests** (landlords) on, which also control the reservation notifications on the website. These settings are saved in MySQL. A decision or request always goes through, even if its email can't be sent. Links in emails use the address of the page the decision was made on; set `ROOMEASE_SITE_URL` in `.env` (e.g. your ngrok or real address) if people open emails on other devices.
 
