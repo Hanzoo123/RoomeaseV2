@@ -1,7 +1,8 @@
 <?php
-// Emails about decisions, to the person each decision is about:
+// Emails about decisions and requests, to the person each one is about:
 // - landlords, when an admin approves, sends back, removes or restores their listing (sent
 //   from the admin panel, admin/includes/listing_actions.php);
+// - landlords, when a boarder requests a room in one of their listings (sent from the API);
 // - boarders, when a landlord approves or declines their reservation request, or deletes the
 //   listing they asked about (sent from the API).
 // Only to active accounts with Settings > Notifications > "Email updates" on (and, for
@@ -88,6 +89,30 @@ function email_listing_decision(PDO $pdo, $listingId, $action, $reason = '')
       return false;
   }
   return send_decision_email($row['email'], $row['first_name'], $subject, $paragraphs, 'Open your listing', site_url("landlord/listings/$listingId"));
+}
+
+// To the landlord, when a boarder requests one of their rooms. True if sent; false or a
+// reason if not.
+function email_new_request(PDO $pdo, $reservationId)
+{
+  $stmt = $pdo->prepare('SELECT v.move_in_date, v.message, r.name AS room, r.monthly_rent, t.room_type_name AS type, b.name AS listing,
+      u.first_name AS b_first, u.last_name AS b_last,
+      l.user_id, l.email, l.first_name, l.is_active, l.deleted_at
+    FROM reservations v JOIN rooms r ON r.room_id = v.room_id JOIN room_types t ON t.room_type_id = r.room_type_id
+    JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
+    JOIN users u ON u.user_id = v.boarder_id JOIN users l ON l.user_id = b.landlord_id WHERE v.reservation_id = ?');
+  $stmt->execute([$reservationId]);
+  $row = $stmt->fetch(PDO::FETCH_ASSOC);
+  if (!$row || !wants_decision_email($pdo, $row, true)) return false;
+
+  $boarder = trim($row['b_first'] . ' ' . $row['b_last']);
+  $moveIn = date('F j, Y', strtotime($row['move_in_date']));
+  $rent = '₱' . number_format((float) $row['monthly_rent']);
+  return send_decision_email($row['email'], $row['first_name'], "New request: $boarder wants {$row['room']} at {$row['listing']}", array_values(array_filter([
+    "$boarder would like {$row['room']} ({$row['type']}, $rent a month) at {$row['listing']}, moving in on $moveIn.",
+    $row['message'] ? "Their message: \"{$row['message']}\"" : null,
+    'Approve or decline it on RoomEase; they\'ll be told either way. Their phone number and email are with the request.',
+  ])), 'Review the request', site_url('landlord/reservations'));
 }
 
 // After a landlord approves or declines a request (or deletes the listing, which declines

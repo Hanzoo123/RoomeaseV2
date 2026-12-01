@@ -47,10 +47,11 @@ If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP th
 
 Once Gmail is set up, RoomEase emails:
 - **reset codes** for "Forgot password";
+- **landlords**, when a boarder requests one of their rooms (with the room, move-in date and the boarder's message);
 - **landlords**, when an admin approves, sends back (with the reason), removes or restores their listing;
 - **boarders**, when a landlord approves their request (with the landlord's number) or declines it (with the reason), including when the landlord deletes the listing.
 
-Decision emails go only to people with **Email updates** on in Settings (it's on by default); boarders also need **Reservation updates** on, which also controls the reservation notifications on the website. These settings are saved in MySQL. A decision always goes through, even if its email can't be sent. Links in emails use the address of the page the decision was made on; set `ROOMEASE_SITE_URL` in `.env` (e.g. your ngrok or real address) if people open emails on other devices.
+These emails go only to people with **Email updates** on in Settings (it's on by default). Emails about reservations also need **Reservation updates** (boarders) or **New reservation requests** (landlords) on, which also control the reservation notifications on the website. These settings are saved in MySQL. A decision or request always goes through, even if its email can't be sent. Links in emails use the address of the page the decision was made on; set `ROOMEASE_SITE_URL` in `.env` (e.g. your ngrok or real address) if people open emails on other devices.
 
 "Forgot password" emails a 6-digit code. Until email is set up, the code is shown on the screen instead, but only to someone browsing on the WAMP computer itself.
 

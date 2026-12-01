@@ -68,7 +68,7 @@ const TOGGLE_COPY = {
   },
   landlord: {
     reservations: ['New reservation requests', 'Get notified when a boarder requests a room.'],
-    email: (email) => `Also email ${email} when an admin approves, sends back, removes or restores your listing.`,
+    email: (email) => `Also email ${email} when a boarder requests a room, and when an admin approves, sends back, removes or restores your listing.`,
     tips: ['Listing tips', 'Occasional tips to get more reservations.'],
   },
 }

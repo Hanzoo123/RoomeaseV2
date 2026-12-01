@@ -91,6 +91,8 @@ function route_create_reservation()
   $id = (int) db()->lastInsertId();
   $name = trim($user['first_name'] . ' ' . $user['last_name']);
   notify_about_reservation($room['landlord_id'], 'New reservation request', "$name wants {$room['name']} at {$room['listing_name']}, moving in " . $date->format('M j, Y') . '.', '/landlord/reservations');
+  // And by email, if the landlord wants that (the request is saved either way).
+  email_new_request(db(), $id);
   ok(['reservation' => load_reservations('v.reservation_id = ?', [$id])[0]], 201);
 }
 

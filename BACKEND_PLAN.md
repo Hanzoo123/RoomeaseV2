@@ -203,7 +203,7 @@ The CSRF check runs on every non-GET request before your function.
 | --- | --- |
 | ✅ `GET /favorites`, `PUT /favorites/{listingId}`, `DELETE /favorites/{listingId}` | Saved listings (MySQL ids, newest first). Only live listings can be saved |
 | ✅ `GET /reservations` | The boarder's requests, newest first, each with its room, boarding house, landlord (name and number) and status: `pending`, `accepted`, `declined` (with the landlord's reason) or `cancelled` |
-| ✅ `POST /reservations` | `{ roomId, moveIn, message? }`. The room must be in a live listing and have a free bed; the move-in date today to a year ahead. One waiting request per boarding house, and at most 5 waiting at a time. The landlord gets a notification |
+| ✅ `POST /reservations` | `{ roomId, moveIn, message? }`. The room must be in a live listing and have a free bed; the move-in date today to a year ahead. One waiting request per boarding house, and at most 5 waiting at a time. The landlord gets a notification, and an email (see below) |
 | ✅ `POST /reservations/{id}/cancel` | Only while it's still waiting. The landlord gets a notification |
 | ✅ `POST /listings/{id}/reviews` | `{ rating, comment }`, only after an approved stay. One review per boarder per boarding house: posting again edits it |
 | ✅ `DELETE /reviews/{id}` | The boarder's own review |
@@ -232,7 +232,7 @@ Analytics need no endpoint of their own: the charts are worked out in the browse
 
 Notifications for requests, answers, cancellations and new reviews are written to the `notifications` table (as the admin panel does for listing decisions), and the website shows them. Reservation notifications follow the person's "Reservation updates" setting.
 
-**Decision emails** (`backend/lib/emails.php`, through Gmail): landlords when an admin approves, sends back, removes or restores their listing (admin panel); boarders when a landlord approves or declines their request, or deletes the listing (API). Only to active accounts with "Email updates" on (and, for boarders, "Reservation updates" on). Sent after the decision is saved, so a failed email never undoes it; `mail.log` records it. Links use `ROOMEASE_SITE_URL` from `.env`, else the address of the request.
+**Emails about decisions and requests** (`backend/lib/emails.php`, through Gmail): landlords when an admin approves, sends back, removes or restores their listing (admin panel); landlords when a boarder requests one of their rooms (API); boarders when a landlord approves or declines their request, or deletes the listing (API). Only to active accounts with "Email updates" on (and, for reservation emails, "Reservation updates" / "New reservation requests" on). Sent after the decision is saved, so a failed email never undoes it; `mail.log` records it. Links use `ROOMEASE_SITE_URL` from `.env`, else the address of the request.
 
 **Everyone signed in**
 
