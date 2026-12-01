@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Info } from 'lucide-react'
-import PageHero from './PageHero'
+import { PageBanner, photo } from '../../components/site/SiteParts'
 
 // Adapted from the PHP version's legal pages to what this app stores and does.
 // Update the date when the wording changes.
@@ -145,15 +145,15 @@ function Terms() {
 }
 
 const PAGES = {
-  privacy: { title: 'Privacy Policy', lede: 'What RoomEase keeps about you, why, and who can see it.', Body: Privacy },
-  terms: { title: 'Terms & Conditions', lede: 'The rules for using RoomEase, in plain language.', Body: Terms },
+  privacy: { title: 'Privacy', accent: 'Policy', lede: 'What RoomEase keeps about you, why, and who can see it.', Body: Privacy },
+  terms: { title: 'Terms &', accent: 'Conditions', lede: 'The rules for using RoomEase, in plain language.', Body: Terms },
 }
 
 export default function Legal({ page }) {
-  const { title, lede, Body } = PAGES[page]
+  const { title, accent, lede, Body } = PAGES[page]
   return (
     <div className="page-enter">
-      <PageHero title={title} lede={lede} />
+      <PageBanner current={`${title} ${accent}`} title={title} accent={accent} lede={lede} image={photo('pages/about-header')} />
       <section className="py-5">
         <div className="container" style={{ maxWidth: '48rem' }}>
           <p className="small text-body-secondary">Last updated {UPDATED}</p>

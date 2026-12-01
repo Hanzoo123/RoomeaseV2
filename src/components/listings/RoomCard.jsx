@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, CookingPot, DoorClosed, Heart, Navigation, SquareParking, Users, WashingMachine, Wifi } from 'lucide-react'
+import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, CookingPot, DoorClosed, Heart, Navigation, SquareParking, Star, Users, WashingMachine, Wifi } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
@@ -98,6 +98,86 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
             View Details
           </Link>
           <CompareButton listing={listing} />
+        </div>
+      </div>
+    </article>
+  )
+}
+
+// The public Find Place to Stay card: name and rating on top, amenity pills beside them,
+// then the photo with the rent and room details next to it.
+export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }) {
+  const { ratingOf } = useData()
+  const paths = useSitePaths()
+  const rating = ratingOf(listing.id)
+  const pills = listing.amenities.slice(0, 4)
+  const extra = listing.amenities.length - pills.length
+  const types = listing.roomTypes ?? [listing.roomType]
+  const full = listing.availableRooms === 0
+  return (
+    <article className="list-card">
+      <header className="list-card-head">
+        <div>
+          <h3>
+            <Link to={paths.room(listing.id)}>{listing.name}</Link>
+          </h3>
+          <p className="list-card-meta">
+            {rating.count ? (
+              <span className="d-inline-flex align-items-center gap-1">
+                <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" />
+                <strong>{rating.average.toFixed(1)}</strong>/5 ({rating.count} {rating.count === 1 ? 'review' : 'reviews'})
+              </span>
+            ) : (
+              <span>No reviews yet</span>
+            )}
+            <span aria-hidden="true">|</span>
+            <span>
+              {listing.area}, {listing.city}
+            </span>
+          </p>
+        </div>
+        <ul className="amen-pills" aria-label="Amenities">
+          {pills.map((amenity) => (
+            <li key={amenity}>{amenity}</li>
+          ))}
+          {extra > 0 && <li>+{extra} more</li>}
+        </ul>
+      </header>
+      <div className="list-card-body">
+        <div className="list-card-photo">
+          <ListingImage listing={listing} kind="room" />
+          <Tag className="position-absolute top-0 start-0 m-3 shadow-sm">{availabilityOf(listing)}</Tag>
+          <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
+        </div>
+        <div className="list-card-info">
+          <p className="mini-label">Room types &amp; rent / month</p>
+          <dl className="info-list">
+            <div>
+              <dt>{types.join(' · ')}</dt>
+              <dd>
+                <small>from</small> <strong>{rentLabel(listing)}</strong>
+              </dd>
+            </div>
+            <div>
+              <dt>Rooms available</dt>
+              <dd>{full ? 'None right now' : `${listing.availableRooms} of ${listing.totalRooms}`}</dd>
+            </div>
+            {distance && (
+              <div>
+                <dt className="d-inline-flex align-items-center gap-1">
+                  <Navigation size={13} aria-hidden="true" />
+                  Distance
+                </dt>
+                <dd>{distance}</dd>
+              </div>
+            )}
+          </dl>
+          <div className="list-card-actions">
+            <Link to={paths.room(listing.id)} className="pill pill-primary pill-sm">
+              View details
+            </Link>
+            <CompareButton listing={listing} />
+          </div>
         </div>
       </div>
     </article>

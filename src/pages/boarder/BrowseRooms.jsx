@@ -1,10 +1,11 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpDown, LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Navigation, Scale, Search, SearchX, Users } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
-import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, ROOM_TYPES, VSU_COORDS } from '../../data/mockData'
+import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, rentLabel, ROOM_TYPES, VSU_COORDS } from '../../data/mockData'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
-import RoomCard, { FEATURE_ICONS } from '../../components/listings/RoomCard'
+import RoomCard, { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
+import MapView from '../../components/map/MapView'
 import ResultsMap from '../../components/map/ResultsMap'
 import useMyLocation from '../../components/map/useMyLocation'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
@@ -51,6 +52,7 @@ function matches(listing, filters, distanceOf) {
 export default function BrowseRooms() {
   const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, ratingOf, compare } = useData()
   const paths = useSitePaths()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { position, locating, locate } = useMyLocation()
 
@@ -111,60 +113,69 @@ export default function BrowseRooms() {
   const hasFilters = [...params.keys()].some((key) => key !== 'sort' && key !== 'view')
   const view = params.get('view') === 'map' ? 'map' : 'grid'
 
+  const actions = (
+    <>
+      <button type="button" className={`btn ${filters.from === 'me' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={findNearMe} disabled={locating}>
+        {locating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
+        {locating ? 'Finding you…' : 'Near me'}
+      </button>
+      {compare.length > 0 && (
+        <Link to={paths.compare} className="btn btn-outline-primary">
+          <Scale size={16} aria-hidden="true" />
+          Compare ({compare.length})
+        </Link>
+      )}
+    </>
+  )
+
   return (
     <div>
-      <PageHeader
-        title={paths.isPublic ? 'Find a Place to Stay' : 'Browse Rooms'}
-        subtitle={listingsReady ? `${publicListings.length} approved boarding houses in Baybay City` : 'Loading boarding houses…'}
-        actions={
-          <>
-            <button type="button" className={`btn ${filters.from === 'me' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={findNearMe} disabled={locating}>
-              {locating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
-              {locating ? 'Finding you…' : 'Near me'}
-            </button>
-            {compare.length > 0 && (
-              <Link to={paths.compare} className="btn btn-outline-primary">
-                <Scale size={16} aria-hidden="true" />
-                Compare ({compare.length})
-              </Link>
-            )}
-          </>
-        }
-      />
+      {paths.isPublic ? (
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+          <p className="lede-muted mb-0">{listingsReady ? `${publicListings.length} approved boarding houses in Baybay City` : 'Loading boarding houses…'}</p>
+          <div className="d-flex flex-wrap gap-2">{actions}</div>
+        </div>
+      ) : (
+        <PageHeader title="Browse Rooms" subtitle={listingsReady ? `${publicListings.length} approved boarding houses in Baybay City` : 'Loading boarding houses…'} actions={actions} />
+      )}
 
       <section className="card">
         <div className="card-body p-3 p-sm-4 d-flex flex-column gap-3">
-          <div className="input-icon">
-            <Search size={16} className="lead-icon" aria-hidden="true" />
-            <input
-              type="search"
-              value={filters.q}
-              onChange={(event) => setFilter('q', event.target.value)}
-              placeholder="Search by name, street or barangay"
-              aria-label="Search boarding houses"
-              className="form-control rounded-3"
-              style={{ height: '3rem' }}
-            />
-          </div>
+          {!paths.isPublic && (
+            <div className="input-icon">
+              <Search size={16} className="lead-icon" aria-hidden="true" />
+              <input
+                type="search"
+                value={filters.q}
+                onChange={(event) => setFilter('q', event.target.value)}
+                placeholder="Search by name, street or barangay"
+                aria-label="Search boarding houses"
+                className="form-control rounded-3"
+                style={{ height: '3rem' }}
+              />
+            </div>
+          )}
 
           <div className="row g-3">
-            <div className="col-sm-6 col-lg-3">
-              <SelectBox label="Location" icon={MapPin} value={filters.location} onChange={(value) => setFilter('location', value)}>
-                <option value="">All of Baybay City</option>
-                {AREAS.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
-                ))}
-              </SelectBox>
-            </div>
-            <div className="col-sm-6 col-lg-3">
+            {!paths.isPublic && (
+              <div className="col-sm-6 col-lg-3">
+                <SelectBox label="Location" icon={MapPin} value={filters.location} onChange={(value) => setFilter('location', value)}>
+                  <option value="">All of Baybay City</option>
+                  {AREAS.map((area) => (
+                    <option key={area} value={area}>
+                      {area}
+                    </option>
+                  ))}
+                </SelectBox>
+              </div>
+            )}
+            <div className={`col-sm-6 ${paths.isPublic ? 'col-lg-4' : 'col-lg-3'}`}>
               <RentBox label="Min Rent" value={filters.min} onChange={(value) => setFilter('min', value)} />
             </div>
-            <div className="col-sm-6 col-lg-3">
+            <div className={`col-sm-6 ${paths.isPublic ? 'col-lg-4' : 'col-lg-3'}`}>
               <RentBox label="Max Rent" value={filters.max} onChange={(value) => setFilter('max', value)} />
             </div>
-            <div className="col-sm-6 col-lg-3">
+            <div className={`col-sm-6 ${paths.isPublic ? 'col-lg-4' : 'col-lg-3'}`}>
               <SelectBox label="Room Type" value={filters.roomType} onChange={(value) => setFilter('roomType', value)}>
                 <option value="">Any Type</option>
                 {ROOM_TYPES.map((type) => (
@@ -288,7 +299,7 @@ export default function BrowseRooms() {
         </p>
         <div className="btn-group btn-group-sm" role="group" aria-label="Results view">
           {[
-            ['grid', 'Grid', LayoutGrid],
+            ['grid', paths.isPublic ? 'List' : 'Grid', LayoutGrid],
             ['map', 'Map', MapIcon],
           ].map(([value, label, Icon]) => (
             <button
@@ -311,6 +322,33 @@ export default function BrowseRooms() {
         <ListingsError error={listingsError} onRetry={reloadListings} />
       ) : results.length > 0 && view === 'map' ? (
         <ResultsMap listings={results} distanceOf={distanceOf} originLabel={origin.label} myLocation={filters.from === 'me' ? position : null} />
+      ) : results.length > 0 && paths.isPublic ? (
+        <div className="row g-4">
+          <div className="col-xl-7 d-flex flex-column gap-4 stagger">
+            {results.map((listing) => (
+              <RoomListCard
+                key={listing.id}
+                listing={listing}
+                isFavorite={favorites.includes(listing.id)}
+                onToggleFavorite={toggleFavorite}
+                distance={showDistance ? `${formatDistance(distanceOf(listing))} from ${origin.label}` : null}
+              />
+            ))}
+          </div>
+          <div className="col-xl-5">
+            <aside className="side-map" aria-label="Map of the results">
+              <h2>Map of results</h2>
+              <div className="frame">
+                <MapView
+                  markers={results.map((listing) => ({ id: listing.id, coords: listing.coords, label: rentLabel(listing) }))}
+                  onMarkerClick={(id) => navigate(paths.room(id))}
+                  label="Map showing the boarding houses in the results"
+                  style={{ height: '100%', borderRadius: '27px' }}
+                />
+              </div>
+            </aside>
+          </div>
+        </div>
       ) : results.length > 0 ? (
         <div className="row g-4 stagger">
           {results.map((listing) => (

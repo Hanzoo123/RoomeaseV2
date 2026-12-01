@@ -1,0 +1,622 @@
+/*
+ * Public website look. The layout follows the "HOUSE" booking-app template (Figma community
+ * file): a transparent header over a photo banner, serif headings with small spaced
+ * eyebrows, big rounded cards, pill buttons and dark bands. The colors are RoomEase's own
+ * (the --accent / --sidebar variables from index.css), so nothing here picks a color of its own
+ * apart from white and the light tints mixed from those variables.
+ * Everything is scoped to .site, so the dashboards keep their current look.
+ */
+
+.site {
+  --f-display: "Abril Fatface", Georgia, "Times New Roman", serif;
+  --f-body: "Open Sans Variable", "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-bg: color-mix(in srgb, var(--accent-soft) 55%, #fff);
+  --site-surface: #fff;
+  --site-frame: #fff;
+  --site-dark: var(--sidebar);
+  --site-dark-2: color-mix(in srgb, var(--sidebar) 80%, #fff);
+  --site-dot: color-mix(in srgb, var(--accent) 24%, #fff);
+  --site-shadow: 0 18px 50px rgba(15, 27, 51, 0.08);
+  --bs-body-font-family: var(--f-body);
+  font-family: var(--f-body);
+  background: var(--site-bg);
+  color: var(--ink);
+}
+
+[data-bs-theme="dark"] .site {
+  --site-bg: var(--page);
+  --site-surface: var(--bs-body-bg);
+  --site-frame: var(--bs-body-bg);
+  --site-dark: var(--sidebar-deep);
+  --site-dark-2: color-mix(in srgb, var(--sidebar) 88%, #fff);
+  --site-dot: rgba(255, 255, 255, 0.12);
+  --site-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.site h1,
+.site h2,
+.site .display {
+  font-family: var(--f-display);
+  font-weight: 400 !important;
+  letter-spacing: 0;
+  line-height: 1.18;
+}
+
+.site .display-font {
+  font-family: var(--f-display);
+  font-weight: 400 !important;
+  letter-spacing: 0;
+}
+
+/* ---------- Small pieces ---------- */
+.eyebrow {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+
+[data-bs-theme="dark"] .site .eyebrow,
+.s-dark .eyebrow,
+.site-banner .eyebrow {
+  color: var(--accent-light);
+}
+
+.s-title {
+  font-size: clamp(2rem, 1.1rem + 2.7vw, 3.1rem);
+  margin-bottom: 0;
+}
+
+.s-pad {
+  padding: 6.25rem 0;
+}
+
+@media (max-width: 767.98px) {
+  .s-pad {
+    padding: 4rem 0;
+  }
+}
+
+.s-dark {
+  background: var(--site-dark);
+  color: #fff;
+}
+
+.s-dark .s-title,
+.s-dark h2,
+.s-dark h3 {
+  color: #fff;
+}
+
+.lede-muted {
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.s-dark .lede-muted {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.dots {
+  position: absolute;
+  width: 112px;
+  height: 84px;
+  background-image: radial-gradient(circle, var(--site-dot) 2.4px, transparent 2.9px);
+  background-size: 21px 21px;
+  pointer-events: none;
+}
+
+/* Pill buttons: spaced capitals, fully rounded */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1.05rem 2.1rem;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  font-family: var(--f-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+
+.pill:hover {
+  transform: translateY(-1px);
+}
+
+.pill-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(var(--accent-rgb), 0.32);
+}
+
+.pill-primary:hover {
+  background: var(--accent-hover);
+  color: #fff;
+}
+
+.pill-light {
+  background: #fff;
+  color: var(--accent-hover);
+  box-shadow: 0 10px 24px rgba(10, 28, 72, 0.18);
+}
+
+.pill-light:hover {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.pill-outline {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+
+.pill-outline:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .site .pill-outline {
+  border-color: var(--accent-light);
+  color: var(--accent-light);
+}
+
+.pill-ghost {
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.pill-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.pill-sm {
+  padding: 0.8rem 1.5rem;
+  font-size: 0.75rem;
+}
+
+.arrow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.arrow-link:hover {
+  color: var(--accent-hover);
+}
+
+.arrow-link:hover svg {
+  transform: translateX(3px);
+}
+
+.arrow-link svg {
+  transition: transform 0.15s;
+}
+
+[data-bs-theme="dark"] .site .arrow-link {
+  color: var(--accent-light);
+}
+
+.s-dark .arrow-link {
+  color: #fff;
+}
+
+/* A photo in a thick light frame with soft corners */
+.frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--site-frame);
+  border: 10px solid var(--site-frame);
+  border-radius: 38px;
+  box-shadow: var(--site-shadow);
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 27px;
+}
+
+.round-card {
+  background: var(--site-surface);
+  border-radius: 34px;
+  box-shadow: var(--site-shadow);
+}
+
+.icon-soft {
+  color: var(--accent-light);
+  flex: none;
+}
+
+/* ---------- Header: contact strip + transparent bar over the banner ---------- */
+.site-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  color: #fff;
+}
+
+.site-header.is-solid {
+  position: sticky;
+  background: var(--accent);
+  box-shadow: 0 8px 28px rgba(10, 28, 72, 0.28);
+}
+
+[data-bs-theme="dark"] .site .site-header.is-solid {
+  background: var(--site-dark);
+}
+
+.site-topbar {
+  background: var(--accent);
+  border-radius: 0 0 28px 28px;
+  font-size: 0.8125rem;
+}
+
+.site-topbar .inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  height: 54px;
+  padding: 0 1.5rem;
+}
+
+.site-topbar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.site-topbar a:hover {
+  text-decoration: underline;
+}
+
+.site-topbar .group {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.site-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: 96px;
+}
+
+.is-solid .site-bar {
+  height: 80px;
+}
+
+.site-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  text-decoration: none;
+  flex: none;
+}
+
+.site-logo:hover {
+  color: #fff;
+}
+
+.site-logo .word {
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.site-nav {
+  display: flex;
+  gap: 2.1rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  display: block;
+  padding: 0.5rem 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.86);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.site-nav a:hover,
+.site-nav a.active {
+  color: #fff;
+  border-bottom-color: var(--accent-light);
+}
+
+.site-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: none;
+}
+
+.site-actions .icon-btn,
+.site-burger {
+  color: #fff;
+}
+
+.site-actions .icon-btn:hover,
+.site-burger:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.site-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  text-decoration: none;
+  padding: 0 0.5rem;
+}
+
+.site-link:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.site-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+@media (max-width: 991.98px) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-bar {
+    height: 78px;
+    justify-content: space-between;
+  }
+
+  .site-burger {
+    display: inline-flex;
+  }
+
+  .site-actions .hide-md {
+    display: none;
+  }
+
+  .site-topbar {
+    border-radius: 0;
+  }
+
+  .site-topbar .group.right {
+    display: none;
+  }
+
+  .site-menu {
+    display: block;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+    border-radius: 24px;
+    background: var(--site-dark);
+    box-shadow: 0 18px 40px rgba(10, 28, 72, 0.4);
+  }
+
+  .is-solid .site-menu {
+    border-radius: 0 0 24px 24px;
+    margin: 0;
+  }
+
+  .site-menu a.m-link {
+    display: block;
+    padding: 0.9rem 0.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.88);
+    text-decoration: none;
+  }
+
+  .site-menu a.m-link.active {
+    color: #fff;
+    border-bottom-color: var(--accent-light);
+  }
+}
+
+@media (min-width: 992px) {
+  .site-menu {
+    display: none;
+  }
+}
+
+/* ---------- Banner (inner pages) ---------- */
+.site-banner {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: var(--site-dark);
+  padding: 11.5rem 0 6rem;
+}
+
+.site-banner > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.site-banner .shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--site-dark) 95%, transparent) 0%,
+    color-mix(in srgb, var(--site-dark) 78%, transparent) 42%,
+    color-mix(in srgb, var(--site-dark) 38%, transparent) 100%
+  );
+}
+
+.site-banner .body {
+  position: relative;
+}
+
+.site-banner h1 {
+  font-size: clamp(2.4rem, 1.4rem + 3.4vw, 3.9rem);
+  margin: 0;
+  color: #fff;
+}
+
+.site-banner h1 span {
+  color: var(--accent-light);
+}
+
+.site-banner .lede {
+  max-width: 34rem;
+  margin: 1.5rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-light);
+}
+
+.crumbs a {
+  color: var(--accent-light);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  text-decoration: underline;
+}
+
+.crumbs .current {
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  .site-banner {
+    padding: 9rem 0 4rem;
+  }
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  background: var(--site-dark);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.site-footer h2 {
+  font-size: 1.45rem;
+  color: #fff;
+  margin-bottom: 1.5rem;
+}
+
+.site-footer a {
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.site-footer ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.site-footer ul.links li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.site-footer ul.links li::before {
+  content: "";
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent var(--accent-light);
+  flex: none;
+}
+
+.site-footer .contact-row {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+
+.site-footer .legal {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  margin-top: 3rem;
+  padding: 1.75rem 0 2rem;
+  text-align: center;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* The compare bar and page padding keep working with the new frame */
+.site .pb-compare {
+  padding-bottom: 5.5rem;
+}
+
+/* The dotted decoration would sit on top of headings on a phone */
+@media (max-width: 767.98px) {
+  .dots {
+    display: none;
+  }
+}

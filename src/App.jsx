@@ -14,6 +14,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const About = lazy(() => import('./pages/public/About'))
 const Contact = lazy(() => import('./pages/public/Contact'))
+const Services = lazy(() => import('./pages/public/Services'))
 const Legal = lazy(() => import('./pages/public/Legal'))
 const Notifications = lazy(() => import('./pages/shared/Notifications'))
 const Messages = lazy(() => import('./pages/shared/Messages'))
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="compare" element={<CompareRooms />} />
             <Route path=":listingId" element={<RoomDetails />} />
           </Route>
+          <Route path="services" element={<Services />} />
           <Route path="about" element={<About />} />
           <Route path="contact" element={<Contact />} />
           <Route path="privacy" element={<Legal page="privacy" />} />

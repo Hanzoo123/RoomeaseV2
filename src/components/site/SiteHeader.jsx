@@ -1,0 +1,119 @@
+import { useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import { Mail, MapPin, Menu, X } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { LogoMark } from '../ui/Logo'
+import { ThemeToggle } from '../ui/feedback'
+
+export const SITE_NAV = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/rooms', label: 'Find Place to Stay' },
+  { to: '/services', label: 'Services' },
+  { to: '/about', label: 'About Us' },
+  { to: '/contact', label: 'Contact Us' },
+]
+
+// Contact strip + logo + menu. Over a photo banner it is see-through (`overlay`); on pages
+// without a banner (room details, legal) it is a solid bar that stays at the top.
+export default function SiteHeader({ overlay }) {
+  const { user } = useAuth()
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+
+  return (
+    <header className={`site-header ${overlay ? '' : 'is-solid'}`}>
+      {overlay && (
+        <div className="container">
+          <div className="site-topbar">
+            <div className="inner">
+              <div className="group">
+                <a href="mailto:hello@roomease.ph">
+                  <Mail size={16} aria-hidden="true" />
+                  hello@roomease.ph
+                </a>
+                <span className="d-inline-flex align-items-center gap-2 d-none d-sm-inline-flex">
+                  <MapPin size={16} aria-hidden="true" />
+                  Baybay City, Leyte
+                </span>
+              </div>
+              <div className="group right">
+                <Link to="/signup" state={{ role: 'landlord' }}>
+                  List your property
+                </Link>
+                <Link to="/contact#faq">FAQ</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="container">
+        <div className="site-bar">
+          <Link to="/" className="site-logo" aria-label="RoomEase home" onClick={close}>
+            <LogoMark size={36} tone="light" />
+            <span className="word">RoomEase</span>
+          </Link>
+
+          <nav aria-label="Main" className="d-none d-lg-block mx-auto">
+            <ul className="site-nav">
+              {SITE_NAV.map(({ to, label, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="site-actions">
+            <ThemeToggle />
+            {user ? (
+              <Link to={`/${user.role}`} className="pill pill-light pill-sm hide-md">
+                My dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="site-link hide-md">
+                  Sign in
+                </Link>
+                <Link to="/signup" className="pill pill-light pill-sm hide-md">
+                  Get started
+                </Link>
+              </>
+            )}
+            <button type="button" className="site-burger" aria-expanded={open} aria-controls="site-menu" aria-label="Toggle navigation" onClick={() => setOpen((value) => !value)}>
+              {open ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
+        </div>
+
+        {open && (
+          <nav id="site-menu" className="site-menu" aria-label="Mobile">
+            {SITE_NAV.map(({ to, label, end }) => (
+              <NavLink key={to} to={to} end={end} onClick={close} className={({ isActive }) => `m-link ${isActive ? 'active' : ''}`}>
+                {label}
+              </NavLink>
+            ))}
+            <div className="d-flex gap-2 pt-3">
+              {user ? (
+                <Link to={`/${user.role}`} className="pill pill-light pill-sm flex-grow-1" onClick={close}>
+                  My dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link to="/login" className="pill pill-ghost pill-sm flex-grow-1" onClick={close}>
+                    Sign in
+                  </Link>
+                  <Link to="/signup" className="pill pill-light pill-sm flex-grow-1" onClick={close}>
+                    Get started
+                  </Link>
+                </>
+              )}
+            </div>
+          </nav>
+        )}
+      </div>
+    </header>
+  )
+}

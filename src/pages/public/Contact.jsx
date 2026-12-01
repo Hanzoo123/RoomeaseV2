@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CircleUser, House, Link2, LoaderCircle, Mail, MessageCircle, Send, UserPlus } from 'lucide-react'
+import { ArrowRight, ChevronDown, CircleUser, House, Link2, LoaderCircle, Mail, MapPin, MessageCircle, Send, UserPlus } from 'lucide-react'
 import { USE_API } from '../../config/api'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
-import { publicUrl } from '../../config/base'
+import { VSU_COORDS } from '../../data/mockData'
 import { validateEmail } from '../../data/validation'
+import MapView from '../../components/map/MapView'
+import { Dots, Eyebrow, PageBanner, photo } from '../../components/site/SiteParts'
 import { Notice } from '../../components/ui'
 import { SelectField, TextArea, TextField } from '../../components/ui/form'
-import PageHero from './PageHero'
 
 export const CONTACT_TOPICS = ['A listing is wrong', 'My account', 'Listing my boarding house', 'Something else']
 const LIMITS = { name: 100, email: 150, message: 5000 }
@@ -87,62 +88,60 @@ function ContactForm() {
   }
 
   return (
-    <div id="send" className="card">
-      <div className="card-body p-4 p-lg-5">
-        <h2 className="h4 fw-bold tracking-tight mb-1">Send a message</h2>
-        <p className="small text-body-secondary mb-4">It goes straight to the RoomEase team, and we reply to the address you give.</p>
-        {sentTo && (
-          <div className="mb-3">
-            <Notice>Thank you. Your message has been sent, and we will reply to {sentTo}.</Notice>
+    <div id="send" className="round-card contact-card pill-form">
+      <h2 className="contact-heading">Send a message</h2>
+      <p className="lede-muted">It goes straight to the RoomEase team, and we reply to the address you give.</p>
+      {sentTo && (
+        <div className="mb-3">
+          <Notice>Thank you. Your message has been sent, and we will reply to {sentTo}.</Notice>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3">
+        <div className="row g-3">
+          <div className="col-sm-6">
+            <TextField id="contact-name" label="Your name" autoComplete="name" placeholder="Juan Dela Cruz" maxLength={LIMITS.name} value={form.name} onChange={set('name')} error={errors.name} />
           </div>
-        )}
-        <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3">
-          <div className="row g-3">
-            <div className="col-sm-6">
-              <TextField id="contact-name" label="Your name" autoComplete="name" placeholder="Juan Dela Cruz" maxLength={LIMITS.name} value={form.name} onChange={set('name')} error={errors.name} />
-            </div>
-            <div className="col-sm-6">
-              <TextField
-                id="contact-email"
-                label="Your email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                maxLength={LIMITS.email}
-                value={form.email}
-                onChange={set('email')}
-                error={errors.email}
-              />
-            </div>
+          <div className="col-sm-6">
+            <TextField
+              id="contact-email"
+              label="Your email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              maxLength={LIMITS.email}
+              value={form.email}
+              onChange={set('email')}
+              error={errors.email}
+            />
           </div>
-          <SelectField id="contact-topic" label="What is it about?" value={form.topic} onChange={set('topic')}>
-            {CONTACT_TOPICS.map((topic) => (
-              <option key={topic}>{topic}</option>
-            ))}
-          </SelectField>
-          <TextArea
-            id="contact-message"
-            label="Message"
-            rows={5}
-            placeholder="A listing that is out of date, a question about your account, or anything else"
-            maxLength={LIMITS.message}
-            value={form.message}
-            onChange={set('message')}
-            error={errors.message}
-          />
-          <div className="honeypot" aria-hidden="true">
-            <label htmlFor="contact-website">Leave this empty</label>
-            <input id="contact-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
-          </div>
-          {error && <Notice tone="error">{error}</Notice>}
-          <div>
-            <button type="submit" className="btn btn-primary px-4" style={{ height: '2.75rem' }} disabled={sending}>
-              {sending ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
-              {sending ? 'Sending…' : 'Send message'}
-            </button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <SelectField id="contact-topic" label="What is it about?" value={form.topic} onChange={set('topic')}>
+          {CONTACT_TOPICS.map((topic) => (
+            <option key={topic}>{topic}</option>
+          ))}
+        </SelectField>
+        <TextArea
+          id="contact-message"
+          label="Message"
+          rows={5}
+          placeholder="A listing that is out of date, a question about your account, or anything else"
+          maxLength={LIMITS.message}
+          value={form.message}
+          onChange={set('message')}
+          error={errors.message}
+        />
+        <div className="honeypot" aria-hidden="true">
+          <label htmlFor="contact-website">Leave this empty</label>
+          <input id="contact-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
+        </div>
+        {error && <Notice tone="error">{error}</Notice>}
+        <div>
+          <button type="submit" className="pill pill-primary" disabled={sending}>
+            {sending ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
+            {sending ? 'Sending…' : 'Send message'}
+          </button>
+        </div>
+      </form>
     </div>
   )
 }
@@ -152,110 +151,119 @@ export default function Contact() {
 
   return (
     <div className="page-enter">
-      <PageHero title="Contact RoomEase" lede="A listing that is no longer accurate, a question about your account, or anything else." image={publicUrl('images/pages/contact-header.webp')} />
+      <PageBanner
+        current="Contact Us"
+        title="Contact"
+        accent="RoomEase"
+        lede="A listing that is no longer accurate, a question about your account, or anything else."
+        image={photo('pages/contact-header')}
+      />
 
-      <section className="py-5">
-        <div className="container py-lg-3">
-          <div className="row g-4">
-            <div className="col-lg-7">
+      <section className="s-pad position-relative">
+        <div className="container">
+          <div className="row g-5 align-items-center">
+            <div className="col-lg-6">
               <ContactForm />
             </div>
-            <div className="col-lg-5">
-              <h2 className="h5 fw-semibold">Ways to reach us</h2>
-              <p className="small text-body-secondary">Pick whichever suits you. For anything about one particular room, the landlord on that listing will answer faster than we can.</p>
-              <div className="d-flex flex-column gap-3">
-                <div className="card">
-                  <div className="card-body d-flex gap-3">
-                    <span className="icon-tile flex-shrink-0">
-                      <Mail size={20} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="fw-semibold mb-1">Email</p>
-                      <p className="small text-body-secondary mb-1">For your account, a listing, or anything about the site. We answer ourselves, usually within a few days.</p>
-                      <a href="mailto:hello@roomease.ph" className="small fw-medium text-decoration-none">
-                        hello@roomease.ph
-                      </a>
-                    </div>
+            <div className="col-lg-6 position-relative ps-lg-5">
+              <Dots style={{ top: '-3rem', right: '3rem' }} />
+              <Eyebrow>Stay with us</Eyebrow>
+              <h2 className="s-title">Contact us</h2>
+              <p className="lede-muted mt-4">Pick whichever suits you. For anything about one particular room, the landlord on that listing will answer faster than we can.</p>
+              <ul className="info-rows">
+                <li>
+                  <MapPin size={34} aria-hidden="true" />
+                  <div>
+                    <h3>Our place</h3>
+                    <p>Baybay City, Leyte, Philippines</p>
                   </div>
-                </div>
-                <div className="card">
-                  <div className="card-body d-flex gap-3">
-                    <span className="icon-tile flex-shrink-0">
-                      <House size={20} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="fw-semibold mb-1">A question about a room</p>
-                      <p className="small text-body-secondary mb-1">The landlord’s number is on every listing. For the rent, a visit or a free slot, they will answer faster than we can.</p>
-                      <Link to="/rooms" className="small fw-medium text-decoration-none">
-                        Find a place to stay <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                    </div>
+                </li>
+                <li>
+                  <Mail size={34} aria-hidden="true" />
+                  <div>
+                    <h3>Email address</h3>
+                    <p>
+                      <a href="mailto:hello@roomease.ph">hello@roomease.ph</a>
+                    </p>
+                    <p className="small">For your account, a listing, or anything about the site. We answer ourselves, usually within a few days.</p>
                   </div>
-                </div>
-                <div className="card">
-                  <div className="card-body d-flex gap-3">
-                    <span className="icon-tile flex-shrink-0">
-                      <MessageCircle size={20} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="fw-semibold mb-1">Already a boarder?</p>
-                      <p className="small text-body-secondary mb-0">Use Messages in your dashboard to chat with a landlord about their listing.</p>
-                    </div>
+                </li>
+                <li>
+                  <House size={34} aria-hidden="true" />
+                  <div>
+                    <h3>A question about a room</h3>
+                    <p>The landlord’s number is on every listing.</p>
+                    <Link to="/rooms" className="arrow-link mt-1">
+                      Find a place to stay <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
                   </div>
-                </div>
-              </div>
+                </li>
+                <li>
+                  <MessageCircle size={34} aria-hidden="true" />
+                  <div>
+                    <h3>Already a boarder?</h3>
+                    <p>Use Messages in your dashboard to chat with a landlord about their listing.</p>
+                  </div>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="py-5 bg-body border-top border-bottom">
-        <div className="container py-lg-3">
-          <h2 className="h4 fw-bold tracking-tight text-center mb-4">What to tell us</h2>
-          <div className="row g-3">
+      <section className="pb-5" aria-label="Where RoomEase is">
+        <div className="container">
+          <div className="frame contact-map">
+            <MapView markers={[{ id: 'vsu', coords: VSU_COORDS, label: 'VSU', active: true }]} center={VSU_COORDS} zoom={14} fit={false} label="Map of Baybay City, around VSU" style={{ height: '100%', borderRadius: '27px' }} />
+          </div>
+        </div>
+      </section>
+
+      <section className="s-pad pt-0 position-relative">
+        <Dots style={{ top: '-1rem', left: '16%' }} />
+        <div className="container">
+          <div className="text-center mb-5">
+            <Eyebrow>What to tell us</Eyebrow>
+            <h2 className="s-title">So we can help faster</h2>
+          </div>
+          <div className="row g-4">
             {WHAT_TO_TELL.map(({ icon: Icon, title, body, link }) => (
               <div key={title} className="col-md-4">
-                <div className="card h-100">
-                  <div className="card-body p-4">
-                    <span className="icon-tile">
-                      <Icon size={20} aria-hidden="true" />
-                    </span>
-                    <h3 className="h6 fw-semibold mt-3 mb-2">{title}</h3>
-                    <p className="small text-body-secondary mb-0">{body}</p>
-                    {link && (
-                      <Link to={link.to} state={link.state} className="d-inline-block small fw-medium text-decoration-none mt-2">
-                        {link.label} <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                    )}
-                  </div>
-                </div>
+                <article className="service-card">
+                  <Icon size={44} strokeWidth={1.75} aria-hidden="true" />
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                  {link && (
+                    <Link to={link.to} state={link.state} className="pill pill-primary pill-sm">
+                      {link.label} <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  )}
+                </article>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="faq" className="py-5">
-        <div className="container py-lg-3" style={{ maxWidth: '48rem' }}>
-          <h2 className="h4 fw-bold tracking-tight text-center mb-4">Questions people ask</h2>
-          <div className="accordion">
+      <section id="faq" className="s-pad pt-0">
+        <div className="container" style={{ maxWidth: '52rem' }}>
+          <div className="text-center mb-5">
+            <Eyebrow>FAQ</Eyebrow>
+            <h2 className="s-title">Questions people ask</h2>
+          </div>
+          <div className="faq-list">
             {FAQS.map(([question, answer], index) => {
               const expanded = open === index
               return (
-                <div key={question} className="accordion-item">
-                  <h3 className="accordion-header">
-                    <button
-                      type="button"
-                      className={`accordion-button fw-semibold ${expanded ? '' : 'collapsed'}`}
-                      aria-expanded={expanded}
-                      aria-controls={`contact-faq-${index}`}
-                      onClick={() => setOpen(expanded ? -1 : index)}
-                    >
+                <div key={question} className={`faq-item ${expanded ? 'is-open' : ''}`}>
+                  <h3>
+                    <button type="button" aria-expanded={expanded} aria-controls={`contact-faq-${index}`} onClick={() => setOpen(expanded ? -1 : index)}>
                       {question}
+                      <ChevronDown size={22} aria-hidden="true" />
                     </button>
                   </h3>
-                  <div id={`contact-faq-${index}`} className={`accordion-collapse collapse ${expanded ? 'show' : ''}`}>
-                    <div className="accordion-body text-body-secondary">{answer}</div>
+                  <div id={`contact-faq-${index}`} className="faq-answer" hidden={!expanded}>
+                    <p>{answer}</p>
                   </div>
                 </div>
               )

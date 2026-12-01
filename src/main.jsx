@@ -8,7 +8,11 @@ import { ThemeProvider } from './context/ThemeContext'
 import { ToastProvider } from './context/ToastContext'
 import App from './App'
 import 'bootstrap/dist/css/bootstrap.min.css'
+import '@fontsource/abril-fatface/latin-400.css'
+import '@fontsource-variable/open-sans/wght.css'
 import './index.css'
+import './styles/site.css'
+import './styles/site-pages.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
