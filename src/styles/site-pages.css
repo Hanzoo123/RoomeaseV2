@@ -61,6 +61,12 @@
   font-weight: 600;
 }
 
+.sp-field > span:not(.sp-peso) {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
 .sp-peso {
   width: 20px;
   text-align: center;
@@ -1222,7 +1228,7 @@
 
 /* ---------- Find Place to Stay ---------- */
 .rooms-search {
-  max-width: 56rem;
+  max-width: 70rem;
   margin-top: 2.5rem;
 }
 
@@ -1255,9 +1261,8 @@
 
 .list-card-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1.25rem;
+  flex-direction: column;
+  gap: 0.9rem;
   margin-bottom: 1.25rem;
 }
 
@@ -1295,9 +1300,7 @@
 .amen-pills {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 0.45rem;
-  max-width: 17rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1422,15 +1425,6 @@
     padding: 1.25rem;
   }
 
-  .list-card-head {
-    flex-direction: column;
-  }
-
-  .amen-pills {
-    justify-content: flex-start;
-    max-width: none;
-  }
-
   .list-card-body {
     grid-template-columns: 1fr;
   }
@@ -1438,4 +1432,196 @@
   .list-card-photo {
     min-height: 13rem;
   }
+}
+
+/* ---------- Filters button in the search bar, and the "More filters" side panel ---------- */
+.sp-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.25rem;
+  padding: 0.85rem 1.15rem;
+  border: 1.5px solid #e4e8f1;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f1b33;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.sp-filters:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sp-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+@media (max-width: 767.98px) {
+  .sp-filters {
+    justify-content: center;
+    margin: 0;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1085;
+  background: rgba(10, 28, 72, 0.5);
+  animation: drawer-fade 0.2s ease-out;
+}
+
+.filters-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  width: min(28rem, 100vw);
+  background: var(--site-surface);
+  color: var(--ink);
+  box-shadow: -24px 0 60px rgba(10, 28, 72, 0.3);
+  animation: drawer-in 0.25s ease-out;
+  outline: 0;
+}
+
+.filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--ink);
+}
+
+.filters-head .icon-btn {
+  color: var(--ink);
+}
+
+.filters-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.filters-body h3 {
+  margin: 0 0 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.group-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.drawer-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawer-switch svg {
+  color: var(--muted);
+}
+
+.drawer-switch.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.drawer-switch.is-on svg {
+  color: var(--accent);
+}
+
+.drawer-switch input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}
+
+.filters-foot {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.filters-foot .pill {
+  flex: 1;
+}
+
+.pill-neutral {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+.pill-neutral:hover {
+  background: var(--bs-secondary-bg, #f1f4f9);
+  color: var(--ink);
+}
+
+.pill:disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }

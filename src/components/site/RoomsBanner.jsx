@@ -1,14 +1,21 @@
-import { MapPin, Search } from 'lucide-react'
+import { useState } from 'react'
+import { MapPin, Search, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { AREAS } from '../../data/mockData'
+import { AREAS, ROOM_TYPES } from '../../data/mockData'
+import { activeFilterCount } from '../listings/filterOptions'
+import FiltersDrawer from './FiltersDrawer'
 import { PageBanner, photo } from './SiteParts'
 
-// Banner of Find Place to Stay with the template's search bar. It reads and writes the same
-// ?q= and ?location= address filters as the list below, so the two always agree.
+// Banner of Find Place to Stay with the template's search bar: name, area, room type and a
+// Filters button that opens the "More filters" panel. Everything reads and writes the same
+// address filters (?q= ?location= ?roomType= ...) as the list below, so the two always agree.
 export default function RoomsBanner() {
   const [params, setParams] = useSearchParams()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const q = params.get('q') ?? ''
   const location = params.get('location') ?? ''
+  const roomType = params.get('roomType') ?? ''
+  const filterCount = activeFilterCount(params)
 
   function submit(event) {
     event.preventDefault()
@@ -16,7 +23,7 @@ export default function RoomsBanner() {
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        for (const key of ['q', 'location']) {
+        for (const key of ['q', 'location', 'roomType']) {
           const value = String(data.get(key) ?? '').trim()
           if (value) next.set(key, value)
           else next.delete(key)
@@ -36,7 +43,7 @@ export default function RoomsBanner() {
       image={photo('room-types/private-room')}
     >
       {/* Remounts when the address changes (e.g. "Clear filters"), so the boxes never go stale. */}
-      <form key={`${q}|${location}`} className="search-pill rooms-search" role="search" onSubmit={submit}>
+      <form key={`${q}|${location}|${roomType}`} className="search-pill rooms-search" role="search" onSubmit={submit}>
         <label className="sp-field sp-grow">
           <Search size={20} aria-hidden="true" />
           <span>
@@ -57,10 +64,32 @@ export default function RoomsBanner() {
             </select>
           </span>
         </label>
+        <span className="sp-divider" aria-hidden="true" />
+        <label className="sp-field">
+          <span>
+            <span className="sp-label">Room type</span>
+            <select name="roomType" defaultValue={roomType} aria-label="Room type">
+              <option value="">All room types</option>
+              {ROOM_TYPES.map((type) => (
+                <option key={type}>{type}</option>
+              ))}
+            </select>
+          </span>
+        </label>
+        <button type="button" className="sp-filters" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog">
+          <SlidersHorizontal size={17} aria-hidden="true" />
+          Filters
+          {filterCount > 0 && (
+            <span className="sp-count" aria-label={`${filterCount} filters on`}>
+              {filterCount}
+            </span>
+          )}
+        </button>
         <button type="submit" className="pill pill-primary">
           Search
         </button>
       </form>
+      {filtersOpen && <FiltersDrawer onClose={() => setFiltersOpen(false)} />}
     </PageBanner>
   )
 }
