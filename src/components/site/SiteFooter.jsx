@@ -38,7 +38,7 @@ export default function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container pt-5">
-        <div className="row g-5 pt-lg-4">
+        <div className="row gy-5 gx-lg-5 pt-lg-4">
           <div className="col-lg-4">
             <Link to="/" className="site-logo mb-4" aria-label="RoomEase home">
               <LogoMark size={36} tone="light" />

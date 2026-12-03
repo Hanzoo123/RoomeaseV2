@@ -10,6 +10,7 @@ import StreetArt from '../../components/illustrations/StreetArt'
 import { ListingsLoading } from '../../components/listings/ListingsStatus'
 import RoomCard from '../../components/listings/RoomCard'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
+import { photo } from '../../components/site/SiteParts'
 import { SectionHeader, StatCard, WelcomeBanner } from '../../components/ui'
 
 const DEFAULT_FILTERS = { location: '', min: '1000', max: '10000', roomType: '' }
@@ -95,7 +96,7 @@ export default function BoarderDashboard() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle="Find your next place to stay in Baybay City." art={<RoomArt variant="single" />} />
+      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle="Find your next place to stay in Baybay City." art={<RoomArt variant="single" />} image={photo('pages/about-cta')} />
 
       <SearchPanel />
 

@@ -16,10 +16,10 @@ const YEAR = new Date().getFullYear()
 
 function Footer() {
   return (
-    <footer className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 border-top bg-body px-3 px-sm-4 px-lg-5 py-3 text-xs text-body-secondary">
+    <footer className="app-footer d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 px-3 px-sm-4 px-lg-5 py-3">
       <nav aria-label="Footer" className="d-flex flex-wrap column-gap-4 row-gap-1">
         {FOOTER_LINKS.map(([to, label]) => (
-          <Link key={label} to={to} className="link-secondary text-decoration-none">
+          <Link key={label} to={to}>
             {label}
           </Link>
         ))}
@@ -39,7 +39,7 @@ export default function DashboardLayout({ role }) {
   }, [pathname])
 
   return (
-    <div data-theme={role}>
+    <div data-theme={role} className="site app-site">
       <Sidebar role={role} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="app-shell">
         <Topbar role={role} onMenu={() => setMenuOpen(true)} />

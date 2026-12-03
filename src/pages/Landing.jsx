@@ -167,7 +167,7 @@ function About({ openRooms, ready }) {
   return (
     <section className="s-pad pt-0">
       <div className="container">
-        <div className="row g-5 align-items-center">
+        <div className="row gy-5 gx-lg-5 align-items-center">
           <div className="col-lg-6">
             <div className="about-collage">
               <div className="ac-back">

@@ -161,7 +161,7 @@ export default function Contact() {
 
       <section className="s-pad position-relative">
         <div className="container">
-          <div className="row g-5 align-items-center">
+          <div className="row gy-5 gx-lg-5 align-items-center">
             <div className="col-lg-6">
               <ContactForm />
             </div>

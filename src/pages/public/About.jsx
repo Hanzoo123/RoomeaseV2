@@ -37,7 +37,7 @@ function Story({ openRooms, housesWithRooms }) {
   return (
     <section className="s-pad">
       <div className="container">
-        <div className="row g-5 align-items-center">
+        <div className="row gy-5 gx-lg-5 align-items-center">
           <div className="col-lg-6">
             {/* Atmosphere only, so the photos are skipped by screen readers; the figure is read as text. */}
             <div className="about-collage">

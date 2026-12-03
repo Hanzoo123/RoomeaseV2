@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { Building2, Check, Eye, EyeOff, Search } from 'lucide-react'
 import { ThemeToggle } from '../ui/feedback'
 import { ROLE_META } from '../../config/navigation'
-import StreetArt from '../illustrations/StreetArt'
-import Logo from '../ui/Logo'
+import { Dots, photo } from '../site/SiteParts'
+import Logo, { LogoMark } from '../ui/Logo'
 
 const YEAR = new Date().getFullYear()
 
@@ -26,48 +26,55 @@ const PANEL_COPY = {
   },
 }
 
+// A photo for each role's side panel.
+const PANEL_PHOTO = { boarder: 'pages/about-cta', landlord: 'pages/contact-header' }
+
 // Split-screen frame shared by the sign-in and sign-up pages. Colors follow the selected role.
 export default function AuthShell({ role, children }) {
   const copy = PANEL_COPY[role]
   return (
-    <div data-theme={role} className="container-fluid">
+    <div data-theme={role} className="container-fluid site auth-site">
       <div className="row min-vh-100">
-        <aside className="col-lg-6 d-none d-lg-flex flex-column justify-content-between bg-sidebar-gradient text-white p-5">
-          <Link to="/" className="text-decoration-none" aria-label="RoomEase home">
-            <Logo tagline={ROLE_META[role].tagline} />
-          </Link>
-          <div className="my-5" style={{ maxWidth: '32rem' }}>
-            <h1 className="display-6 fw-bold tracking-tight">{copy.heading}</h1>
-            <p className="text-white text-opacity-75 mt-3">{copy.body}</p>
-            <div className="ratio ratio-16x9 rounded-4 overflow-hidden shadow-lg border border-white border-opacity-25 mt-4">
-              <StreetArt variant={role === 'boarder' ? 0 : 1} />
+        <aside className="col-lg-6 d-none d-lg-block auth-panel">
+          <img src={photo(PANEL_PHOTO[role])} alt="" />
+          <div className="shade" />
+          <Dots style={{ top: '4.5rem', right: '4rem', ['--site-dot']: 'rgba(255,255,255,.3)' }} />
+          <div className="inner">
+            <Link to="/" className="site-logo" aria-label="RoomEase home">
+              <LogoMark size={36} tone="light" />
+              <span className="word">RoomEase</span>
+            </Link>
+            <div style={{ maxWidth: '32rem' }}>
+              <span className="eyebrow">{ROLE_META[role].tagline}</span>
+              <h1>{copy.heading}</h1>
+              <p className="auth-lede">{copy.body}</p>
+              <ul className="auth-points">
+                {copy.points.map((point) => (
+                  <li key={point}>
+                    <span className="tick">
+                      <Check size={14} aria-hidden="true" />
+                    </span>
+                    {point}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="list-unstyled small d-flex flex-column gap-3 mt-4 mb-0">
-              {copy.points.map((point) => (
-                <li key={point} className="d-flex align-items-center gap-3">
-                  <span className="icon-circle bg-white bg-opacity-25" style={{ width: '1.5rem', height: '1.5rem' }}>
-                    <Check size={14} aria-hidden="true" />
-                  </span>
-                  {point}
-                </li>
-              ))}
-            </ul>
+            <p className="auth-copy">© {YEAR} RoomEase · Baybay City, Leyte</p>
           </div>
-          <p className="text-xs text-white text-opacity-50 mb-0">© {YEAR} RoomEase · Baybay City, Leyte</p>
         </aside>
 
-        <main className="col-lg-6 d-flex align-items-center justify-content-center py-5 px-3">
-          <div className="w-100" style={{ maxWidth: '28rem' }}>
+        <main className="col-lg-6 auth-main d-flex align-items-center justify-content-center py-5 px-3">
+          <div className="w-100" style={{ maxWidth: '29rem' }}>
             <div className="d-flex align-items-center justify-content-between mb-4">
               <Link to="/" className="text-decoration-none d-lg-none" aria-label="RoomEase home">
                 <Logo tagline={ROLE_META[role].tagline} tone="dark" />
               </Link>
-              <Link to="/" className="d-none d-lg-inline small fw-medium link-secondary text-decoration-none">
+              <Link to="/" className="d-none d-lg-inline arrow-link back-link">
                 ← Back to home
               </Link>
               <ThemeToggle />
             </div>
-            {children}
+            <div className="auth-card">{children}</div>
           </div>
         </main>
       </div>
@@ -77,7 +84,7 @@ export default function AuthShell({ role, children }) {
 
 export function RoleTabs({ role, onChange, label = 'Account type' }) {
   return (
-    <div className="bg-body border rounded-3 p-1">
+    <div className="tabs-wrap">
       <ul role="tablist" aria-label={label} className="nav nav-pills nav-fill gap-1">
         {Object.keys(ROLES).map((id) => {
           const { label: roleLabel, icon: Icon } = ROLES[id]

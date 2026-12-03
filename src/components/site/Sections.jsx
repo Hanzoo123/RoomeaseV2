@@ -40,7 +40,7 @@ export function WhyChoose() {
     <section className="s-dark s-pad position-relative">
       <Dots style={{ top: '2.5rem', left: '44%', ['--site-dot']: 'rgba(255,255,255,.22)' }} />
       <div className="container">
-        <div className="row g-5 align-items-center">
+        <div className="row gy-5 gx-lg-5 align-items-center">
           <div className="col-lg-7">
             <Eyebrow>Why choose RoomEase</Eyebrow>
             <h2 className="s-title" style={{ maxWidth: '36rem' }}>

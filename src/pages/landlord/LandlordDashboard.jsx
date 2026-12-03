@@ -7,6 +7,7 @@ import HouseArt from '../../components/illustrations/HouseArt'
 import ListingRow from '../../components/listings/ListingRow'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
+import { photo } from '../../components/site/SiteParts'
 import { EmptyState, SectionHeader, StatCard, WelcomeBanner } from '../../components/ui'
 
 const DashboardInsights = lazy(() => import('./DashboardInsights'))
@@ -30,7 +31,7 @@ export default function LandlordDashboard() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle="Manage your boarding house listings and room availability." art={<HouseArt variant={0} />} />
+      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle="Manage your boarding house listings and room availability." art={<HouseArt variant={0} />} image={photo('pages/contact-header')} />
 
       <section className="cta-accent rounded-4 text-white d-flex flex-column flex-sm-row align-items-sm-center gap-3 p-4">
         <span className="icon-circle icon-circle-lg bg-white text-primary">

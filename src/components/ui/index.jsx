@@ -1,16 +1,18 @@
 import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 
 export function SectionHeader({ title, actionLabel = 'View All', actionTo, action }) {
   return (
-    <div className="d-flex align-items-center justify-content-between gap-3 mb-3">
-      <h2 className="h5 fw-semibold tracking-tight mb-0">{title}</h2>
+    <div className="section-head">
+      <h2>{title}</h2>
       {action ??
         (actionTo && (
-          <Link to={actionTo} className="small fw-medium link-underline link-underline-opacity-0 link-underline-opacity-100-hover">
+          <Link to={actionTo} className="arrow-link">
             {actionLabel}
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         ))}
     </div>
@@ -19,17 +21,30 @@ export function SectionHeader({ title, actionLabel = 'View All', actionTo, actio
 
 export function StatCard({ icon: Icon, value, label, iconClassName, filled = false }) {
   return (
-    <div className="card h-100">
-      <div className="card-body p-4">
-        <Icon size={28} className={iconClassName} fill={filled ? 'currentColor' : 'none'} aria-hidden="true" />
-        <p className="fs-3 fw-bold tracking-tight mt-3 mb-0">{value}</p>
-        <p className="small text-body-secondary mb-0">{label}</p>
-      </div>
+    <div className="stat-card">
+      <span className="stat-icon">
+        <Icon size={24} className={iconClassName} fill={filled ? 'currentColor' : 'none'} aria-hidden="true" />
+      </span>
+      <p className="stat-value">{value}</p>
+      <p className="stat-caption">{label}</p>
     </div>
   )
 }
 
-export function WelcomeBanner({ title, subtitle, art }) {
+// Photo banner at the top of a dashboard (falls back to the illustration when there is no photo).
+export function WelcomeBanner({ title, subtitle, art, image }) {
+  if (image) {
+    return (
+      <section className="welcome-hero">
+        <img src={image} alt="" />
+        <div className="shade" />
+        <div className="welcome-body">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+      </section>
+    )
+  }
   return (
     <section className="card welcome-banner">
       <div className="welcome-art">{art}</div>
@@ -134,11 +149,11 @@ export function Modal({ title, onClose, children, footer }) {
 
 export function PageHeader({ title, subtitle, actions, back }) {
   return (
-    <div className="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 mb-4">
+    <div className="page-head">
       <div>
         {back}
-        <h1 className="h4 fw-bold tracking-tight mb-1">{title}</h1>
-        {subtitle && <p className="small text-body-secondary mb-0">{subtitle}</p>}
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
       </div>
       {actions && <div className="d-flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -175,7 +190,7 @@ export function Notice({ tone = 'success', children }) {
 
 export function Tabs({ tabs, value, onChange, label }) {
   return (
-    <div className="bg-body border rounded-3 p-1 overflow-x-auto">
+    <div className="tabs-wrap overflow-x-auto">
       <ul role="tablist" aria-label={label} className="nav nav-pills flex-nowrap gap-1">
         {tabs.map((tab) => {
           const active = value === tab.value

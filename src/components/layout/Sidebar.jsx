@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
 import { SidebarArt } from '../illustrations/BrandArt'
-import Logo, { LogoMark } from '../ui/Logo'
+import { LogoMark } from '../ui/Logo'
 
 function SidebarContent({ role, onNavigate, onClose }) {
   const { counts } = useData()
@@ -11,7 +11,13 @@ function SidebarContent({ role, onNavigate, onClose }) {
   return (
     <div className="sidebar-panel">
       <div className="d-flex align-items-center justify-content-between px-4 py-4">
-        <Logo tagline={meta.tagline} />
+        <div className="sidebar-brand">
+          <span className="site-logo">
+            <LogoMark size={34} tone="light" />
+            <span className="word">RoomEase</span>
+          </span>
+          <small>{meta.tagline}</small>
+        </div>
         {onClose && <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Close menu" />}
       </div>
 

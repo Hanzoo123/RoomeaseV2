@@ -13,6 +13,7 @@ import '@fontsource-variable/open-sans/wght.css'
 import './index.css'
 import './styles/site.css'
 import './styles/site-pages.css'
+import './styles/app.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
