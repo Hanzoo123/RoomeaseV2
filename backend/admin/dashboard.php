@@ -79,7 +79,7 @@ $counts = sidebar_counts($pdo);
 <!DOCTYPE html>
 <html lang="en">
 <?php require_once 'includes/head.php';?>
-<body class="hold-transition sidebar-mini">
+<body class="hold-transition sidebar-mini layout-fixed">
 <div class="wrapper">
 <?php
 require_once 'includes/navbar.php';
