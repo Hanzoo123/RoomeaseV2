@@ -52,6 +52,8 @@
   background-color: var(--site-surface);
   border-bottom: 1px solid var(--line) !important;
   box-shadow: 0 8px 26px rgba(15, 27, 51, 0.04);
+  /* Already a solid colour here, so the blur from the base rule would only cost paint time. */
+  backdrop-filter: none;
 }
 
 .app-site .topbar-search .form-control {

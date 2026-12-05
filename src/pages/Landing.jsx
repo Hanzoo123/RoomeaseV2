@@ -66,7 +66,7 @@ function HeroSearch() {
 function Hero({ stats }) {
   return (
     <header className="site-banner home-hero">
-      <img src={photo('pages/about-cta')} alt="" />
+      <img src={photo('pages/about-cta')} alt="" fetchPriority="high" decoding="async" />
       <div className="shade" />
       <div className="container body">
         <Eyebrow>Boarding houses in Baybay City, Leyte</Eyebrow>

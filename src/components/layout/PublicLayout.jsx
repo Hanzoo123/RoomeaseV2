@@ -43,14 +43,16 @@ export default function PublicLayout() {
   )
 }
 
-// Shown while a page's code loads. Dark, so the see-through header stays readable.
+// Shown while a page's code loads. A full screen tall, so the footer stays below the fold and
+// doesn't jump up the page, then back down, when the real page replaces it.
+// Dark, so the see-through header stays readable.
 function BannerSkeleton() {
-  return <div className="site-banner" style={{ minHeight: '28rem' }} aria-busy="true" aria-label="Loading" />
+  return <div className="site-banner" style={{ minHeight: '100vh' }} aria-busy="true" aria-label="Loading" />
 }
 
 function PublicPageSkeleton() {
   return (
-    <div className="container py-4 py-lg-5">
+    <div className="container py-4 py-lg-5" style={{ minHeight: '100vh' }}>
       <PageSkeleton />
     </div>
   )
