@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
 import { CountUp } from './CountUp'
+import DrawCheck from './DrawCheck'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 
@@ -169,7 +170,7 @@ export function PageHeader({ title, subtitle, actions, back }) {
 export function EmptyState({ icon: Icon, title, body, action }) {
   return (
     <div className="card">
-      <div className="card-body d-flex flex-column align-items-center text-center px-4 py-5">
+      <div className="card-body empty-state d-flex flex-column align-items-center text-center px-4 py-5">
         <span className="icon-tile">
           <Icon size={24} aria-hidden="true" />
         </span>
@@ -188,8 +189,15 @@ export function EmptyState({ icon: Icon, title, body, action }) {
 export function Notice({ tone = 'success', children }) {
   const styles = { success: 'alert-success', error: 'alert-danger', info: 'alert-primary' }
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`alert ${styles[tone]} small py-2 px-3 mb-0`}>
-      {children}
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`alert ${styles[tone]} small py-2 px-3 mb-0 ${tone === 'success' ? 'd-flex align-items-start gap-2' : ''}`}>
+      {tone === 'success' ? (
+        <>
+          <DrawCheck ring size={18} className="flex-shrink-0" />
+          <span>{children}</span>
+        </>
+      ) : (
+        children
+      )}
     </div>
   )
 }

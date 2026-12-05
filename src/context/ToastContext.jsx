@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { CircleAlert, CircleCheck, Info } from 'lucide-react'
 import { newId } from '../data/storage'
 import { exitMs, prefersReducedMotion } from '../hooks/useMotion'
+import DrawCheck from '../components/ui/DrawCheck'
 
 // Short confirmation messages using Bootstrap toasts, shown top-right and auto-dismissed.
 const ToastContext = createContext(null)
@@ -41,7 +42,7 @@ function ToastItem({ id, message, tone, paused, leaving, onDismiss }) {
     >
       <div className="d-flex align-items-start">
         <div className="toast-body d-flex align-items-start gap-2 small">
-          <Icon size={18} className={`flex-shrink-0 ${className}`} aria-hidden="true" />
+          {tone === 'success' ? <DrawCheck ring size={18} className={`flex-shrink-0 ${className}`} /> : <Icon size={18} className={`flex-shrink-0 ${className}`} aria-hidden="true" />}
           <span>{message}</span>
         </div>
         <button type="button" className="btn-close me-2 mt-2 flex-shrink-0" onClick={() => onDismiss(id)} aria-label="Close" />

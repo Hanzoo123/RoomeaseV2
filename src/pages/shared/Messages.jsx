@@ -204,7 +204,7 @@ export default function Messages({ role }) {
 
       <div className="card overflow-hidden messages-shell">
         {conversations.length === 0 ? (
-          <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-4">
+          <div className="empty-state h-100 d-flex flex-column align-items-center justify-content-center text-center p-4">
             <span className="icon-tile">
               <MessageCircle size={24} aria-hidden="true" />
             </span>

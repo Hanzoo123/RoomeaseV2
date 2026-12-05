@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { useToast } from '../../context/ToastContext'
+import DrawCheck from './DrawCheck'
 
 // Clipboard API first; the textarea fallback covers older browsers and non-secure (http) pages.
 export async function copyText(text) {
@@ -41,7 +42,7 @@ export default function CopyButton({ text, children, copiedMessage = 'Copied.', 
 
   return (
     <button type="button" className={className} onClick={handleClick}>
-      {copied ? <Check size={16} aria-hidden="true" /> : <Icon size={16} aria-hidden="true" />}
+      {copied ? <DrawCheck size={16} /> : <Icon size={16} aria-hidden="true" />}
       {children}
     </button>
   )
