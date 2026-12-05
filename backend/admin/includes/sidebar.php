@@ -11,6 +11,12 @@ $status = $_GET['status'] ?? '';
   <!-- Main Sidebar Container -->
   <aside class="main-sidebar sidebar-light-olive elevation-4">
 
+    <!-- Brand: fills the strip beside the fixed top bar -->
+    <a href="dashboard.php?page=dashboard" class="brand-link">
+      <i class="fas fa-door-open brand-image text-olive" style="line-height: 1.6; margin-left: .8rem; max-height: none;"></i>
+      <span class="brand-text font-weight-light"><b>Room</b>Ease <small class="text-muted">Admin</small></span>
+    </a>
+
     <!-- Sidebar -->
     <div class="sidebar">
       <!-- Sidebar user panel (optional) -->

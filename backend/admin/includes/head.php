@@ -15,4 +15,8 @@
   <link rel="stylesheet" href="plugins/datatables-buttons/css/buttons.bootstrap4.min.css">
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
+  <style>
+    /* The top bar is fixed, so toasts start below it instead of covering its buttons. */
+    #toast-container.toast-top-right { top: 70px; }
+  </style>
 </head>
