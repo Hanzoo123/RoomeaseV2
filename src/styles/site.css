@@ -126,11 +126,29 @@
   text-decoration: none;
   line-height: 1;
   cursor: pointer;
-  transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s, color 0.15s;
+  transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s, color 0.15s, scale 0.12s ease-out;
 }
 
 .pill:hover {
   transform: translateY(-1px);
+}
+
+/* Pressed: drops back down and dips. */
+@media (prefers-reduced-motion: no-preference) {
+  .pill:not(:disabled):active {
+    transform: none;
+    scale: 0.97;
+  }
+}
+
+/* A pill with an arrow nudges it forward on hover and keyboard focus. */
+.pill.has-arrow > svg {
+  transition: translate 0.18s ease-out;
+}
+
+.pill.has-arrow:hover > svg,
+.pill.has-arrow:focus-visible > svg {
+  translate: 0.3rem 0;
 }
 
 .pill-primary {
@@ -202,7 +220,8 @@
   color: var(--accent-hover);
 }
 
-.arrow-link:hover svg {
+.arrow-link:hover svg,
+.arrow-link:focus-visible svg {
   transform: translateX(3px);
 }
 

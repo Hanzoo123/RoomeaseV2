@@ -29,7 +29,7 @@ export function ArrowLink({ to, state, children, className = '', ...rest }) {
 // A pill button that is a router link. variant: primary | light | outline | ghost.
 export function PillLink({ to, state, variant = 'primary', small = false, arrow = false, children, className = '', ...rest }) {
   return (
-    <Link viewTransition to={to} state={state} className={`pill pill-${variant} ${small ? 'pill-sm' : ''} ${className}`} {...rest}>
+    <Link viewTransition to={to} state={state} className={`pill pill-${variant} ${small ? 'pill-sm' : ''} ${arrow ? 'has-arrow' : ''} ${className}`} {...rest}>
       {children}
       {arrow && <ArrowRight size={16} aria-hidden="true" />}
     </Link>

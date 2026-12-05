@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Building2, Check, Eye, EyeOff, Search } from 'lucide-react'
 import { ThemeToggle } from '../ui/feedback'
 import { ROLE_META } from '../../config/navigation'
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
 import { Dots, photo } from '../site/SiteParts'
 import Logo, { LogoMark } from '../ui/Logo'
 
@@ -83,8 +84,9 @@ export default function AuthShell({ role, children }) {
 }
 
 export function RoleTabs({ role, onChange, label = 'Account type' }) {
+  const wrap = useSlidingIndicator(role)
   return (
-    <div className="tabs-wrap">
+    <div ref={wrap} className="tabs-wrap">
       <ul role="tablist" aria-label={label} className="nav nav-pills nav-fill gap-1">
         {Object.keys(ROLES).map((id) => {
           const { label: roleLabel, icon: Icon } = ROLES[id]

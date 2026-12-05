@@ -717,6 +717,184 @@ body {
   box-shadow: 0 12px 28px -12px rgba(15, 27, 51, 0.25);
 }
 
+/* ---------- Micro-interactions ---------- */
+/* Pressing a button, switch or icon dips it slightly. `scale` is its own property, so it adds to the
+   hover lift (transform) instead of replacing it. Dashboards dip less than the public site. */
+.btn {
+  transition:
+    color 0.15s ease-in-out,
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out,
+    scale 0.12s ease-out;
+}
+
+.form-check-input,
+.form-switch .form-check-input {
+  transition:
+    background-color 0.15s ease-in-out,
+    background-position 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out,
+    scale 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, .disabled):active {
+    scale: 0.97;
+  }
+
+  .app-site .btn:not(:disabled, .disabled):active {
+    scale: 0.98;
+  }
+
+  .form-check-input:not(:disabled):active {
+    scale: 0.9;
+  }
+
+  .icon-btn:active {
+    scale: 0.92;
+  }
+
+  .fav-btn:active {
+    scale: 0.9;
+  }
+}
+
+/* A field's label picks up the accent colour while the field has focus. */
+.form-label {
+  transition: color 0.15s ease;
+}
+
+/* The field can sit directly after the label or inside a wrapper (the sign-in fields have an icon wrapper). */
+.form-label:has(~ :is(.form-control, .form-select, .input-icon):focus-within) {
+  color: var(--accent);
+}
+
+[data-bs-theme="dark"] .form-label:has(~ :is(.form-control, .form-select, .input-icon):focus-within) {
+  color: var(--accent-light);
+}
+
+/* Tabs with one pill that slides to the selected tab (see useSlidingIndicator). Until the pill has been
+   measured, the tabs paint their own selected background, so a tab is never left looking unselected. */
+.tabs-wrap,
+.pill-tabs {
+  position: relative;
+}
+
+.tabs-wrap[data-slider]::before,
+.pill-tabs[data-slider]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--slide-w);
+  height: var(--slide-h);
+  transform: translate(var(--slide-x), var(--slide-y));
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.3);
+  pointer-events: none;
+}
+
+.tabs-wrap[data-slider-ready]::before,
+.pill-tabs[data-slider-ready]::before {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+    width 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+    height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.tabs-wrap[data-slider] .nav-link,
+.pill-tabs[data-slider] button {
+  position: relative;
+}
+
+.tabs-wrap[data-slider] .nav-link.active,
+.pill-tabs[data-slider] button.on {
+  background: transparent;
+  box-shadow: none;
+}
+
+.pill-tabs button {
+  transition: color 0.25s ease;
+}
+
+/* Toasts: a thin bar along the bottom empties as the toast runs out of time. */
+.toast {
+  position: relative;
+  overflow: hidden;
+}
+
+.toast-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.55;
+  transform-origin: left;
+  animation: toast-timer var(--toast-ms, 3500ms) linear forwards;
+}
+
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-progress {
+    display: none;
+  }
+}
+
+/* Saving a room: the heart pops and a ring spreads out from it. */
+.fav-btn {
+  position: relative;
+  transition:
+    transform 0.15s,
+    scale 0.12s ease-out;
+}
+
+.fav-btn.is-pop svg {
+  animation: heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.fav-btn.is-pop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--bs-danger);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: heart-ring 0.45s ease-out forwards;
+}
+
+@keyframes heart-pop {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.45;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes heart-ring {
+  from {
+    opacity: 0.7;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
 /* ---------- Page changes (View Transitions) ---------- */
 /* Links with `viewTransition` cross-fade to the next page; a room's photo flies from its card to
    the details page. The browser takes a picture of the old page and the new one and animates

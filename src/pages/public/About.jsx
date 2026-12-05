@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useData } from '../../context/DataContext'
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
 import { CtaCard, WhyChoose } from '../../components/site/Sections'
 import { Dots, Eyebrow, PageBanner, PillLink, photo } from '../../components/site/SiteParts'
 
@@ -142,6 +143,7 @@ function VisionMission() {
 
 function StepWork() {
   const [audience, setAudience] = useState('boarder')
+  const tabs = useSlidingIndicator(audience)
   return (
     <section id="how-it-works" className="s-pad pt-0 position-relative">
       <Dots style={{ top: '-1rem', left: '14%' }} />
@@ -149,7 +151,7 @@ function StepWork() {
         <div className="text-center mb-5">
           <Eyebrow>How it works</Eyebrow>
           <h2 className="s-title">Three easy steps to your next room</h2>
-          <div className="pill-tabs mt-4" role="tablist" aria-label="Audience">
+          <div ref={tabs} className="pill-tabs mt-4" role="tablist" aria-label="Audience">
             {[
               ['boarder', 'For boarders'],
               ['landlord', 'For landlords'],

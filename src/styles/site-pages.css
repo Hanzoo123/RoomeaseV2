@@ -28,6 +28,14 @@
   background: #fff;
   color: #0f1b33;
   box-shadow: 0 22px 50px rgba(10, 28, 72, 0.38);
+  transition: box-shadow 0.2s ease;
+}
+
+/* Choosing a place or a budget lights the whole bar up. */
+.search-pill:focus-within {
+  box-shadow:
+    0 22px 50px rgba(10, 28, 72, 0.38),
+    0 0 0 4px rgba(255, 255, 255, 0.4);
 }
 
 .sp-field {
@@ -42,6 +50,7 @@
 }
 
 .sp-label {
+  transition: color 0.15s ease;
   display: block;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -59,6 +68,11 @@
   color: #0f1b33;
   font-size: 0.95rem;
   font-weight: 600;
+}
+
+.sp-field:hover .sp-label,
+.sp-field:focus-within .sp-label {
+  color: var(--accent);
 }
 
 .sp-field > span:not(.sp-peso) {
@@ -1056,6 +1070,10 @@
   background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
   padding-left: 1.25rem;
   padding-right: 1.25rem;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 [data-bs-theme="dark"] .site .pill-form .form-control,

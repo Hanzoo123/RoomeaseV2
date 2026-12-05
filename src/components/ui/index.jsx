@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 
@@ -190,8 +191,9 @@ export function Notice({ tone = 'success', children }) {
 }
 
 export function Tabs({ tabs, value, onChange, label }) {
+  const wrap = useSlidingIndicator(value)
   return (
-    <div className="tabs-wrap overflow-x-auto">
+    <div ref={wrap} className="tabs-wrap overflow-x-auto">
       <ul role="tablist" aria-label={label} className="nav nav-pills flex-nowrap gap-1">
         {tabs.map((tab) => {
           const active = value === tab.value

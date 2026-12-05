@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, CookingPot, DoorClosed, Heart, Navigation, SquareParking, Star, Users, WashingMachine, Wifi } from 'lucide-react'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
@@ -44,17 +45,21 @@ export function FeatureList({ features, className = 'text-xs', iconSize = 14 }) 
 export function FavoriteButton({ listing, isFavorite, onToggle, className = '' }) {
   const toast = useToast()
   const requireBoarder = useRequireBoarder()
+  // Saving (not removing) plays a short pop; it is switched off again when the animation ends.
+  const [pop, setPop] = useState(false)
   return (
     <button
       type="button"
       onClick={() => {
         if (!requireBoarder('save rooms to your favorites')) return
         onToggle(listing.id)
+        if (!isFavorite) setPop(true)
         toast(isFavorite ? `${listing.name} removed from favorites.` : `${listing.name} saved to favorites.`, isFavorite ? 'info' : 'success')
       }}
+      onAnimationEnd={(event) => event.animationName === 'heart-pop' && setPop(false)}
       aria-pressed={isFavorite}
       aria-label={isFavorite ? `Remove ${listing.name} from favorites` : `Save ${listing.name} to favorites`}
-      className={`fav-btn ${className}`}
+      className={`fav-btn ${pop ? 'is-pop' : ''} ${className}`}
     >
       <Heart size={16} className={isFavorite ? 'text-danger' : 'text-body'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
     </button>
