@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { useLingering } from '../../hooks/useMotion'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
 import { EmptyState, PageHeader, Tabs } from '../../components/ui'
@@ -20,6 +21,8 @@ export default function ReservationRequests() {
   ]
   const visible = tab === 'All' ? byListing : byListing.filter((item) => item.status === tab)
   const selected = incomingReservations.find((item) => item.id === selectedId)
+  // Keeps the dialog's content on screen while it fades out.
+  const [dialog, dialogLeaving] = useLingering(selected)
   // A deleted listing still has its name on the request (with the API).
   const listingName = (id, reservation) => listingById(id)?.name ?? reservation?.listingName ?? 'Removed listing'
 
@@ -58,13 +61,14 @@ export default function ReservationRequests() {
         )}
       </div>
 
-      {selected && (
+      {dialog && (
         <ReservationDialog
-          reservation={selected}
-          listingName={listingName(selected.listingId, selected)}
+          leaving={dialogLeaving}
+          reservation={dialog}
+          listingName={listingName(dialog.listingId, dialog)}
           onClose={() => setSelectedId(null)}
           onDecide={async (status, note) => {
-            const result = await setReservationStatus(selected, status, note)
+            const result = await setReservationStatus(dialog, status, note)
             if (result.ok) setSelectedId(null)
             return result
           }}

@@ -118,3 +118,55 @@ export function useBannerParallax() {
 export function useRoomPhotoTransition(roomPath) {
   return useViewTransitionState(roomPath) ? { viewTransitionName: 'room-photo' } : undefined
 }
+
+// How long an overlay takes to leave: --exit-ms in index.css, so the wait here and the exit
+// animations there can't drift apart.
+export const exitMs = () => {
+  // The build may write 180ms as .18s, so read the unit too.
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--exit-ms').trim()
+  const number = parseFloat(value)
+  if (!number) return 180
+  return value.endsWith('ms') ? number : number * 1000
+}
+
+// For something that is shown while `value` is set (a dialog, a drawer, a menu). When `value` is
+// cleared it hands back the last one for a moment longer, with `leaving` true, so it can play its
+// exit animation instead of vanishing. Use it as `const [shown, leaving] = useLingering(value)`,
+// render `shown`, and pass `leaving` on as data-leaving. With reduced motion there is no wait.
+export function useLingering(value) {
+  const [held, setHeld] = useState(value || null)
+  if (value && value !== held) setHeld(value)
+  else if (!value && held && prefersReducedMotion()) setHeld(null)
+
+  useEffect(() => {
+    if (value || !held) return undefined
+    const timer = setTimeout(() => setHeld(null), exitMs())
+    return () => clearTimeout(timer)
+  }, [value, held])
+
+  return [value || held || null, !value && Boolean(held)]
+}
+
+// True once the element has come into view (and stays true). Pass the result of the callback ref to
+// the element to watch. Without IntersectionObserver, or with reduced motion, it is true at once.
+export function useInView({ margin = '0px 0px -12% 0px', threshold = 0.2 } = {}) {
+  const [node, setNode] = useState(null)
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined' || prefersReducedMotion())
+
+  useEffect(() => {
+    if (inView || !node) return undefined
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) {
+          setInView(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: margin, threshold },
+    )
+    io.observe(node)
+    return () => io.disconnect()
+  }, [node, inView, margin, threshold])
+
+  return [setNode, inView]
+}

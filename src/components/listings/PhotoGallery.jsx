@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Expand, X } from 'lucide-react'
 import { useSitePaths } from '../../context/SitePaths'
-import { useRoomPhotoTransition } from '../../hooks/useMotion'
+import { useLingering, useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 
@@ -54,7 +54,7 @@ function Controls({ onPrev, onNext }) {
   )
 }
 
-function Lightbox({ slides, index, setIndex, title, onClose }) {
+function Lightbox({ slides, index, setIndex, title, onClose, leaving }) {
   const prev = () => setIndex((index - 1 + slides.length) % slides.length)
   const next = () => setIndex((index + 1) % slides.length)
   const swipe = useSwipe(prev, next)
@@ -81,7 +81,7 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
   }, [])
 
   return (
-    <div className="modal d-block" role="dialog" aria-modal="true" aria-label={`${title} photos`}>
+    <div className="modal d-block lightbox-modal" data-leaving={leaving || undefined} inert={leaving} role="dialog" aria-modal="true" aria-label={`${title} photos`}>
       <div className="modal-dialog modal-fullscreen">
         <div className="modal-content lightbox text-white">
           <div className="d-flex align-items-center justify-content-between px-3 py-2">
@@ -117,6 +117,7 @@ export default function PhotoGallery({ listing }) {
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const [index, setIndex] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [lightbox, lightboxLeaving] = useLingering(expanded)
   const active = Math.min(index, slides.length - 1)
 
   const prev = () => setIndex((active - 1 + slides.length) % slides.length)
@@ -187,7 +188,7 @@ export default function PhotoGallery({ listing }) {
         </div>
       )}
 
-      {expanded && <Lightbox slides={slides} index={active} setIndex={setIndex} title={listing.name} onClose={() => setExpanded(false)} />}
+      {lightbox && <Lightbox slides={slides} index={active} setIndex={setIndex} title={listing.name} onClose={() => setExpanded(false)} leaving={lightboxLeaving} />}
     </div>
   )
 }

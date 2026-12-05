@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { formatDate, timeAgo } from '../../data/mockData'
+import { prefersReducedMotion } from '../../hooks/useMotion'
 import { PageHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
 import useChat from './useChat'
@@ -82,10 +83,20 @@ function Thread({ conversation, role }) {
     markRead.current(conversation.id)
   }, [conversation.id, messageCount])
 
+  // Opening a chat jumps to the newest message; a message that arrives while it is open is
+  // scrolled to gently.
+  const previousCount = useRef(messageCount)
   useEffect(() => {
     const node = scrollRef.current
-    if (node) node.scrollTop = node.scrollHeight
+    if (!node) return
+    const arrived = previousCount.current > 0 && messageCount > previousCount.current
+    previousCount.current = messageCount
+    node.scrollTo({ top: node.scrollHeight, behavior: arrived && !prefersReducedMotion() ? 'smooth' : 'auto' })
   }, [conversation.id, messageCount])
+
+  // The messages that were there when the chat opened. Any other one slides in as it arrives.
+  const [opened, setOpened] = useState(null)
+  if (ready && !opened) setOpened(new Set(messages.map((message) => message.id)))
 
   async function send(event) {
     event?.preventDefault()
@@ -142,7 +153,7 @@ function Thread({ conversation, role }) {
                 </p>
               )}
               <div className={`d-flex mb-2 ${mine ? 'justify-content-end' : 'justify-content-start'}`}>
-                <div className={`bubble ${mine ? 'bubble-mine' : 'bubble-theirs'}`}>
+                <div className={`bubble ${mine ? 'bubble-mine' : 'bubble-theirs'} ${opened?.has(message.id) === false ? 'bubble-in' : ''}`}>
                   <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>
                     {message.text}
                   </p>

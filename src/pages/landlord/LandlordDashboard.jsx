@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Building2, CalendarDays, Clock, DoorOpen, House, Plus, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useLingering } from '../../hooks/useMotion'
 import HouseArt from '../../components/illustrations/HouseArt'
 import ListingRow from '../../components/listings/ListingRow'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
@@ -28,6 +29,8 @@ export default function LandlordDashboard() {
   const listingName = (id, reservation) => listingById(id)?.name ?? reservation?.listingName ?? 'Removed listing'
   const availableSlots = myListings.reduce((total, listing) => total + listing.availableSlots, 0)
   const selected = incomingReservations.find((reservation) => reservation.id === selectedId)
+  // Keeps the dialog's content on screen while it fades out.
+  const [dialog, dialogLeaving] = useLingering(selected)
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -116,13 +119,14 @@ export default function LandlordDashboard() {
         </Link>
       </section>
 
-      {selected && (
+      {dialog && (
         <ReservationDialog
-          reservation={selected}
-          listingName={listingName(selected.listingId, selected)}
+          leaving={dialogLeaving}
+          reservation={dialog}
+          listingName={listingName(dialog.listingId, dialog)}
           onClose={() => setSelectedId(null)}
           onDecide={async (status, note) => {
-            const result = await setReservationStatus(selected, status, note)
+            const result = await setReservationStatus(dialog, status, note)
             if (result.ok) setSelectedId(null)
             return result
           }}

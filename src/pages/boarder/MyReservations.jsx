@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarX, LoaderCircle, Phone } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
+import { useLingering } from '../../hooks/useMotion'
 import { formatDate, formatPeso, rentLabel } from '../../data/mockData'
 import { EmptyState, ListingImage, Modal, PageHeader, StatusPill, Tabs } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
@@ -13,6 +14,7 @@ export default function MyReservations() {
   const { myReservations, myReservationsReady, listingById, ownerOf, setReservationStatus } = useData()
   const [tab, setTab] = useState('All')
   const [cancelling, setCancelling] = useState(null)
+  const [cancelDialog, cancelLeaving] = useLingering(cancelling)
   const [busy, setBusy] = useState(false)
   const toast = useToast()
 
@@ -118,8 +120,9 @@ export default function MyReservations() {
         })}
       </div>
 
-      {cancelling && (
+      {cancelDialog && (
         <Modal
+          leaving={cancelLeaving}
           title="Cancel this request?"
           onClose={() => !busy && setCancelling(null)}
           footer={
@@ -135,7 +138,7 @@ export default function MyReservations() {
           }
         >
           <p className="small text-body-secondary mb-0">
-            The landlord of <strong className="text-body">{listingById(cancelling.listingId)?.name ?? cancelling.listingName ?? 'this listing'}</strong> will be told you’re no longer interested.
+            The landlord of <strong className="text-body">{listingById(cancelDialog.listingId)?.name ?? cancelDialog.listingName ?? 'this listing'}</strong> will be told you’re no longer interested.
           </p>
         </Modal>
       )}

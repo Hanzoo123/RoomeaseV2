@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
+import { useLingering } from '../../hooks/useMotion'
 import { SidebarArt } from '../illustrations/BrandArt'
 import { LogoMark } from '../ui/Logo'
 
@@ -57,16 +58,17 @@ function SidebarContent({ role, onNavigate, onClose }) {
 }
 
 export default function Sidebar({ role, open, onClose }) {
+  const [drawer, leaving] = useLingering(open)
   return (
     <>
       <aside className="app-sidebar d-none d-lg-block">
         <SidebarContent role={role} />
       </aside>
 
-      {open && (
+      {drawer && (
         <div className="d-lg-none">
-          <div className="offcanvas-backdrop fade show" onClick={onClose} aria-hidden="true" />
-          <aside className="offcanvas offcanvas-start show app-drawer" aria-label="Menu">
+          <div className="offcanvas-backdrop fade show" data-leaving={leaving || undefined} onClick={onClose} aria-hidden="true" />
+          <aside className="offcanvas offcanvas-start show app-drawer" data-leaving={leaving || undefined} inert={leaving} aria-label="Menu">
             <SidebarContent role={role} onNavigate={onClose} onClose={onClose} />
           </aside>
         </div>

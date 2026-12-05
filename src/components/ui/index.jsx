@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
+import { CountUp } from './CountUp'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 
@@ -26,7 +27,7 @@ export function StatCard({ icon: Icon, value, label, iconClassName, filled = fal
       <span className="stat-icon">
         <Icon size={24} className={iconClassName} fill={filled ? 'currentColor' : 'none'} aria-hidden="true" />
       </span>
-      <p className="stat-value">{value}</p>
+      <p className="stat-value">{typeof value === 'number' ? <CountUp value={value} duration={700} /> : value}</p>
       <p className="stat-caption">{label}</p>
     </div>
   )
@@ -100,7 +101,8 @@ export function ListingImage({ listing, kind, className = '', style }) {
 }
 
 // Bootstrap modal markup, opened and closed by React state instead of bootstrap.js.
-export function Modal({ title, onClose, children, footer }) {
+// `leaving` (see useLingering) plays the exit animation; the parent unmounts it afterwards.
+export function Modal({ title, onClose, children, footer, leaving = false }) {
   const titleId = useId()
   const dialogRef = useRef(null)
   const onCloseRef = useRef(onClose)
@@ -122,10 +124,12 @@ export function Modal({ title, onClose, children, footer }) {
 
   return (
     <>
-      <div className="modal-backdrop fade show" />
+      <div className="modal-backdrop fade show" data-leaving={leaving || undefined} />
       <div
         ref={dialogRef}
         className="modal fade show d-block"
+        data-leaving={leaving || undefined}
+        inert={leaving}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

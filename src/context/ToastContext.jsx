@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, Info } from 'lucide-react'
 import { newId } from '../data/storage'
+import { exitMs, prefersReducedMotion } from '../hooks/useMotion'
 
 // Short confirmation messages using Bootstrap toasts, shown top-right and auto-dismissed.
 const ToastContext = createContext(null)
@@ -16,24 +17,25 @@ const TONES = {
 // One toast. It dismisses itself when its time is up; a thin bar along the bottom shows how much is
 // left. While `paused` (the pointer or keyboard focus is anywhere in the stack) both the timer and
 // the bar stop, and they carry on from where they stopped.
-function ToastItem({ id, message, tone, paused, onDismiss }) {
+function ToastItem({ id, message, tone, paused, leaving, onDismiss }) {
   const duration = DURATION[tone] ?? DURATION.info
   const remaining = useRef(duration)
   const { icon: Icon, className } = TONES[tone] ?? TONES.info
 
   useEffect(() => {
-    if (paused) return undefined
+    if (paused || leaving) return undefined
     const startedAt = performance.now()
     const timer = setTimeout(() => onDismiss(id), remaining.current)
     return () => {
       clearTimeout(timer)
       remaining.current -= performance.now() - startedAt
     }
-  }, [paused, id, onDismiss])
+  }, [paused, leaving, id, onDismiss])
 
   return (
     <div
       className="toast show toast-enter border-0 shadow"
+      data-leaving={leaving || undefined}
       role={tone === 'error' ? 'alert' : 'status'}
       aria-live={tone === 'error' ? 'assertive' : 'polite'}
     >
@@ -55,7 +57,13 @@ export function ToastProvider({ children }) {
   // expire and slide it away from the cursor.
   const [holding, setHolding] = useState(false)
 
-  const dismiss = useCallback((id) => setToasts((current) => current.filter((item) => item.id !== id)), [])
+  // A dismissed toast fades out first (flagged `leaving`), then is removed.
+  const dismiss = useCallback((id) => {
+    const remove = () => setToasts((current) => current.filter((item) => item.id !== id))
+    if (prefersReducedMotion()) return remove()
+    setToasts((current) => current.map((item) => (item.id === id ? { ...item, leaving: true } : item)))
+    setTimeout(remove, exitMs())
+  }, [])
 
   const toast = useCallback(
     (message, tone = 'success') => {
@@ -82,8 +90,8 @@ export function ToastProvider({ children }) {
         onFocus={() => setHolding(true)}
         onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHolding(false)}
       >
-        {toasts.map(({ id, message, tone }) => (
-          <ToastItem key={id} id={id} message={message} tone={tone} paused={holding} onDismiss={dismiss} />
+        {toasts.map(({ id, message, tone, leaving }) => (
+          <ToastItem key={id} id={id} message={message} tone={tone} paused={holding} leaving={leaving} onDismiss={dismiss} />
         ))}
       </div>
     </ToastContext.Provider>

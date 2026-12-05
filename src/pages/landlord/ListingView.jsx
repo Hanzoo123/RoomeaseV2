@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, CircleAlert, Clock, DoorOpen, ExternalLink, House, MapPin, SearchX, SquarePen, Users } from 'lucide-react'
 import { USE_API } from '../../config/api'
 import { useData } from '../../context/DataContext'
+import { useLingering } from '../../hooks/useMotion'
 import { rentLabel } from '../../data/mockData'
 import LivingHere from '../../components/listings/LivingHere'
 import ListingStatus from '../../components/listings/ListingStatus'
@@ -35,6 +36,9 @@ export default function ListingView() {
   const [selectedId, setSelectedId] = useState(null)
   // Links from the admin panel's notifications use the MySQL id ("/landlord/listings/12").
   const listing = myListings.find((item) => item.id === listingId || String(item.dbId) === listingId)
+  const selected = listing && incomingReservations.find((item) => item.id === selectedId && item.listingId === listing.id)
+  // Keeps the dialog's content on screen while it fades out.
+  const [dialog, dialogLeaving] = useLingering(selected)
 
   if (!listing) {
     if (!myListingsReady) return <PageSkeleton />
@@ -54,7 +58,6 @@ export default function ListingView() {
   }
 
   const reservations = incomingReservations.filter((item) => item.listingId === listing.id)
-  const selected = reservations.find((item) => item.id === selectedId)
   const facts = [
     { icon: House, label: listing.roomTypes?.length > 1 ? 'Room types' : 'Room type', value: (listing.roomTypes ?? [listing.roomType]).join(', ') },
     { icon: DoorOpen, label: 'Rooms available', value: `${listing.availableRooms} of ${listing.totalRooms}` },
@@ -191,13 +194,14 @@ export default function ListingView() {
         )}
       </section>
 
-      {selected && (
+      {dialog && (
         <ReservationDialog
-          reservation={selected}
+          leaving={dialogLeaving}
+          reservation={dialog}
           listingName={listing.name}
           onClose={() => setSelectedId(null)}
           onDecide={async (status, note) => {
-            const result = await setReservationStatus(selected, status, note)
+            const result = await setReservationStatus(dialog, status, note)
             if (result.ok) setSelectedId(null)
             return result
           }}

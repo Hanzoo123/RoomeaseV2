@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLingering } from '../../hooks/useMotion'
 import { MapPin, Search, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { AREAS, ROOM_TYPES } from '../../data/mockData'
@@ -12,6 +13,7 @@ import { PageBanner, photo } from './SiteParts'
 export default function RoomsBanner() {
   const [params, setParams] = useSearchParams()
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [filters, filtersLeaving] = useLingering(filtersOpen)
   const q = params.get('q') ?? ''
   const location = params.get('location') ?? ''
   const roomType = params.get('roomType') ?? ''
@@ -89,7 +91,7 @@ export default function RoomsBanner() {
           Search
         </button>
       </form>
-      {filtersOpen && <FiltersDrawer onClose={() => setFiltersOpen(false)} />}
+      {filters && <FiltersDrawer onClose={() => setFiltersOpen(false)} leaving={filtersLeaving} />}
     </PageBanner>
   )
 }

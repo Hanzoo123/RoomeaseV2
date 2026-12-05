@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Building2, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
+import { useLingering } from '../../hooks/useMotion'
 import ListingRow from '../../components/listings/ListingRow'
 import { ListingsError } from '../../components/listings/ListingsStatus'
 import { listingStatus } from '../../components/listings/ListingStatus'
@@ -16,6 +17,7 @@ export default function MyListings() {
   const { myListings, myListingsReady, myListingsError, reloadMyListings, deleteListing } = useData()
   const [tab, setTab] = useState('All')
   const [deleting, setDeleting] = useState(null)
+  const [deleteDialog, deleteLeaving] = useLingering(deleting)
   const [busy, setBusy] = useState(false)
   const toast = useToast()
 
@@ -100,8 +102,9 @@ export default function MyListings() {
         )}
       </div>
 
-      {deleting && (
+      {deleteDialog && (
         <Modal
+          leaving={deleteLeaving}
           title="Delete this listing?"
           onClose={() => !busy && setDeleting(null)}
           footer={
@@ -117,7 +120,7 @@ export default function MyListings() {
           }
         >
           <p className="small text-body-secondary mb-0">
-            <strong className="text-body">{deleting.name}</strong> will be removed from RoomEase and boarders won’t be able to find it. This can’t be undone.
+            <strong className="text-body">{deleteDialog.name}</strong> will be removed from RoomEase and boarders won’t be able to find it. This can’t be undone.
           </p>
         </Modal>
       )}

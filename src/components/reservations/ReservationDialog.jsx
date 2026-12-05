@@ -12,7 +12,7 @@ const DECLINE_SUGGESTIONS = ['All rooms are taken for that month.', 'This room i
 
 // Landlord view of one request, with approve / decline (and an optional reason) while it is pending.
 // onDecide(status, note) resolves to { ok } or { ok: false, error }; the parent closes the dialog.
-export default function ReservationDialog({ reservation, listingName, onClose, onDecide }) {
+export default function ReservationDialog({ reservation, listingName, onClose, onDecide, leaving }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { listingById, startConversation } = useData()
@@ -53,6 +53,7 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
   return (
     <Modal
       title="Reservation request"
+      leaving={leaving}
       onClose={onClose}
       footer={
         isPending && declining ? (

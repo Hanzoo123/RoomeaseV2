@@ -24,7 +24,7 @@ function readDraft(params) {
 // The side panel behind the Filters button. Changes stay in a draft until "Apply filters",
 // which writes them to the address (?min=&max=&within=&from=&stay=&amenities=&available=),
 // the same filters the page already reads. The search words, area and room type stay in the bar.
-export default function FiltersDrawer({ onClose }) {
+export default function FiltersDrawer({ onClose, leaving = false }) {
   const [params, setParams] = useSearchParams()
   const [draft, setDraft] = useState(() => readDraft(params))
   const titleId = useId()
@@ -76,8 +76,8 @@ export default function FiltersDrawer({ onClose }) {
 
   return (
     <>
-      <div className="drawer-backdrop" onClick={onClose} />
-      <aside ref={panelRef} className="filters-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div className="drawer-backdrop" data-leaving={leaving || undefined} onClick={onClose} />
+      <aside ref={panelRef} className="filters-drawer" data-leaving={leaving || undefined} inert={leaving} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <header className="filters-head">
           <h2 id={titleId}>More filters</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close filters">

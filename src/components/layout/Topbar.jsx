@@ -4,6 +4,7 @@ import { Bell, ChevronDown, LogOut, Menu, Moon, Search, Settings, Sun, User } fr
 import { ROLE_META } from '../../config/navigation'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useLingering } from '../../hooks/useMotion'
 import { useToast } from '../../context/ToastContext'
 import { useTheme } from '../../context/ThemeContext'
 import Avatar from '../ui/Avatar'
@@ -15,6 +16,7 @@ function UserMenu({ role }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [menu, leaving] = useLingering(open)
   const menuRef = useRef(null)
   const toast = useToast()
   const { theme, toggleTheme } = useTheme()
@@ -57,8 +59,8 @@ function UserMenu({ role }) {
         <ChevronDown size={16} className="d-none d-sm-block text-body-secondary" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div role="menu" className="dropdown-menu dropdown-menu-end show shadow" data-bs-popper="static" style={{ minWidth: '13rem' }}>
+      {menu && (
+        <div role="menu" className="dropdown-menu dropdown-menu-end show shadow" data-bs-popper="static" data-leaving={leaving || undefined} inert={leaving} style={{ minWidth: '13rem' }}>
           <div className="px-3 py-2 border-bottom mb-1">
             <p className="small fw-semibold text-truncate mb-0">{user.name}</p>
             <p className="text-xs text-body-secondary text-truncate mb-0">{user.email}</p>

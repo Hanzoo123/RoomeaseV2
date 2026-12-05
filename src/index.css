@@ -895,6 +895,192 @@ body {
   }
 }
 
+/* ---------- Overlays and dashboards ----------
+ * Dialogs, drawers, menus and toasts fade and slide in when they open and out when they close.
+ * The closing half works through useLingering (hooks/useMotion.js): the component stays mounted
+ * for --exit-ms with data-leaving set, which switches to the *-out animation. Leaving overlays are
+ * also `inert`, so nothing behind them gets a click while they fade. */
+:root {
+  --exit-ms: 180ms;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+
+/* Modals (Modal in components/ui) */
+.modal-backdrop {
+  animation: overlay-in 0.2s ease-out;
+}
+
+.modal-dialog {
+  animation: dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.modal-backdrop[data-leaving],
+.drawer-backdrop[data-leaving],
+.offcanvas-backdrop[data-leaving] {
+  animation: overlay-out var(--exit-ms) ease-in forwards;
+}
+
+.modal[data-leaving] .modal-dialog {
+  animation: dialog-out var(--exit-ms) ease-in forwards;
+}
+
+/* The photo viewer fills the screen, so it fades instead of rising. */
+.lightbox-modal {
+  animation: overlay-in 0.2s ease-out;
+}
+
+.lightbox-modal .modal-dialog,
+.lightbox-modal[data-leaving] .modal-dialog {
+  animation: none;
+}
+
+.lightbox-modal[data-leaving] {
+  animation: overlay-out var(--exit-ms) ease-in forwards;
+}
+
+/* Filters panel (right) and phone menu (left) */
+.filters-drawer[data-leaving] {
+  animation: drawer-out var(--exit-ms) ease-in forwards;
+}
+
+.app-drawer.offcanvas {
+  animation: drawer-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.app-drawer.offcanvas[data-leaving] {
+  animation: drawer-out-left var(--exit-ms) ease-in forwards;
+}
+
+.offcanvas-backdrop {
+  animation: overlay-in 0.2s ease-out;
+}
+
+/* Account menu: grows from the button it hangs off */
+.dropdown-menu.show {
+  transform-origin: top right;
+  animation: menu-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dropdown-menu[data-leaving] {
+  animation: menu-out var(--exit-ms) ease-in forwards;
+}
+
+.toast[data-leaving] {
+  animation: toast-out var(--exit-ms) ease-in forwards;
+  pointer-events: none;
+}
+
+/* Dismissed notification: the row fades and its height collapses to nothing (grid rows animate
+ * from 1fr to 0fr, so no height has to be measured). A short list, so layout cost is small. */
+.notif-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.22s ease,
+    opacity 0.18s ease;
+}
+
+.notif-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.notif-row[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A new chat message rises out of the corner it was sent from. Messages already in the chat when it
+ * opens stay where they are. */
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+.bubble-in {
+  animation: bubble-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+.bubble-mine.bubble-in {
+  transform-origin: bottom right;
+}
+
+.bubble-theirs.bubble-in {
+  transform-origin: bottom left;
+}
+
+/* Digits keep their width while a stat counts up, so the number doesn't wobble. */
+.stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Page changes (View Transitions) ---------- */
 /* Links with `viewTransition` cross-fade to the next page; a room's photo flies from its card to
    the details page. The browser takes a picture of the old page and the new one and animates
@@ -1301,7 +1487,6 @@ body {
   border-radius: 1rem;
   font-size: 0.875rem;
   line-height: 1.45;
-  animation: fade-up 0.2s ease-out backwards;
 }
 
 .bubble-mine {
