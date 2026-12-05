@@ -10,6 +10,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     go('profile');
   }
 
+  if (($_POST['form'] ?? '') === 'avatar') {
+    // The page shrinks the photo and sends it as a data URL; it is checked and re-drawn here.
+    [$path, $problem] = save_avatar_from_data_url($_POST['photo'] ?? '');
+    if ($problem) {
+      $toast_message = $problem;
+      $toast_type = 'error';
+    } else {
+      try {
+        $pdo->prepare('UPDATE users SET avatar_path = ?, updated_by = ? WHERE user_id = ?')->execute([$path, current_admin_id(), current_admin_id()]);
+      } catch (PDOException $e) {
+        remove_avatar_file($path);
+        throw $e;
+      }
+      remove_avatar_file($me['avatar_path']);
+      audit($pdo, 'profile.updated', 'user', current_admin_id(), full_name($me), 'Profile photo changed');
+      flash('Profile photo updated.');
+      go('profile');
+    }
+  }
+
+  if (($_POST['form'] ?? '') === 'avatar_remove') {
+    $pdo->prepare('UPDATE users SET avatar_path = NULL, updated_by = ? WHERE user_id = ?')->execute([current_admin_id(), current_admin_id()]);
+    remove_avatar_file($me['avatar_path']);
+    audit($pdo, 'profile.updated', 'user', current_admin_id(), full_name($me), 'Profile photo removed');
+    flash('Profile photo removed.', 'info');
+    go('profile');
+  }
+
   if (($_POST['form'] ?? '') === 'details') {
     $first = trim($_POST['firstname'] ?? '');
     $middle = trim($_POST['middlename'] ?? '');
@@ -71,6 +99,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
 }
 
+// Picking a photo: crop it to a centred square, shrink it to 512 px and put it in the form as a data URL.
+$page_script = <<<'JS'
+$(function () {
+  var input = document.getElementById('avatar-file');
+  var save = document.getElementById('avatar-save');
+  $('#avatar-pick').on('click', function () { input.click(); });
+  input.addEventListener('change', function () {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toastr.error('Choose a JPG, PNG or WebP photo.'); input.value = ''; return; }
+    var image = new Image();
+    var url = URL.createObjectURL(file);
+    image.onload = function () {
+      var side = Math.min(image.naturalWidth, image.naturalHeight);
+      var canvas = document.createElement('canvas');
+      canvas.width = canvas.height = Math.min(512, side);
+      canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+      var data = canvas.toDataURL('image/jpeg', 0.85);
+      URL.revokeObjectURL(url);
+      document.getElementById('avatar-data').value = data;
+      $('#avatar-preview').html('<img class="avatar avatar-xl" alt="Preview of the new photo" src="' + data + '">');
+      save.disabled = false;
+    };
+    image.onerror = function () { URL.revokeObjectURL(url); toastr.error('That photo couldn’t be read. Try another one.'); input.value = ''; };
+    image.src = url;
+  });
+});
+JS;
+
 // A form sent back with an error keeps what was typed; otherwise it shows what is saved.
 $sentBack = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'details' && !empty($toast_message);
 $f = $sentBack
@@ -101,6 +158,32 @@ $signins = $signins->fetchAll();
       <?php endif; ?>
       <div class="row">
         <div class="col-lg-6">
+          <div class="card card-olive">
+            <div class="card-header">
+              <h3 class="card-title">Profile Photo</h3>
+            </div>
+            <div class="card-body d-flex align-items-center flex-wrap">
+              <span id="avatar-preview" class="mr-4 mb-2"><?php echo avatar_html($me, 'avatar-xl'); ?></span>
+              <div class="mb-2">
+                <form action="" method="post" id="avatar-form" class="mb-2">
+                  <?php echo csrf_field(); ?>
+                  <input type="hidden" name="form" value="avatar">
+                  <input type="hidden" name="photo" id="avatar-data" value="">
+                  <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" class="d-none">
+                  <button type="button" class="btn btn-default btn-sm" id="avatar-pick"><i class="fas fa-camera"></i> Choose a photo</button>
+                  <button type="submit" class="btn bg-olive btn-sm" id="avatar-save" disabled>Save photo</button>
+                </form>
+                <?php if (avatar_url($me['avatar_path'])): ?>
+                <form action="" method="post" data-confirm="Remove your profile photo?">
+                  <?php echo csrf_field(); ?>
+                  <input type="hidden" name="form" value="avatar_remove">
+                  <button type="submit" class="btn btn-link btn-sm p-0 text-danger"><i class="far fa-trash-alt"></i> Remove photo</button>
+                </form>
+                <?php endif; ?>
+                <small class="text-muted d-block mt-2">JPG, PNG or WebP. It is cropped to a square.</small>
+              </div>
+            </div>
+          </div>
           <div class="card card-olive">
             <div class="card-header">
               <h3 class="card-title">Personal Information</h3>

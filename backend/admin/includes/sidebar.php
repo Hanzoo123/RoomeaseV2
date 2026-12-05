@@ -9,7 +9,7 @@ $open = function ($pages) use ($page) {
 $status = $_GET['status'] ?? '';
 ?>
   <!-- Main Sidebar Container -->
-  <aside class="main-sidebar sidebar-light-olive elevation-4">
+  <aside class="main-sidebar <?php echo $isDark ? 'sidebar-dark-olive' : 'sidebar-light-olive'; ?> elevation-4">
 
     <!-- Brand: fills the strip beside the fixed top bar -->
     <a href="dashboard.php?page=dashboard" class="brand-link">
@@ -20,9 +20,10 @@ $status = $_GET['status'] ?? '';
     <!-- Sidebar -->
     <div class="sidebar">
       <!-- Sidebar user panel (optional) -->
-      <div class="user-panel mt-3 pb-3 mb-3 d-flex">
-        <div class="info">
-          <a href="dashboard.php?page=profile" class="d-block"><?php echo htmlspecialchars($_SESSION['firstname']. ' ' .$_SESSION['lastname']);?></a>
+      <div class="user-panel mt-3 pb-3 mb-3 d-flex align-items-center">
+        <a href="dashboard.php?page=profile" title="My Profile"><?php echo avatar_html($adminUser, 'avatar-sm'); ?></a>
+        <div class="info p-0">
+          <a href="dashboard.php?page=profile" class="d-block"><?php echo e(full_name($adminUser)); ?></a>
           <small class="text-muted"><?php echo e(role_label($_SESSION['role'])); ?></small>
         </div>
       </div>

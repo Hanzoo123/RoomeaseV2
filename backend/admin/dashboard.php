@@ -9,7 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Signed out if an admin deactivated or removed this account in the meantime.
-$me = $pdo->prepare("SELECT role, is_active, deleted_at, must_change_password FROM users WHERE user_id = ?");
+$me = $pdo->prepare("SELECT role, is_active, deleted_at, must_change_password, first_name, last_name, avatar_path FROM users WHERE user_id = ?");
 $me->execute([current_admin_id()]);
 $me = $me->fetch();
 if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true)) {
@@ -74,12 +74,22 @@ $toast_message = '';
 $toast_type = '';
 $page_script = '';
 $counts = sidebar_counts($pdo);
+
+// This admin's saved look (theme and colour), photo and notifications.
+require_once 'includes/preferences.php';
+require_once 'includes/avatar.php';
+require_once 'includes/notifications.php';
+$prefs = admin_prefs($pdo);
+$isDark = $prefs['theme'] === 'dark';        // "auto" is settled in the browser (roomease-theme.js)
+$notifications = admin_notifications($pdo, $prefs['notif_seen']);
+$adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name'], 'avatar_path' => $me['avatar_path']];
 ?>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="<?php echo e($prefs['theme']); ?>" data-accent="<?php echo e($prefs['accent']); ?>">
 <?php require_once 'includes/head.php';?>
-<body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed">
+<body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed<?php echo $isDark ? ' dark-mode' : ''; ?>">
+<script>if (window.RoomEase) RoomEase.paint();</script>
 <div class="wrapper">
 <?php
 require_once 'includes/navbar.php';
@@ -88,6 +98,7 @@ require_once 'includes/sidebar.php';
 require_once $pages[$page][0];
 
 require_once 'includes/footer.php';
+require_once 'includes/appearance.php';
 
 // A toast set before a redirect (flash) is shown on the page the browser lands on.
 if (empty($toast_message) && ($flash = take_flash())) {
@@ -97,6 +108,7 @@ if (empty($toast_message) && ($flash = take_flash())) {
 ?>
 </div>
 <!-- ./wrapper -->
+<script>if (window.RoomEase) RoomEase.paint();</script>
 <!-- REQUIRED SCRIPTS -->
 <!-- jQuery -->
 <script src="plugins/jquery/jquery.min.js"></script>

@@ -1,6 +1,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
   <title>RoomEase Admin</title>
 
   <!-- Google Font: Source Sans Pro -->
@@ -15,6 +16,9 @@
   <link rel="stylesheet" href="plugins/datatables-buttons/css/buttons.bootstrap4.min.css">
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
+  <!-- RoomEase: accent colours, dark-mode touch-ups, bell, photo -->
+  <link rel="stylesheet" href="dist/css/roomease-admin.css">
+  <script src="dist/js/roomease-theme.js"></script>
   <style>
     /* The top bar is fixed, so toasts start below it instead of covering its buttons. */
     #toast-container.toast-top-right { top: 70px; }
