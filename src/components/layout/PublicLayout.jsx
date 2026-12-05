@@ -1,8 +1,10 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { PUBLIC_PATHS, SitePathsProvider } from '../../context/SitePaths'
+import { useScrollReveal } from '../../hooks/useMotion'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
 import RoomsBanner from '../site/RoomsBanner'
+import { BackToTop, ScrollProgress } from '../site/ScrollUi'
 import SiteFooter from '../site/SiteFooter'
 import SiteHeader from '../site/SiteHeader'
 import { PageSkeleton } from '../ui/feedback'
@@ -16,6 +18,8 @@ export default function PublicLayout() {
   const { pathname, hash } = useLocation()
   const compareBarVisible = useCompareBarVisible()
   const overlay = BANNER_PAGES.has(pathname.replace(/\/+$/, '') || '/')
+  const layout = useRef(null)
+  useScrollReveal(layout)
 
   // New page: start at the top, or at the #section the link points to.
   useEffect(() => {
@@ -26,7 +30,8 @@ export default function PublicLayout() {
 
   return (
     <SitePathsProvider value={PUBLIC_PATHS}>
-      <div data-theme="boarder" className="landing site position-relative d-flex flex-column min-vh-100">
+      <div ref={layout} data-theme="boarder" className="landing site position-relative d-flex flex-column min-vh-100">
+        <ScrollProgress />
         <a href="#main" className="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-primary z-3">
           Skip to content
         </a>
@@ -38,6 +43,7 @@ export default function PublicLayout() {
         </main>
         <SiteFooter />
         <CompareBar />
+        <BackToTop raised={compareBarVisible} />
       </div>
     </SitePathsProvider>
   )

@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { Mail, MapPin, Menu, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { LogoMark } from '../ui/Logo'
+import { useScrolledPast } from '../../hooks/useMotion'
 import { ThemeToggle } from '../ui/feedback'
 
 export const SITE_NAV = [
@@ -19,11 +20,13 @@ export default function SiteHeader({ overlay }) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  // Once the banner starts to scroll away, the contact strip slides out and the bar turns solid.
+  const stuck = useScrolledPast(48) && overlay
 
   return (
-    <header className={`site-header ${overlay ? '' : 'is-solid'}`}>
+    <header className={`site-header ${overlay ? 'is-overlay' : 'is-solid'} ${stuck ? 'is-stuck' : ''}`}>
       {overlay && (
-        <div className="container">
+        <div className="container" inert={stuck}>
           <div className="site-topbar">
             <div className="inner">
               <div className="group">

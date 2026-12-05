@@ -249,12 +249,57 @@
 
 /* ---------- Header: contact strip + transparent bar over the banner ---------- */
 .site-header {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 40;
   color: #fff;
+}
+
+/* Over a banner the header is fixed. Scrolling past the top hides the contact strip (a translate
+   up by its own height) and fades in a solid bar behind the logo and menu, so nothing but
+   transform and opacity animates. */
+.site-header.is-overlay {
+  --topbar-h: 54px;
+  --bar-h: 96px;
+  --stuck-h: 72px;
+  --lift: calc(var(--topbar-h) + (var(--bar-h) - var(--stuck-h)) / 2);
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.site-header.is-overlay::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: var(--lift);
+  height: var(--stuck-h);
+  background: var(--accent);
+  box-shadow: 0 8px 28px rgba(10, 28, 72, 0.28);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+[data-bs-theme="dark"] .site .site-header.is-overlay::before {
+  background: var(--site-dark);
+}
+
+.site-header.is-stuck {
+  transform: translateY(calc(-1 * var(--lift)));
+}
+
+.site-header.is-stuck::before {
+  opacity: 1;
+}
+
+@media (max-width: 991.98px) {
+  .site-header.is-overlay {
+    --bar-h: 78px;
+    --stuck-h: 64px;
+  }
 }
 
 .site-header.is-solid {
@@ -619,4 +664,123 @@
   .dots {
     display: none;
   }
+}
+
+/* ---------- Motion: scroll reveal, parallax, progress, back to top ---------- */
+/* The banner text deliberately has no intro animation: animating the page's largest text pushed the
+   measured LCP from ~0.7s to ~1.65s on a throttled phone (the browser only counts the text as painted
+   once its animation settles). Reveal below only touches blocks lower down the page. */
+/* .reveal blocks, and the children of .reveal-stagger, start hidden and fade up when they scroll
+   into view (useScrollReveal adds .is-in). They use `translate`, not `transform`, so cards that
+   already tilt or lift on hover are left alone. Only when motion is allowed: otherwise they just show. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal:not(.is-in),
+  .reveal-stagger:not(.is-in) > * {
+    opacity: 0;
+  }
+
+  .reveal.is-in,
+  .reveal-stagger.is-in > * {
+    animation: reveal-up 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  }
+
+  .reveal-stagger.is-in > :nth-child(2) { animation-delay: 0.09s; }
+  .reveal-stagger.is-in > :nth-child(3) { animation-delay: 0.18s; }
+  .reveal-stagger.is-in > :nth-child(4) { animation-delay: 0.27s; }
+  .reveal-stagger.is-in > :nth-child(5) { animation-delay: 0.36s; }
+  .reveal-stagger.is-in > :nth-child(n + 6) { animation-delay: 0.45s; }
+
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+
+/* The banner photo is taller than the banner and anchored to its bottom edge; useBannerParallax
+   slides it down as the page scrolls, which reaches the top edge exactly when the banner leaves. */
+.site-banner > img {
+  top: auto;
+  bottom: 0;
+  height: 120%;
+  transform: translate3d(0, var(--shift, 0px), 0);
+  will-change: transform;
+}
+
+.stat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 3px;
+  background: var(--accent-light);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.to-top {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(10, 28, 72, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s linear 0.25s,
+    background-color 0.2s ease;
+}
+
+.to-top.show {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.to-top.raised {
+  bottom: 6.5rem;
+}
+
+.to-top:hover {
+  background: var(--accent-hover);
+}
+
+.to-top:active {
+  transform: scale(0.94);
+}
+
+.to-top:focus-visible {
+  outline: 3px solid var(--accent-light);
+  outline-offset: 3px;
+}
+
+[data-bs-theme="dark"] .site .to-top {
+  background: var(--site-dark);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }

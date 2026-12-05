@@ -1101,10 +1101,6 @@ body {
   scroll-margin-top: 5rem;
 }
 
-html:has(.landing) {
-  scroll-behavior: smooth;
-}
-
 main.pb-compare {
   padding-bottom: 7rem !important;
 }

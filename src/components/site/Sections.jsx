@@ -17,7 +17,7 @@ const SERVICES = [
 
 export function ServiceCards({ count = 3 }) {
   return (
-    <div className="row g-4">
+    <div className="row g-4 reveal-stagger">
       {SERVICES.slice(0, count).map(({ icon: Icon, title, body, to, state, cta }, index) => (
         <div key={title} className="col-md-6 col-lg-4">
           <article className={`service-card ${index === 0 ? 'is-dark' : ''}`}>
@@ -41,7 +41,7 @@ export function WhyChoose() {
       <Dots style={{ top: '2.5rem', left: '44%', ['--site-dot']: 'rgba(255,255,255,.22)' }} />
       <div className="container">
         <div className="row gy-5 gx-lg-5 align-items-center">
-          <div className="col-lg-7">
+          <div className="col-lg-7 reveal">
             <Eyebrow>Why choose RoomEase</Eyebrow>
             <h2 className="s-title" style={{ maxWidth: '36rem' }}>
               Boarding houses checked before you ever see them.
@@ -79,7 +79,7 @@ export function WhyChoose() {
               </div>
             </div>
           </div>
-          <div className="col-lg-5">
+          <div className="col-lg-5 reveal">
             <div className="why-card">
               <Quote size={40} fill="currentColor" aria-hidden="true" />
               <p className="why-quote">“Every review comes from a boarder with an approved stay.”</p>
@@ -104,7 +104,7 @@ export function CtaCard({ image = photo('pages/about-story-2'), title = 'Find th
   return (
     <section className="s-pad position-relative">
       <div className="container">
-        <div className="cta-card">
+        <div className="cta-card reveal">
           <img src={image} alt="" loading="lazy" />
           <span className="g-shade" />
           <Dots style={{ top: '2rem', left: '2rem', ['--site-dot']: 'rgba(255,255,255,.3)' }} />
@@ -143,11 +143,11 @@ export function Gallery({ listings, ready }) {
     <section id="room-types" className="s-pad position-relative">
       <Dots style={{ top: '4rem', left: '56%' }} />
       <div className="container">
-        <div className="text-center mb-5">
+        <div className="text-center mb-5 reveal">
           <Eyebrow>By room type</Eyebrow>
           <h2 className="s-title">Pick the kind of room you want</h2>
         </div>
-        <div className="gallery-grid">
+        <div className="gallery-grid reveal-stagger">
           <Link to="/rooms" className="g-tile g-big">
             <img src={photo('pages/about-header')} alt="" loading="lazy" />
             <span className="g-shade" />
@@ -165,7 +165,7 @@ export function Gallery({ listings, ready }) {
           {tile(ROOM_TYPES[3], 'g-b2')}
           {tile(ROOM_TYPES[4], 'g-b3')}
         </div>
-        <p className="text-center mt-5 mb-0 d-flex flex-wrap justify-content-center align-items-center gap-3">
+        <p className="text-center mt-5 mb-0 d-flex flex-wrap justify-content-center align-items-center gap-3 reveal">
           <span className="eyebrow m-0" style={{ color: 'var(--ink)' }}>
             Looking for something else
           </span>

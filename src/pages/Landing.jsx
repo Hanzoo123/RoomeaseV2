@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBannerParallax } from '../hooks/useMotion'
 import { Link, useNavigate } from 'react-router-dom'
 import { BadgeCheck, CalendarCheck, MapPin, Quote, Search, Star } from 'lucide-react'
 import { fetchReviewHighlights } from '../api/reviews'
@@ -7,7 +8,7 @@ import { useData } from '../context/DataContext'
 import { AREAS, availabilityOf, distanceKm, formatDistance, formatPeso, LOCATIONS, rentLabel, VSU_COORDS } from '../data/mockData'
 import StreetArt from '../components/illustrations/StreetArt'
 import { ListingsLoading } from '../components/listings/ListingsStatus'
-import { Dots, Eyebrow, ArrowLink, PillLink, photo } from '../components/site/SiteParts'
+import { ArrowLink, CountUp, Dots, Eyebrow, PillLink, photo } from '../components/site/SiteParts'
 import { CtaCard, Gallery, ServiceCards, WhyChoose } from '../components/site/Sections'
 import { Stars } from '../components/reviews/Stars'
 import { ListingImage } from '../components/ui'
@@ -64,8 +65,9 @@ function HeroSearch() {
 }
 
 function Hero({ stats }) {
+  const banner = useBannerParallax()
   return (
-    <header className="site-banner home-hero">
+    <header ref={banner} className="site-banner home-hero">
       <img src={photo('pages/about-cta')} alt="" fetchPriority="high" decoding="async" />
       <div className="shade" />
       <div className="container body">
@@ -92,23 +94,32 @@ function Hero({ stats }) {
   )
 }
 
+function Stat({ label, children }) {
+  return (
+    <div className="col-6 col-lg-3">
+      <p className="stat-num">{children}</p>
+      <p className="stat-label">{label}</p>
+    </div>
+  )
+}
+
 function StatsBand({ stats, shown }) {
-  const items = [
-    [shown(stats.houses), 'Approved boarding houses'],
-    [shown(stats.rooms), 'Rooms available now'],
-    [Number.isFinite(stats.lowestOpen) ? formatPeso(stats.lowestOpen) : '—', 'Lowest rent with a free slot'],
-    [stats.reviews, 'Verified reviews'],
-  ]
   return (
     <section aria-label="RoomEase in numbers" className="s-dark stats-band">
       <div className="container">
-        <div className="row g-4 text-center">
-          {items.map(([value, label]) => (
-            <div key={label} className="col-6 col-lg-3">
-              <p className="stat-num">{value}</p>
-              <p className="stat-label">{label}</p>
-            </div>
-          ))}
+        <div className="row g-4 text-center reveal-stagger">
+          <Stat label="Approved boarding houses">
+            <CountUp value={shown(stats.houses)} />
+          </Stat>
+          <Stat label="Rooms available now">
+            <CountUp value={shown(stats.rooms)} />
+          </Stat>
+          <Stat label="Lowest rent with a free slot">
+            <CountUp value={Number.isFinite(stats.lowestOpen) ? stats.lowestOpen : '—'} format={formatPeso} />
+          </Stat>
+          <Stat label="Verified reviews">
+            <CountUp value={stats.reviews} />
+          </Stat>
         </div>
       </div>
     </section>
@@ -121,7 +132,7 @@ function Favorites({ listings, ready, ratingOf, quote }) {
     <section id="rooms" className="s-pad position-relative">
       <Dots style={{ top: '4.5rem', left: '48%' }} />
       <div className="container">
-        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5">
+        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5 reveal">
           <div>
             <Eyebrow>Top rated</Eyebrow>
             <h2 className="s-title" style={{ maxWidth: '30rem' }}>
@@ -132,7 +143,7 @@ function Favorites({ listings, ready, ratingOf, quote }) {
         </div>
 
         {ready ? (
-          <div className="who-grid">
+          <div className="who-grid reveal-stagger">
             <aside className="who-quote">
               <Quote size={44} fill="currentColor" aria-hidden="true" />
               <p className="who-quote-text">“{quote.text}”</p>
@@ -168,7 +179,7 @@ function About({ openRooms, ready }) {
     <section className="s-pad pt-0">
       <div className="container">
         <div className="row gy-5 gx-lg-5 align-items-center">
-          <div className="col-lg-6">
+          <div className="col-lg-6 reveal">
             <div className="about-collage">
               <div className="ac-back">
                 <img src={photo('pages/about-story-1')} alt="" loading="lazy" />
@@ -183,7 +194,7 @@ function About({ openRooms, ready }) {
               </div>
             </div>
           </div>
-          <div className="col-lg-6 position-relative">
+          <div className="col-lg-6 position-relative reveal">
             <Dots style={{ top: '-3rem', right: '2rem' }} />
             <Eyebrow>Why RoomEase</Eyebrow>
             <h2 className="s-title">We show you the room, and the answers, before you go.</h2>
@@ -215,12 +226,12 @@ function Services() {
     <section className="s-pad pt-0 position-relative">
       <Dots style={{ top: '-1rem', left: '18%' }} />
       <div className="container">
-        <div className="text-center mb-5">
+        <div className="text-center mb-5 reveal">
           <Eyebrow>What you can do</Eyebrow>
           <h2 className="s-title">Everything in one place</h2>
         </div>
         <ServiceCards />
-        <p className="text-center mt-5 mb-0 d-flex flex-wrap justify-content-center align-items-center gap-3">
+        <p className="text-center mt-5 mb-0 d-flex flex-wrap justify-content-center align-items-center gap-3 reveal">
           <span className="eyebrow m-0" style={{ color: 'var(--ink)' }}>
             See all of our services
           </span>
@@ -243,7 +254,7 @@ function Testimonials({ items, listingById }) {
     <section id="reviews" className="s-dark s-pad position-relative">
       <Dots style={{ top: '3rem', left: '52%', ['--site-dot']: 'rgba(255,255,255,.35)' }} />
       <div className="container">
-        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5">
+        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5 reveal">
           <div>
             <Eyebrow>What boarders say</Eyebrow>
             <h2 className="s-title">Words from our boarders</h2>
@@ -251,11 +262,11 @@ function Testimonials({ items, listingById }) {
           <ArrowLink to="/rooms">Find a room</ArrowLink>
         </div>
         <div className="testi-stage">
-          <div className="testi-photos" aria-hidden="true">
+          <div className="testi-photos reveal" aria-hidden="true">
             <img src={photo('room-types/private-room')} alt="" loading="lazy" />
             <img src={photo('pages/about-story-1')} alt="" loading="lazy" />
           </div>
-          <div className="testi-cards">
+          <div className="testi-cards reveal-stagger">
             {items.slice(0, 2).map((item) => (
               <figure key={item.id} className="testi-card">
                 <Stars value={item.rating} size={18} className="testi-stars" />
@@ -283,14 +294,14 @@ function Areas({ listings, ready }) {
     <section id="areas" className="s-pad pt-0 position-relative">
       <Dots style={{ top: '-1rem', left: '38%' }} />
       <div className="container">
-        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5">
+        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5 reveal">
           <div>
             <Eyebrow>Areas</Eyebrow>
             <h2 className="s-title">Popular places to stay</h2>
           </div>
           <ArrowLink to="/rooms">All areas</ArrowLink>
         </div>
-        <div className="row g-4">
+        <div className="row g-4 reveal-stagger">
           {LOCATIONS.map((location) => {
             const here = listings.filter((listing) => listing.area === location.name)
             const lowest = here.length ? Math.min(...here.map((listing) => listing.price)) : null
