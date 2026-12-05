@@ -70,6 +70,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   }
 }
+
+// A form sent back with an error keeps what was typed; otherwise it shows what is saved.
+$sentBack = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'details' && !empty($toast_message);
+$f = $sentBack
+  ? ['first_name' => $first, 'middle_name' => $middle, 'last_name' => $last, 'email' => $email, 'phone_number' => $_POST['phone'] ?? '']
+  : $me;
+
+// The last few sign-ins to this account, so an unfamiliar one is easy to spot.
+$signins = $pdo->prepare("SELECT created_at, ip_address, user_agent FROM audit_logs
+  WHERE actor_id = ? AND action = 'auth.login' ORDER BY created_at DESC, log_id DESC LIMIT 5");
+$signins->execute([current_admin_id()]);
+$signins = $signins->fetchAll();
 ?>
 <!-- Content Wrapper. Contains page content -->
 <div class="content-wrapper">
@@ -110,24 +122,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="row">
                   <div class="col-md-4 form-group">
                     <label for="firstname">First Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control form-control-sm" id="firstname" name="firstname" value="<?php echo e($me['first_name']); ?>" required maxlength="100">
+                    <input type="text" class="form-control form-control-sm" id="firstname" name="firstname" value="<?php echo e($f['first_name']); ?>" required maxlength="100">
                   </div>
                   <div class="col-md-4 form-group">
                     <label for="middlename">Middle Name</label>
-                    <input type="text" class="form-control form-control-sm" id="middlename" name="middlename" value="<?php echo e($me['middle_name']); ?>" maxlength="100">
+                    <input type="text" class="form-control form-control-sm" id="middlename" name="middlename" value="<?php echo e($f['middle_name']); ?>" maxlength="100">
                   </div>
                   <div class="col-md-4 form-group">
                     <label for="lastname">Last Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control form-control-sm" id="lastname" name="lastname" value="<?php echo e($me['last_name']); ?>" required maxlength="100">
+                    <input type="text" class="form-control form-control-sm" id="lastname" name="lastname" value="<?php echo e($f['last_name']); ?>" required maxlength="100">
                   </div>
                 </div>
                 <div class="form-group">
                   <label for="profile-email">Email address <span class="text-danger">*</span></label>
-                  <input type="email" class="form-control form-control-sm" id="profile-email" name="email" value="<?php echo e($me['email']); ?>" required maxlength="150">
+                  <input type="email" class="form-control form-control-sm" id="profile-email" name="email" value="<?php echo e($f['email']); ?>" required maxlength="150">
                 </div>
                 <div class="form-group mb-0">
                   <label for="phone">Mobile number</label>
-                  <input type="tel" class="form-control form-control-sm" id="phone" name="phone" value="<?php echo e($me['phone_number']); ?>" placeholder="09171234567">
+                  <input type="tel" class="form-control form-control-sm" id="phone" name="phone" value="<?php echo e($f['phone_number']); ?>" placeholder="09171234567">
                 </div>
               </div>
               <div class="card-footer">
@@ -163,6 +175,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="submit" class="btn bg-olive">Change Password</button>
               </div>
             </form>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent sign-ins</h3>
+            </div>
+            <div class="card-body p-0">
+              <?php if ($signins): ?>
+              <ul class="list-group list-group-flush">
+                <?php foreach ($signins as $row): ?>
+                <li class="list-group-item">
+                  <i class="fas fa-sign-in-alt text-muted mr-1"></i>
+                  <b><?php echo e(nice_date($row['created_at'], true)); ?></b>
+                  <small class="text-muted">· <?php echo e(browser_label($row['user_agent'])); ?> · <?php echo e($row['ip_address'] ?: 'unknown address'); ?></small>
+                </li>
+                <?php endforeach; ?>
+              </ul>
+              <?php else: ?>
+              <p class="text-muted p-3 mb-0">No sign-ins recorded yet.</p>
+              <?php endif; ?>
+            </div>
+            <div class="card-footer text-muted small">Don’t recognise one? Change your password above, then tell a super admin.</div>
           </div>
         </div>
       </div>

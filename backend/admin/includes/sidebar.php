@@ -127,12 +127,12 @@ $status = $_GET['status'] ?? '';
             </a>
           </li>
           <li class="nav-item">
-            <a href="logout.php" class="nav-link">
+            <button type="submit" form="logout-form" class="nav-link w-100 text-left text-dark bg-transparent border-0">
               <i class="nav-icon fas fa-sign-out-alt"></i>
               <p>
                 Logout
               </p>
-            </a>
+            </button>
           </li>
         </ul>
       </nav>

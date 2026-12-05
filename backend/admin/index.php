@@ -33,7 +33,8 @@ function record_failed_try($pdo, $identifier, $userId)
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $login_id = trim($_POST['login_id'] ?? '');
     $password = $_POST['password'] ?? '';
-    $identifier = mb_strtolower($login_id);
+    // login_attempts.identifier holds 190 characters.
+    $identifier = mb_substr(mb_strtolower($login_id), 0, 190);
 
     if (empty($login_id) || empty($password)) {
         $error = "Please enter both username/email and password.";
@@ -59,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $_SESSION['firstname'] = $user['first_name'];
                 $_SESSION['lastname'] = $user['last_name'];
                 $_SESSION['must_change_password'] = (bool) $user['must_change_password'];
+                $_SESSION['last_seen'] = time();
 
                 $pdo->prepare("UPDATE users SET last_login_at = NOW() WHERE user_id = ?")->execute([$user['user_id']]);
                 $pdo->prepare("DELETE FROM login_attempts WHERE kind = 'admin_login' AND identifier = ?")->execute([$identifier]);
@@ -102,6 +104,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <div class="card">
     <div class="card-body login-card-body">
       <p class="login-box-msg">Sign in to start your session</p>
+      <?php if (isset($_GET['timeout'])): ?>
+      <div class="alert alert-warning py-2 small"><i class="fas fa-clock"></i> You were signed out after a while without activity. Please sign in again.</div>
+      <?php endif; ?>
 
       <form action="" method="post">
         <?php echo csrf_field(); ?>

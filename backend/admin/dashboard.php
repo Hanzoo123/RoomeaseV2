@@ -19,6 +19,17 @@ if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADM
   exit;
 }
 $_SESSION['role'] = $me['role'];
+
+// Signed out after a while with nothing clicked (30 minutes; ROOMEASE_ADMIN_IDLE_MINUTES in .env
+// changes it), so a computer left open doesn't stay signed in. Each page load restarts the clock.
+$idleMinutes = max(5, (int) env_value('ROOMEASE_ADMIN_IDLE_MINUTES', 30));
+if (isset($_SESSION['last_seen']) && time() - (int) $_SESSION['last_seen'] > $idleMinutes * 60) {
+  session_unset();
+  session_destroy();
+  header("Location: index.php?timeout=1");
+  exit;
+}
+$_SESSION['last_seen'] = time();
 $_SESSION['must_change_password'] = (bool) $me['must_change_password'];
 
 // page => [file, who may open it]. 'admin' = admins and super admins.
@@ -150,65 +161,12 @@ if (empty($toast_message) && ($flash = take_flash())) {
 </script>
 <script>
 $(document).ready(function() {
-    let usernameExists = false;
-    let emailExists = false;
-    const csrfToken = <?php echo json_encode(csrf_token()); ?>;
-
-    // Function to toggle the submit button
-    function checkFormStatus() {
-        if (usernameExists || emailExists) {
-            $('#submitBtn').prop('disabled', true);
-        } else {
-            $('#submitBtn').prop('disabled', false);
-        }
-    }
-
-    // Check Username
-    $('#username').on('keyup blur', function() {
-        let val = $(this).val();
-        if (val.length > 2) {
-            $.post('check_existence.php', { field: 'username', value: val, csrf_token: csrfToken }, function(response) {
-                let data = JSON.parse(response);
-                if (data.exists) {
-                    $('#username').addClass('is-invalid');
-                    $('#usernameError').removeClass('d-none');
-                    usernameExists = true;
-                } else {
-                    $('#username').removeClass('is-invalid').addClass('is-valid');
-                    $('#usernameError').addClass('d-none');
-                    usernameExists = false;
-                }
-                checkFormStatus();
-            });
-        }
-    });
-
-    // Check Email
-    $('#email').on('keyup blur', function() {
-        let val = $(this).val();
-        if (val.length > 5 && val.includes('@')) {
-            $.post('check_existence.php', { field: 'email', value: val, csrf_token: csrfToken }, function(response) {
-                let data = JSON.parse(response);
-                if (data.exists) {
-                    $('#email').addClass('is-invalid');
-                    $('#emailError').removeClass('d-none');
-                    emailExists = true;
-                } else {
-                    $('#email').removeClass('is-invalid').addClass('is-valid');
-                    $('#emailError').addClass('d-none');
-                    emailExists = false;
-                }
-                checkFormStatus();
-            });
-        }
-    });
-
     // Reason dialogs (reject a listing, remove it, deactivate an account): the button that
     // opens one passes the id and name, and the quick reasons fill in the text box.
     $('.modal[data-reason-modal]').on('show.bs.modal', function (event) {
         const button = $(event.relatedTarget);
-        $(this).find('input[name="id"]').val(button.data('id'));
-        $(this).find('.target-name').text(button.data('name'));
+        $(this).find('input[name="id"]').val(button.attr('data-id'));
+        $(this).find('.target-name').text(button.attr('data-name'));
         $(this).find('textarea').val('');
     });
     $('.quick-reason').on('click', function () {

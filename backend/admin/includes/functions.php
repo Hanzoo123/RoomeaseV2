@@ -102,11 +102,19 @@ function audit($pdo, $action, $targetType, $targetId, $targetLabel, $detail = nu
   ]);
 }
 
-// A notification the landlord or boarder sees in the React app.
+// The text cut to at most $max characters (ending in …), so it always fits its column.
+function clip($text, $max)
+{
+  $text = (string) $text;
+  return mb_strlen($text) > $max ? mb_substr($text, 0, $max - 1) . '…' : $text;
+}
+
+// A notification the landlord or boarder sees in the React app. Clipped to the column sizes,
+// because a long reason plus the listing name would otherwise make the insert fail.
 function notify($pdo, $userId, $title, $body, $link = null)
 {
   $stmt = $pdo->prepare('INSERT INTO notifications (user_id, title, body, link) VALUES (?, ?, ?, ?)');
-  $stmt->execute([$userId, $title, $body, $link]);
+  $stmt->execute([$userId, clip($title, 150), clip($body, 500), $link !== null ? clip($link, 255) : null]);
 }
 
 // ---------- Display helpers ----------
@@ -138,6 +146,22 @@ function nice_date($datetime, $withTime = false)
 {
   if (!$datetime) return '—';
   return date($withTime ? 'M j, Y g:i A' : 'M j, Y', strtotime($datetime));
+}
+
+// "Chrome on Windows" from a browser's user-agent text, for the recent sign-ins list.
+function browser_label($userAgent)
+{
+  $ua = (string) $userAgent;
+  if ($ua === '') return 'Unknown device';
+  $browser = 'Browser';
+  foreach (['Edg' => 'Edge', 'OPR' => 'Opera', 'Firefox' => 'Firefox', 'Chrome' => 'Chrome', 'Safari' => 'Safari'] as $needle => $label) {
+    if (stripos($ua, $needle) !== false) { $browser = $label; break; }
+  }
+  $system = 'another system';
+  foreach (['Windows' => 'Windows', 'Android' => 'Android', 'iPhone' => 'iPhone', 'iPad' => 'iPad', 'Mac OS' => 'Mac', 'Linux' => 'Linux'] as $needle => $label) {
+    if (stripos($ua, $needle) !== false) { $system = $label; break; }
+  }
+  return "$browser on $system";
 }
 
 // Sidebar badges: listings waiting for review and unread contact messages.
