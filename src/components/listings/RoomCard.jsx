@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, CookingPot, DoorClosed, Heart, Navigation, SquareParking, Star, Users, WashingMachine, Wifi } from 'lucide-react'
+import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
@@ -63,12 +64,13 @@ export function FavoriteButton({ listing, isFavorite, onToggle, className = '' }
 export default function RoomCard({ listing, isFavorite, onToggleFavorite, distance }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
+  const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const extra = listing.amenities.length - 2
   const features = [listing.roomType, ...listing.amenities.slice(0, 2)]
   return (
     <article className="card h-100 overflow-hidden">
       <div className="position-relative">
-        <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
+        <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%', ...photoTransition }}>
           <ListingImage listing={listing} kind="room" />
         </div>
         <Tag className="position-absolute top-0 start-0 m-3 shadow-sm">{availabilityOf(listing)}</Tag>
@@ -94,7 +96,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
           {extra > 0 && <span className="text-xs text-body-secondary">+{extra} more</span>}
         </div>
         <div className="d-flex gap-2 mt-auto">
-          <Link to={paths.room(listing.id)} className="btn btn-primary flex-grow-1">
+          <Link viewTransition to={paths.room(listing.id)} className="btn btn-primary flex-grow-1">
             View Details
           </Link>
           <CompareButton listing={listing} />
@@ -109,6 +111,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
 export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
+  const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const rating = ratingOf(listing.id)
   const pills = listing.amenities.slice(0, 4)
   const extra = listing.amenities.length - pills.length
@@ -119,7 +122,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
       <header className="list-card-head">
         <div>
           <h3>
-            <Link to={paths.room(listing.id)}>{listing.name}</Link>
+            <Link viewTransition to={paths.room(listing.id)}>{listing.name}</Link>
           </h3>
           <p className="list-card-meta">
             {rating.count ? (
@@ -144,7 +147,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
         </ul>
       </header>
       <div className="list-card-body">
-        <div className="list-card-photo">
+        <div className="list-card-photo" style={photoTransition}>
           <ListingImage listing={listing} kind="room" />
           <Tag className="position-absolute top-0 start-0 m-3 shadow-sm">{availabilityOf(listing)}</Tag>
           <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
@@ -173,7 +176,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
             )}
           </dl>
           <div className="list-card-actions">
-            <Link to={paths.room(listing.id)} className="pill pill-primary pill-sm">
+            <Link viewTransition to={paths.room(listing.id)} className="pill pill-primary pill-sm">
               View details
             </Link>
             <CompareButton listing={listing} />

@@ -40,10 +40,10 @@ export default function SiteHeader({ overlay }) {
                 </span>
               </div>
               <div className="group right">
-                <Link to="/signup" state={{ role: 'landlord' }}>
+                <Link viewTransition to="/signup" state={{ role: 'landlord' }}>
                   List your property
                 </Link>
-                <Link to="/contact#faq">FAQ</Link>
+                <Link viewTransition to="/contact#faq">FAQ</Link>
               </div>
             </div>
           </div>
@@ -52,7 +52,7 @@ export default function SiteHeader({ overlay }) {
 
       <div className="container">
         <div className="site-bar">
-          <Link to="/" className="site-logo" aria-label="RoomEase home" onClick={close}>
+          <Link viewTransition to="/" className="site-logo" aria-label="RoomEase home" onClick={close}>
             <LogoMark size={36} tone="light" />
             <span className="word">RoomEase</span>
           </Link>
@@ -61,7 +61,7 @@ export default function SiteHeader({ overlay }) {
             <ul className="site-nav">
               {SITE_NAV.map(({ to, label, end }) => (
                 <li key={to}>
-                  <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
+                  <NavLink viewTransition to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
                     {label}
                   </NavLink>
                 </li>
@@ -72,15 +72,15 @@ export default function SiteHeader({ overlay }) {
           <div className="site-actions">
             <ThemeToggle />
             {user ? (
-              <Link to={`/${user.role}`} className="pill pill-light pill-sm hide-md">
+              <Link viewTransition to={`/${user.role}`} className="pill pill-light pill-sm hide-md">
                 My dashboard
               </Link>
             ) : (
               <>
-                <Link to="/login" className="site-link hide-md">
+                <Link viewTransition to="/login" className="site-link hide-md">
                   Sign in
                 </Link>
-                <Link to="/signup" className="pill pill-light pill-sm hide-md">
+                <Link viewTransition to="/signup" className="pill pill-light pill-sm hide-md">
                   Get started
                 </Link>
               </>
@@ -94,21 +94,21 @@ export default function SiteHeader({ overlay }) {
         {open && (
           <nav id="site-menu" className="site-menu" aria-label="Mobile">
             {SITE_NAV.map(({ to, label, end }) => (
-              <NavLink key={to} to={to} end={end} onClick={close} className={({ isActive }) => `m-link ${isActive ? 'active' : ''}`}>
+              <NavLink viewTransition key={to} to={to} end={end} onClick={close} className={({ isActive }) => `m-link ${isActive ? 'active' : ''}`}>
                 {label}
               </NavLink>
             ))}
             <div className="d-flex gap-2 pt-3">
               {user ? (
-                <Link to={`/${user.role}`} className="pill pill-light pill-sm flex-grow-1" onClick={close}>
+                <Link viewTransition to={`/${user.role}`} className="pill pill-light pill-sm flex-grow-1" onClick={close}>
                   My dashboard
                 </Link>
               ) : (
                 <>
-                  <Link to="/login" className="pill pill-ghost pill-sm flex-grow-1" onClick={close}>
+                  <Link viewTransition to="/login" className="pill pill-ghost pill-sm flex-grow-1" onClick={close}>
                     Sign in
                   </Link>
-                  <Link to="/signup" className="pill pill-light pill-sm flex-grow-1" onClick={close}>
+                  <Link viewTransition to="/signup" className="pill pill-light pill-sm flex-grow-1" onClick={close}>
                     Get started
                   </Link>
                 </>

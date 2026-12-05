@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useViewTransitionState } from 'react-router-dom'
 
 // Motion that is driven from JavaScript (count-up, parallax, smooth scroll to top) checks this
 // first. CSS-only motion is handled by the prefers-reduced-motion rules in index.css and site.css.
@@ -109,4 +110,11 @@ export function useBannerParallax() {
     }
   }, [])
   return ref
+}
+
+// A room's photo can fly from its card to the details page. During a page change to `roomPath` (a
+// link with `viewTransition`), the card's photo and the details page's main photo both get the same
+// view-transition-name, so the browser morphs one into the other. Spread the result into `style`.
+export function useRoomPhotoTransition(roomPath) {
+  return useViewTransitionState(roomPath) ? { viewTransitionName: 'room-photo' } : undefined
 }

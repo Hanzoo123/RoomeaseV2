@@ -25,7 +25,7 @@ function SidebarContent({ role, onNavigate, onClose }) {
         {NAVIGATION[role].map(({ label, to, icon: Icon, end, badge }) => {
           const count = badge ? counts[badge] : 0
           return (
-            <NavLink key={to} to={to} end={end} onClick={onNavigate} className="sidebar-link">
+            <NavLink viewTransition key={to} to={to} end={end} onClick={onNavigate} className="sidebar-link">
               <Icon size={18} className="flex-shrink-0" aria-hidden="true" />
               <span className="flex-grow-1">{label}</span>
               {count > 0 && (

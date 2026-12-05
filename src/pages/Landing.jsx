@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useBannerParallax } from '../hooks/useMotion'
+import { useBannerParallax, useRoomPhotoTransition } from '../hooks/useMotion'
 import { Link, useNavigate } from 'react-router-dom'
 import { BadgeCheck, CalendarCheck, MapPin, Quote, Search, Star } from 'lucide-react'
 import { fetchReviewHighlights } from '../api/reviews'
@@ -26,7 +26,7 @@ function HeroSearch() {
       onSubmit={(event) => {
         event.preventDefault()
         const params = new URLSearchParams(Object.entries({ location, max: budget }).filter(([, value]) => value))
-        navigate(`/rooms${params.size ? `?${params}` : ''}`)
+        navigate(`/rooms${params.size ? `?${params}` : ''}`, { viewTransition: true })
       }}
     >
       <label className="sp-field">
@@ -126,6 +126,29 @@ function StatsBand({ stats, shown }) {
   )
 }
 
+// One photo tile. Its photo flies to the room's page when the tile is opened.
+function FavoriteTile({ listing, ratingOf }) {
+  const to = `/rooms/${listing.id}`
+  const photoTransition = useRoomPhotoTransition(to)
+  const rating = ratingOf(listing.id)
+  return (
+    <Link viewTransition to={to} className="frame who-photo" aria-label={`${listing.name}, ${rentLabel(listing)} a month`}>
+      <ListingImage listing={listing} kind="room" style={photoTransition} />
+      <span className="who-tag">{availabilityOf(listing)}</span>
+      <span className="who-caption">
+        <strong>{listing.name}</strong>
+        <span>
+          {rentLabel(listing)} / month · {formatDistance(distanceKm(listing.coords, VSU_COORDS))} to VSU
+        </span>
+        <span className="d-inline-flex align-items-center gap-1">
+          <Star size={13} fill="currentColor" aria-hidden="true" />
+          {rating.count ? rating.average.toFixed(1) : 'New'}
+        </span>
+      </span>
+    </Link>
+  )
+}
+
 // The three best-rated houses as photo tiles, with a quote card tucked behind the first.
 function Favorites({ listings, ready, ratingOf, quote }) {
   return (
@@ -150,20 +173,7 @@ function Favorites({ listings, ready, ratingOf, quote }) {
               <p className="who-quote-by">{quote.by}</p>
             </aside>
             {listings.map((listing) => (
-              <Link key={listing.id} to={`/rooms/${listing.id}`} className="frame who-photo" aria-label={`${listing.name}, ${rentLabel(listing)} a month`}>
-                <ListingImage listing={listing} kind="room" />
-                <span className="who-tag">{availabilityOf(listing)}</span>
-                <span className="who-caption">
-                  <strong>{listing.name}</strong>
-                  <span>
-                    {rentLabel(listing)} / month · {formatDistance(distanceKm(listing.coords, VSU_COORDS))} to VSU
-                  </span>
-                  <span className="d-inline-flex align-items-center gap-1">
-                    <Star size={13} fill="currentColor" aria-hidden="true" />
-                    {ratingOf(listing.id).count ? ratingOf(listing.id).average.toFixed(1) : 'New'}
-                  </span>
-                </span>
-              </Link>
+              <FavoriteTile key={listing.id} listing={listing} ratingOf={ratingOf} />
             ))}
           </div>
         ) : (
@@ -308,7 +318,7 @@ function Areas({ listings, ready }) {
             return (
               <div key={location.id} className="col-md-6 col-lg-3">
                 <article className="area-card">
-                  <Link to={`/rooms?location=${encodeURIComponent(location.name)}`} className="area-art" aria-label={`Boarding houses in ${location.name}`}>
+                  <Link viewTransition to={`/rooms?location=${encodeURIComponent(location.name)}`} className="area-art" aria-label={`Boarding houses in ${location.name}`}>
                     <StreetArt variant={location.art} />
                   </Link>
                   <div className="area-body">

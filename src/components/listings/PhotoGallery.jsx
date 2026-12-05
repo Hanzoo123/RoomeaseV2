@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Expand, X } from 'lucide-react'
+import { useSitePaths } from '../../context/SitePaths'
+import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 
@@ -111,6 +113,8 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
 // Bootstrap carousel driven by React state (no bootstrap.js), with thumbnails and a full-screen view.
 export default function PhotoGallery({ listing }) {
   const slides = slidesFor(listing)
+  const paths = useSitePaths()
+  const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const [index, setIndex] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const active = Math.min(index, slides.length - 1)
@@ -148,7 +152,7 @@ export default function PhotoGallery({ listing }) {
         )}
         <div className="carousel-inner">
           <div key={slides[active].key} className="carousel-item active slide-in" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
-            <div className="ratio ratio-16x9">
+            <div className="ratio ratio-16x9" style={photoTransition}>
               <Slide slide={slides[active]} alt={`${listing.name}: ${slides[active].label}`} />
             </div>
           </div>

@@ -19,7 +19,7 @@ export function Eyebrow({ children, className = '' }) {
 // Small spaced capitals with an arrow ("See all rooms →").
 export function ArrowLink({ to, state, children, className = '', ...rest }) {
   return (
-    <Link to={to} state={state} className={`arrow-link ${className}`} {...rest}>
+    <Link viewTransition to={to} state={state} className={`arrow-link ${className}`} {...rest}>
       {children}
       <ArrowRight size={16} aria-hidden="true" />
     </Link>
@@ -29,7 +29,7 @@ export function ArrowLink({ to, state, children, className = '', ...rest }) {
 // A pill button that is a router link. variant: primary | light | outline | ghost.
 export function PillLink({ to, state, variant = 'primary', small = false, arrow = false, children, className = '', ...rest }) {
   return (
-    <Link to={to} state={state} className={`pill pill-${variant} ${small ? 'pill-sm' : ''} ${className}`} {...rest}>
+    <Link viewTransition to={to} state={state} className={`pill pill-${variant} ${small ? 'pill-sm' : ''} ${className}`} {...rest}>
       {children}
       {arrow && <ArrowRight size={16} aria-hidden="true" />}
     </Link>
@@ -46,7 +46,7 @@ export function PageBanner({ current, title, accent, lede, image, children }) {
       <div className="shade" />
       <div className="container body">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <Link to="/">Homepage</Link>
+          <Link viewTransition to="/">Homepage</Link>
           <ChevronRight size={14} aria-hidden="true" />
           <span className="current" aria-current="page">
             {current}

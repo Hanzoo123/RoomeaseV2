@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { PUBLIC_PATHS, SitePathsProvider } from '../../context/SitePaths'
 import { useScrollReveal } from '../../hooks/useMotion'
+import { useScrollRestoration } from '../../hooks/useScrollRestoration'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
 import RoomsBanner from '../site/RoomsBanner'
 import { BackToTop, ScrollProgress } from '../site/ScrollUi'
@@ -15,18 +16,14 @@ const BANNER_PAGES = new Set(['/', '/rooms', '/services', '/about', '/contact', 
 
 // Pages anyone can open without signing in: home, Find Place to Stay, services, About, Contact, legal.
 export default function PublicLayout() {
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
   const compareBarVisible = useCompareBarVisible()
   const overlay = BANNER_PAGES.has(pathname.replace(/\/+$/, '') || '/')
   const layout = useRef(null)
   useScrollReveal(layout)
 
-  // New page: start at the top, or at the #section the link points to.
-  useEffect(() => {
-    const target = hash && document.getElementById(decodeURIComponent(hash.slice(1)))
-    if (target) target.scrollIntoView()
-    else window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname, hash])
+  // New page: top (or its #section); Back: where you were.
+  useScrollRestoration()
 
   return (
     <SitePathsProvider value={PUBLIC_PATHS}>

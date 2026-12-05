@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import { PageSkeleton } from '../ui/feedback'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
+import { useScrollRestoration } from '../../hooks/useScrollRestoration'
 
 const FOOTER_LINKS = [
   ['/about', 'About Us'],
@@ -34,9 +35,8 @@ export default function DashboardLayout({ role }) {
   const { pathname } = useLocation()
   const compareBarVisible = useCompareBarVisible() && role === 'boarder'
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+  // New page: top. Back: where you were.
+  useScrollRestoration()
 
   return (
     <div data-theme={role} className="site app-site">

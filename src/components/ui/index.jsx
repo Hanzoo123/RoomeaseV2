@@ -84,11 +84,12 @@ export function StatusPill({ status }) {
   return <span className={`badge rounded-pill px-3 py-2 ${RESERVATION_STYLES[status] ?? 'text-bg-secondary'}`}>{status}</span>
 }
 
-// Real photo when the listing has one, otherwise the matching illustration.
-export function ListingImage({ listing, kind, className = '' }) {
+// Real photo when the listing has one, otherwise the matching illustration. `style` (for things like
+// a view-transition-name) only applies to a photo; the illustrations take no style.
+export function ListingImage({ listing, kind, className = '', style }) {
   const cover = listing.photos?.[0] ?? listing.photo
   if (cover) {
-    return <img src={cover} alt={listing.name} className={className} style={{ objectFit: 'cover' }} loading="lazy" />
+    return <img src={cover} alt={listing.name} className={className} style={{ objectFit: 'cover', ...style }} loading="lazy" />
   }
   return kind === 'room' ? (
     <RoomArt variant={listing.art.room} className={className} />

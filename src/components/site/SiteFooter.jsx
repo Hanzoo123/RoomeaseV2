@@ -25,7 +25,7 @@ function FooterLinks({ links }) {
     <ul className="links">
       {links.map(({ to, label, state }) => (
         <li key={label}>
-          <Link to={to} state={state}>
+          <Link viewTransition to={to} state={state}>
             {label}
           </Link>
         </li>
@@ -40,7 +40,7 @@ export default function SiteFooter() {
       <div className="container pt-5">
         <div className="row gy-5 gx-lg-5 pt-lg-4">
           <div className="col-lg-4">
-            <Link to="/" className="site-logo mb-4" aria-label="RoomEase home">
+            <Link viewTransition to="/" className="site-logo mb-4" aria-label="RoomEase home">
               <LogoMark size={36} tone="light" />
               <span className="word">RoomEase</span>
             </Link>

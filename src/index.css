@@ -717,6 +717,55 @@ body {
   box-shadow: 0 12px 28px -12px rgba(15, 27, 51, 0.25);
 }
 
+/* ---------- Page changes (View Transitions) ---------- */
+/* Links with `viewTransition` cross-fade to the next page; a room's photo flies from its card to
+   the details page. The browser takes a picture of the old page and the new one and animates
+   between them, so nothing here costs the page itself any layout work. */
+::view-transition-group(root) {
+  animation-duration: 0.22s;
+}
+
+::view-transition-group(room-photo) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+::view-transition-old(room-photo),
+::view-transition-new(room-photo) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+/* The public header gets its own layer so it doesn't fade with the page. Its old and new looks
+   differ (scrolled bar vs the full banner header), and fading between them shows two logos at once,
+   so it simply switches to the new look. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+/* The page's own fade-in would play on top of the transition. */
+:root:active-view-transition .page-enter {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
