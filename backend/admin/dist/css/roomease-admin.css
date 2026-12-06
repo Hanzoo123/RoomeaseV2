@@ -152,3 +152,30 @@ html[data-theme="auto"] { color-scheme: light dark; }
 .dark-mode .sidebar button.nav-link.text-dark { color: #c2c7d0 !important; }
 .dark-mode .sidebar button.nav-link.text-dark:hover { color: #fff !important; }
 .dark-mode .brand-link { border-bottom-color: #4b545c; }
+
+/* ---------- The RoomEase logo ----------
+   The two SVG files in dist/img are used as masks, so the logo takes the accent colour the admin picked
+   (a lighter tint of it in dark mode) instead of one fixed green. */
+.re-logo, .re-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  background-color: var(--accent);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: left center; mask-position: left center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.re-logo { height: var(--logo-h, 38px); aspect-ratio: 740 / 188; -webkit-mask-image: url('../img/roomease-logo.svg'); mask-image: url('../img/roomease-logo.svg'); }
+.re-mark { height: var(--logo-h, 30px); aspect-ratio: 181 / 134; -webkit-mask-image: url('../img/roomease-mark.svg'); mask-image: url('../img/roomease-mark.svg'); }
+.re-logo-lg { --logo-h: 68px; }
+.dark-mode .re-logo, .dark-mode .re-mark { background-color: var(--accent-soft); }
+
+/* Sidebar brand strip: logo and the word "Admin"; the house alone when the sidebar is folded to icons. */
+.brand-link { display: flex; align-items: center; gap: .6rem; padding: 0 1rem; height: calc(3.5rem + 1px); }
+.brand-link .brand-admin { font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.brand-link .re-mark { display: none; }
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .brand-link .re-mark { display: inline-block; margin: 0 auto; }
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .brand-link .re-logo,
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .brand-link .brand-admin { display: none; }
+.login-logo { margin-bottom: 1.2rem; }
+.login-logo a { display: inline-block; line-height: 0; }

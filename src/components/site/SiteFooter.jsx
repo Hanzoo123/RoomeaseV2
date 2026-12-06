@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Mail, MapPin } from 'lucide-react'
-import { LogoMark } from '../ui/Logo'
+import Logo from '../ui/Logo'
 
 const YEAR = new Date().getFullYear()
 
@@ -41,8 +41,7 @@ export default function SiteFooter() {
         <div className="row gy-5 gx-lg-5 pt-lg-4">
           <div className="col-lg-4">
             <Link viewTransition to="/" className="site-logo mb-4" aria-label="RoomEase home">
-              <LogoMark size={36} tone="light" />
-              <span className="word">RoomEase</span>
+              <Logo tone="light" />
             </Link>
             <p className="mb-3" style={{ maxWidth: '22rem', lineHeight: 1.8 }}>
               The boarding house directory for Baybay City. Compare rooms, read reviews from real boarders and reserve online, free for boarders.

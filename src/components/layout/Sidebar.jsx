@@ -3,7 +3,7 @@ import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
 import { SidebarArt } from '../illustrations/BrandArt'
-import { LogoMark } from '../ui/Logo'
+import Logo, { LogoMark } from '../ui/Logo'
 
 function SidebarContent({ role, onNavigate, onClose }) {
   const { counts } = useData()
@@ -14,8 +14,7 @@ function SidebarContent({ role, onNavigate, onClose }) {
       <div className="d-flex align-items-center justify-content-between px-4 py-4">
         <div className="sidebar-brand">
           <span className="site-logo">
-            <LogoMark size={34} tone="light" />
-            <span className="word">RoomEase</span>
+            <Logo tone="light" />
           </span>
           <small>{meta.tagline}</small>
         </div>
@@ -50,7 +49,7 @@ function SidebarContent({ role, onNavigate, onClose }) {
       </div>
 
       <div className="d-flex align-items-center gap-2 border-top border-white border-opacity-10 px-4 py-3 small fw-semibold">
-        <LogoMark />
+        <LogoMark size={20} />
         RoomEase
       </div>
     </div>

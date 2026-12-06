@@ -83,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RoomEase Admin | Log in</title>
+  <link rel="icon" type="image/svg+xml" href="dist/img/roomease-favicon.svg">
 
   <!-- Google Font: Source Sans Pro -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
@@ -94,11 +95,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <link rel="stylesheet" href="dist/css/adminlte.min.css">
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
+  <!-- RoomEase: the logo and accent colour -->
+  <link rel="stylesheet" href="dist/css/roomease-admin.css">
 </head>
 <body class="hold-transition login-page">
 <div class="login-box">
   <div class="login-logo">
-    <a href="index.php"><b>Room</b>Ease</a>
+    <a href="index.php" aria-label="RoomEase Admin, sign in"><span class="re-logo re-logo-lg" role="img" aria-label="RoomEase"></span></a>
   </div>
   <!-- /.login-logo -->
   <div class="card">

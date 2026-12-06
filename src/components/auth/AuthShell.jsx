@@ -5,7 +5,7 @@ import { ThemeToggle } from '../ui/feedback'
 import { ROLE_META } from '../../config/navigation'
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
 import { Dots, photo } from '../site/SiteParts'
-import Logo, { LogoMark } from '../ui/Logo'
+import Logo from '../ui/Logo'
 
 const YEAR = new Date().getFullYear()
 
@@ -42,8 +42,7 @@ export default function AuthShell({ role, children }) {
           <Dots style={{ top: '4.5rem', right: '4rem', ['--site-dot']: 'rgba(255,255,255,.3)' }} />
           <div className="inner">
             <Link to="/" className="site-logo" aria-label="RoomEase home">
-              <LogoMark size={36} tone="light" />
-              <span className="word">RoomEase</span>
+              <Logo tone="light" />
             </Link>
             <div style={{ maxWidth: '32rem' }}>
               <span className="eyebrow">{ROLE_META[role].tagline}</span>
@@ -68,7 +67,7 @@ export default function AuthShell({ role, children }) {
           <div className="w-100" style={{ maxWidth: '29rem' }}>
             <div className="d-flex align-items-center justify-content-between mb-4">
               <Link to="/" className="text-decoration-none d-lg-none" aria-label="RoomEase home">
-                <Logo tagline={ROLE_META[role].tagline} tone="dark" />
+                <Logo height={40} tone="brand" />
               </Link>
               <Link to="/" className="d-none d-lg-inline arrow-link back-link">
                 ← Back to home

@@ -20,8 +20,8 @@
 }
 
 /* Sidebar */
-.sidebar-brand .site-logo .word {
-  font-size: 1.25rem;
+.sidebar-brand .site-logo .brand-logo {
+  --logo-h: 40px;
 }
 
 .sidebar-brand small {

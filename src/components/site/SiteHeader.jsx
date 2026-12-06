@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Mail, MapPin, Menu, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { LogoMark } from '../ui/Logo'
+import Logo from '../ui/Logo'
 import { useScrolledPast } from '../../hooks/useMotion'
 import { ThemeToggle } from '../ui/feedback'
 
@@ -53,8 +53,7 @@ export default function SiteHeader({ overlay }) {
       <div className="container">
         <div className="site-bar">
           <Link viewTransition to="/" className="site-logo" aria-label="RoomEase home" onClick={close}>
-            <LogoMark size={36} tone="light" />
-            <span className="word">RoomEase</span>
+            <Logo tone="light" />
           </Link>
 
           <nav aria-label="Main" className="d-none d-lg-block mx-auto">
