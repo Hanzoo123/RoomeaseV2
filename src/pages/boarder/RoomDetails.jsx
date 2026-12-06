@@ -12,6 +12,7 @@ import useMyLocation from '../../components/map/useMyLocation'
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import LivingHere from '../../components/listings/LivingHere'
 import { FavoriteButton, FeatureList } from '../../components/listings/RoomCard'
+import { MoveInCost } from '../../components/listings/RuleChips'
 import ReviewsSection from '../../components/reviews/ReviewsSection'
 import RoomsTable from '../../components/listings/RoomsTable'
 import useListingRooms from '../../components/listings/useListingRooms'
@@ -36,6 +37,7 @@ function SignInToReserve({ listing }) {
         <p className="small text-body-secondary mb-1">
           <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
         </p>
+        <MoveInCost listing={listing} detailed className="mb-2" />
         <p className="small text-body-secondary mb-0">{isFull ? 'No rooms available right now' : `${listing.availableRooms} of ${listing.totalRooms} rooms available`}</p>
         {user ? (
           <div className="mt-4">
@@ -105,6 +107,7 @@ function ReservePanel({ listing, rooms }) {
         <p className="small text-body-secondary mb-1">
           <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
         </p>
+        <MoveInCost listing={listing} detailed className="mb-2" />
         <p className="small text-body-secondary mb-0">{listing.availableRooms === 0 ? 'No rooms available right now' : `${listing.availableRooms} of ${listing.totalRooms} rooms available`}</p>
 
         {active ? (

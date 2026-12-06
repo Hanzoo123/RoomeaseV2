@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Bell, CalendarDays, Heart, MapPin, Search, Users } from 'lucide-react'
+import { MapPin, Search } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
-import { AREAS, LOCATIONS, ROOM_TYPES } from '../../data/mockData'
-import { CtaHouseArt } from '../../components/illustrations/BrandArt'
+import { AREAS, formatPeso, LOCATIONS, ROOM_TYPES } from '../../data/mockData'
+import { boarderSteps, recommendRooms } from '../../data/insights'
+import { NextSteps } from '../../components/dashboard/NextSteps'
 import RoomArt from '../../components/illustrations/RoomArt'
 import StreetArt from '../../components/illustrations/StreetArt'
 import { ListingsLoading } from '../../components/listings/ListingsStatus'
 import RoomCard from '../../components/listings/RoomCard'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
 import { photo } from '../../components/site/SiteParts'
-import { SectionHeader, StatCard, WelcomeBanner } from '../../components/ui'
+import { SectionHeader, WelcomeBanner } from '../../components/ui'
 
 const DEFAULT_FILTERS = { location: '', min: '1000', max: '10000', roomType: '' }
 
@@ -89,46 +90,57 @@ function SearchPanel() {
   )
 }
 
+// One sentence for the banner, from what is actually going on with the boarder's requests.
+function bannerLine(steps, hasRequests) {
+  if (steps.some((step) => step.tone === 'good')) return 'A landlord said yes. Your next steps are just below.'
+  if (steps.length) return `${steps.length} ${steps.length === 1 ? 'thing' : 'things'} to look at on your requests and messages.`
+  return hasRequests ? 'Nothing is waiting on you right now.' : 'Start with the rooms closest to VSU.'
+}
+
 export default function BoarderDashboard() {
   const { user } = useAuth()
-  const { publicListings, listingsReady, favorites, toggleFavorite, myReservations, recentlyViewed, counts } = useData()
-  const recommended = publicListings.slice(0, 3)
+  const { publicListings, listingsReady, favorites, toggleFavorite, myReservations, recentlyViewed, conversations, listingById, ownerOf, ratingOf } = useData()
+
+  const steps = boarderSteps({ reservations: myReservations, conversations, listings: publicListings, listingById, ownerOf })
+  const picks = recommendRooms({ listings: publicListings, favorites, reservations: myReservations, recentlyViewed, ratingOf })
 
   return (
     <div className="d-flex flex-column gap-4">
-      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle="Find your next place to stay in Baybay City." art={<RoomArt variant="single" />} image={photo('pages/about-cta')} />
-
-      <SearchPanel />
-
-      <div className="row g-3">
-        <div className="col-6 col-lg-3">
-          <StatCard icon={Heart} value={favorites.length} label="Saved Listings" iconClassName="text-danger" filled />
-        </div>
-        <div className="col-6 col-lg-3">
-          <StatCard icon={CalendarDays} value={myReservations.length} label="Reservations" iconClassName="text-primary" />
-        </div>
-        <div className="col-6 col-lg-3">
-          <StatCard icon={Bell} value={counts.notifications} label="Notifications" iconClassName="text-warning" />
-        </div>
-        <div className="col-6 col-lg-3">
-          <StatCard icon={Users} value={recentlyViewed.length} label="Recently Viewed" iconClassName="text-info" />
-        </div>
-      </div>
+      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle={bannerLine(steps, myReservations.length > 0)} art={<RoomArt variant="single" />} image={photo('pages/about-cta')} />
 
       <section>
-        <SectionHeader title="Recommended for You" actionTo="/boarder/browse" />
+        <SectionHeader title="Your move" subtitle="Replies, messages and requests that still need something from you." actionLabel="All requests" actionTo="/boarder/reservations" />
+        <NextSteps steps={steps} hasRequests={myReservations.length > 0} />
+      </section>
+
+      <section>
+        <SectionHeader
+          title={picks.basis === 'history' ? 'Picked for you' : 'Closest to VSU'}
+          subtitle={
+            picks.basis === 'history'
+              ? `Based on the ${picks.interestCount} ${picks.interestCount === 1 ? 'room' : 'rooms'} you saved, asked about or looked at (around ${formatPeso(picks.anchor)}).`
+              : 'Save or ask about a few rooms and these will start to fit your budget and what you look for.'
+          }
+          actionTo="/boarder/browse"
+        />
         {listingsReady ? (
-          <div className="row g-4">
-            {recommended.map((listing) => (
-              <div key={listing.id} className="col-sm-6 col-xl-4">
-                <RoomCard listing={listing} isFavorite={favorites.includes(listing.id)} onToggleFavorite={toggleFavorite} />
-              </div>
-            ))}
-          </div>
+          picks.items.length > 0 ? (
+            <div className="row g-4">
+              {picks.items.map(({ listing, reasons }) => (
+                <div key={listing.id} className="col-sm-6 col-xl-4">
+                  <RoomCard listing={listing} reasons={reasons} isFavorite={favorites.includes(listing.id)} onToggleFavorite={toggleFavorite} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-body-secondary">No rooms with a free slot right now. <Link to="/boarder/browse">See every listing</Link> or check back soon.</p>
+          )
         ) : (
           <ListingsLoading />
         )}
       </section>
+
+      <SearchPanel />
 
       <section>
         <SectionHeader title="Popular Locations" actionTo="/boarder/browse" />
@@ -154,18 +166,6 @@ export default function BoarderDashboard() {
               </div>
             )
           })}
-        </div>
-      </section>
-
-      <section className="cta-soft rounded-4 d-flex flex-column flex-sm-row align-items-center gap-4 p-4 p-sm-5">
-        <CtaHouseArt className="flex-shrink-0" width={176} />
-        <div className="text-center text-sm-start">
-          <h2 className="h4 fw-bold tracking-tight mb-1">Need a place to stay?</h2>
-          <p className="small text-body-secondary mb-3">Browse boarding houses across Baybay City.</p>
-          <Link to="/boarder/browse" className="btn btn-primary">
-            Browse All Rooms
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
         </div>
       </section>
     </div>

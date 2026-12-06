@@ -6,11 +6,19 @@ import { CountUp } from './CountUp'
 import DrawCheck from './DrawCheck'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
+import { toneOf } from '../illustrations/tone'
 
-export function SectionHeader({ title, actionLabel = 'View All', actionTo, action }) {
+export function SectionHeader({ title, subtitle, actionLabel = 'View All', actionTo, action }) {
   return (
     <div className="section-head">
-      <h2>{title}</h2>
+      {subtitle ? (
+        <div>
+          <h2>{title}</h2>
+          <p className="section-sub">{subtitle}</p>
+        </div>
+      ) : (
+        <h2>{title}</h2>
+      )}
       {action ??
         (actionTo && (
           <Link to={actionTo} className="arrow-link">
@@ -95,9 +103,9 @@ export function ListingImage({ listing, kind, className = '', style }) {
     return <img src={cover} alt={listing.name} className={className} style={{ objectFit: 'cover', ...style }} loading="lazy" />
   }
   return kind === 'room' ? (
-    <RoomArt variant={listing.art.room} className={className} />
+    <RoomArt variant={listing.art.room} tone={toneOf(listing)} className={className} />
   ) : (
-    <HouseArt variant={listing.art.house} className={className} />
+    <HouseArt variant={listing.art.house} tone={toneOf(listing)} className={className} />
   )
 }
 

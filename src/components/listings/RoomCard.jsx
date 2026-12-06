@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, CookingPot, DoorClosed, Heart, Navigation, SquareParking, Star, Users, WashingMachine, Wifi } from 'lucide-react'
+import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, CookingPot, DoorClosed, Heart, Hourglass, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
 import { availabilityOf, rentLabel } from '../../data/mockData'
+import { moveInCeiling } from '../../data/insights'
 import { RatingBadge } from '../reviews/Stars'
 import { CompareButton } from './CompareControls'
+import { MoveInCost, RuleChips } from './RuleChips'
 import { ListingImage, Tag } from '../ui'
 
 export const FEATURE_ICONS = {
@@ -66,7 +68,26 @@ export function FavoriteButton({ listing, isFavorite, onToggle, className = '' }
   )
 }
 
-export default function RoomCard({ listing, isFavorite, onToggleFavorite, distance }) {
+const REASON_ICONS = { saved: Heart, budget: Wallet, distance: Navigation, amenities: Check, type: Check, rating: Star, scarcity: Hourglass }
+
+// Why a room was picked for this boarder: [{ key, text }].
+function Reasons({ reasons }) {
+  return (
+    <ul className="reason-list" aria-label="Why this room">
+      {reasons.map(({ key, text }) => {
+        const Icon = REASON_ICONS[key] ?? Check
+        return (
+          <li key={key}>
+            <Icon size={13} aria-hidden="true" />
+            {text}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export default function RoomCard({ listing, isFavorite, onToggleFavorite, distance, reasons }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
@@ -93,13 +114,16 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
           </p>
         )}
         <RatingBadge rating={ratingOf(listing.id)} className="mb-2" />
-        <p className="small text-body-secondary mb-3">
+        <p className="small text-body-secondary mb-1">
           <span className="fs-5 fw-bold text-body">{rentLabel(listing)}</span> / month
         </p>
-        <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-3">
+        <MoveInCost listing={listing} className="mb-3" />
+        <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-2">
           <FeatureList features={features} />
           {extra > 0 && <span className="text-xs text-body-secondary">+{extra} more</span>}
         </div>
+        <RuleChips listing={listing} limit={4} className="mb-3" />
+        {reasons?.length > 0 && <Reasons reasons={reasons} />}
         <div className="d-flex gap-2 mt-auto">
           <Link viewTransition to={paths.room(listing.id)} className="btn btn-primary flex-grow-1">
             View Details
@@ -122,6 +146,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
   const extra = listing.amenities.length - pills.length
   const types = listing.roomTypes ?? [listing.roomType]
   const full = listing.availableRooms === 0
+  const moveIn = moveInCeiling(listing)
   return (
     <article className="list-card">
       <header className="list-card-head">
@@ -170,6 +195,12 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
               <dt>Rooms available</dt>
               <dd>{full ? 'None right now' : `${listing.availableRooms} of ${listing.totalRooms}`}</dd>
             </div>
+            {moveIn && (
+              <div>
+                <dt>Move-in cost</dt>
+                <dd title="One month in advance plus at most two months as a deposit: the most a landlord may ask for a room of ₱10,000 a month or less. Ask what this landlord actually charges.">{moveIn.label}</dd>
+              </div>
+            )}
             {distance && (
               <div>
                 <dt className="d-inline-flex align-items-center gap-1">
@@ -180,6 +211,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
               </div>
             )}
           </dl>
+          <RuleChips listing={listing} limit={4} className="mt-3 mb-3" />
           <div className="list-card-actions">
             <Link viewTransition to={paths.room(listing.id)} className="pill pill-primary pill-sm">
               View details

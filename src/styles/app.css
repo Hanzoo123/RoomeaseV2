@@ -119,10 +119,16 @@
 
 .section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.25rem;
+}
+
+.section-head .arrow-link {
+  flex: none;
+  white-space: nowrap;
 }
 
 .section-head h2 {
@@ -419,4 +425,328 @@
 
 .auth-card .tabs-wrap .nav-link {
   padding: 0.7rem 1rem;
+}
+
+/* ---------- Dashboards: next steps, queue, rates, property cards ---------- */
+.section-sub {
+  margin: 0.3rem 0 0;
+  max-width: 44rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* A small coloured dot before a label. --tone comes from the data-tone of the element or its card. */
+[data-tone] {
+  --tone: var(--accent);
+}
+[data-tone="good"] {
+  --tone: var(--bs-success);
+}
+[data-tone="warn"] {
+  --tone: var(--bs-warning);
+}
+[data-tone="bad"] {
+  --tone: var(--bs-danger);
+}
+[data-tone="wait"] {
+  --tone: var(--muted);
+}
+
+.tone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--bs-body-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tone-chip::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1.35rem 1.5rem 1.35rem 1.75rem;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.step-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--tone);
+}
+
+.step-title {
+  margin: 0.15rem 0 0;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.step-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.35rem;
+  border-radius: 26px;
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.queue-main {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.queue-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.queue-sub {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.queue-quote {
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.queue-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.queue-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.35rem 1.5rem;
+  border-radius: 26px;
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.kpi {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+a.kpi:hover {
+  transform: translateY(-2px);
+  color: inherit;
+}
+
+.kpi-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  margin: 0.7rem 0 0.5rem;
+  font-family: var(--f-display);
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.kpi-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: auto 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.kpi-hint[data-tone]::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.4em;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.property-card .occupancy-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.property-card .occupancy-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.property-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.property-stats strong {
+  color: var(--bs-body-color);
+}
+
+.property-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  font-size: 0.85rem;
+}
+
+/* House rules and cost on the listing cards. */
+.rule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.rule-chips svg {
+  color: var(--accent);
+}
+
+.move-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.move-in svg {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--accent);
+}
+
+.move-in strong {
+  color: var(--bs-body-color);
+}
+
+.reason-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: 0.8rem;
+  list-style: none;
+}
+
+.reason-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.reason-list svg {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--accent);
+}
+
+@media (max-width: 575.98px) {
+  .queue-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .queue-actions .btn {
+    flex: 1;
+  }
 }

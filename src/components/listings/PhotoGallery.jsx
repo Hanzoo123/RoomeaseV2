@@ -4,22 +4,24 @@ import { useSitePaths } from '../../context/SitePaths'
 import { useLingering, useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
+import { toneOf } from '../illustrations/tone'
 
 const OTHER_ROOM = { single: 'desk', desk: 'single', bunk: 'single' }
 
 // Real photos when the landlord uploaded some; otherwise three illustrated views.
 function slidesFor(listing) {
   if (listing.photos?.length) return listing.photos.map((src, index) => ({ key: `photo-${index}`, src, label: `Photo ${index + 1}` }))
+  const tone = toneOf(listing)
   return [
-    { key: 'room', art: 'room', variant: listing.art.room, label: 'Room' },
-    { key: 'house', art: 'house', variant: listing.art.house, label: 'Outside view' },
-    { key: 'room-alt', art: 'room', variant: OTHER_ROOM[listing.art.room] ?? 'single', label: 'Another room' },
+    { key: 'room', art: 'room', variant: listing.art.room, tone, label: 'Room' },
+    { key: 'house', art: 'house', variant: listing.art.house, tone, label: 'Outside view' },
+    { key: 'room-alt', art: 'room', variant: OTHER_ROOM[listing.art.room] ?? 'single', tone, label: 'Another room' },
   ]
 }
 
 function Slide({ slide, alt, fit = 'cover' }) {
   if (slide.src) return <img src={slide.src} alt={alt} className="w-100 h-100" style={{ objectFit: fit }} draggable="false" />
-  return slide.art === 'room' ? <RoomArt variant={slide.variant} className="w-100 h-100 d-block" /> : <HouseArt variant={slide.variant} className="w-100 h-100 d-block" />
+  return slide.art === 'room' ? <RoomArt variant={slide.variant} tone={slide.tone} className="w-100 h-100 d-block" /> : <HouseArt variant={slide.variant} tone={slide.tone} className="w-100 h-100 d-block" />
 }
 
 // Swipe left/right on touch screens.
