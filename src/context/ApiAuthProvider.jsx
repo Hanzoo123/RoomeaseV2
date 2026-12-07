@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { appUserId } from '../api/ids'
 import { backendFileUrl } from '../config/api'
 import { DEMO_USERS } from '../data/mockData'
-import { AuthContext } from './authContext'
+import { AuthContext } from './authStore'
 import { useToast } from './ToastContext'
 
 // How often to ask the server whether this person is still signed in, so an account an
