@@ -251,15 +251,15 @@
 /* Form boxes in the dashboards: soft pills like the contact form */
 .app-site .form-control,
 .app-site .form-select {
-  border-radius: var(--r-box);
+  border-radius: var(--r-field);
 }
 
 .app-site textarea.form-control {
-  border-radius: var(--r-box);
+  border-radius: var(--r-area);
 }
 
 .app-site .input-icon > .form-control.rounded-3 {
-  border-radius: var(--r-box) !important;
+  border-radius: var(--r-field) !important;
 }
 
 /* ---------- Sign in / sign up ---------- */
@@ -759,7 +759,9 @@ a.kpi:hover {
   --r-card: 8px; /* cards, panels, modals, banners */
   --r-box: 6px; /* buttons, fields, tabs, inner boxes, thumbnails */
   --r-tag: 4px; /* chips, tags, badges, small counters */
-  --r-btn: 999px; /* buttons stay pill-shaped; set to var(--r-box) for square-ish ones */
+  --r-btn: 999px; /* buttons and tabs stay pill-shaped; set to var(--r-box) for square-ish ones */
+  --r-field: 999px; /* text boxes, dropdowns and search boxes */
+  --r-area: 24px; /* multi-line text boxes */
 }
 
 .app-site {
@@ -768,7 +770,7 @@ a.kpi:hover {
   --bs-border-radius-lg: var(--r-box);
   --bs-border-radius-xl: var(--r-card);
   --bs-border-radius-xxl: var(--r-card);
-  --bs-border-radius-pill: var(--r-box);
+  --bs-border-radius-pill: 999px;
 }
 
 .app-site .card {
@@ -785,7 +787,7 @@ a.kpi:hover {
 }
 
 .app-site .tabs-wrap {
-  border-radius: var(--r-card);
+  border-radius: var(--r-btn);
 }
 
 .app-site .rule-chips li {
@@ -796,14 +798,10 @@ a.kpi:hover {
 .app-site .thumb,
 .app-site .thumb-square,
 .app-site .fact-tile,
-.app-site .filter-box,
 .app-site .choice,
 .app-site .photo-tile,
 .app-site .photo-add,
 .app-site .map-offline,
-.app-site .pill-form .form-control,
-.app-site .pill-form .form-select,
-.app-site .pill-form textarea.form-control,
 .app-site .card .card,
 .app-site .list-card-photo,
 .app-site .drawer-switch {
@@ -811,12 +809,9 @@ a.kpi:hover {
 }
 
 .app-site .count-badge,
-.app-site .tabs-wrap[data-slider]::before,
-.app-site .pill-tabs[data-slider]::before,
 .app-site .map-pin,
 .app-site .frame img,
 .app-site .frame > svg,
-.app-site .nav-pills .nav-link,
 .app-site .amen-pills li {
   border-radius: var(--r-tag);
 }
@@ -840,6 +835,22 @@ a.kpi:hover {
 
 .app-site .btn {
   --bs-btn-border-radius: var(--r-btn);
+}
+
+.app-site .filter-box,
+.app-site .pill-form .form-control,
+.app-site .pill-form .form-select {
+  border-radius: var(--r-field);
+}
+
+.app-site .pill-form textarea.form-control {
+  border-radius: var(--r-area);
+}
+
+.app-site .tabs-wrap[data-slider]::before,
+.app-site .pill-tabs[data-slider]::before,
+.app-site .nav-pills .nav-link {
+  border-radius: var(--r-btn);
 }
 
 .app-site .btn-link {
