@@ -754,11 +754,12 @@ a.kpi:hover {
 /* ---------- Dashboards: minimal corners ----------
    The dashboards use a small, square-ish corner scale; the public site and the sign-in pages
    keep the softer template look (site.css, site-pages.css). To change the dashboards, edit
-   the three tokens below. Circles (avatars, heart buttons) stay round. */
+   the tokens below. Circles (avatars, heart buttons) stay round. */
 :root {
   --r-card: 8px; /* cards, panels, modals, banners */
   --r-box: 6px; /* buttons, fields, tabs, inner boxes, thumbnails */
   --r-tag: 4px; /* chips, tags, badges, small counters */
+  --r-btn: 999px; /* buttons stay pill-shaped; set to var(--r-box) for square-ish ones */
 }
 
 .app-site {
@@ -792,7 +793,6 @@ a.kpi:hover {
 }
 
 .app-site .sidebar-link,
-.app-site .icon-btn,
 .app-site .thumb,
 .app-site .thumb-square,
 .app-site .fact-tile,
@@ -801,7 +801,6 @@ a.kpi:hover {
 .app-site .photo-tile,
 .app-site .photo-add,
 .app-site .map-offline,
-.app-site .pill,
 .app-site .pill-form .form-control,
 .app-site .pill-form .form-select,
 .app-site .pill-form textarea.form-control,
@@ -840,5 +839,15 @@ a.kpi:hover {
 }
 
 .app-site .btn {
-  --bs-btn-border-radius: var(--r-box);
+  --bs-btn-border-radius: var(--r-btn);
+}
+
+.app-site .btn-link {
+  --bs-btn-border-radius: var(--r-box); /* text-only buttons have no shape, just a focus ring */
+}
+
+.app-site .btn.rounded-pill,
+.app-site .icon-btn,
+.app-site .pill {
+  border-radius: var(--r-btn) !important;
 }
