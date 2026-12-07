@@ -4,7 +4,7 @@ import { loadJSON, newId, saveJSON } from '../data/storage'
 import { validateEmail } from '../data/validation'
 import { USE_API } from '../config/api'
 import ApiAuthProvider from './ApiAuthProvider'
-import { AuthContext } from './authContext'
+import { AuthContext } from './authStore'
 
 // Accounts come from the PHP API (ApiAuthProvider) unless VITE_USE_API is "false"; then this
 // in-browser demo version keeps them in localStorage. Both offer the same functions.
