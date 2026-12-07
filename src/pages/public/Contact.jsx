@@ -214,7 +214,7 @@ export default function Contact() {
       <section className="pb-5" aria-label="Where RoomEase is">
         <div className="container">
           <div className="frame contact-map">
-            <MapView markers={[{ id: 'vsu', coords: VSU_COORDS, label: 'VSU', active: true }]} center={VSU_COORDS} zoom={14} fit={false} label="Map of Baybay City, around VSU" style={{ height: '100%', borderRadius: '27px' }} />
+            <MapView markers={[{ id: 'vsu', coords: VSU_COORDS, label: 'VSU', active: true }]} center={VSU_COORDS} zoom={14} fit={false} label="Map of Baybay City, around VSU" style={{ height: '100%', borderRadius: 'var(--r-tag)' }} />
           </div>
         </div>
       </section>

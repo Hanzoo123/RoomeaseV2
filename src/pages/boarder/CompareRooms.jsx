@@ -9,7 +9,7 @@ import { PageSkeleton } from '../../components/ui/feedback'
 
 function BestBadge({ children }) {
   return (
-    <span className="badge rounded-pill bg-success-subtle text-success-emphasis d-inline-flex align-items-center gap-1 mt-1">
+    <span className="badge bg-success-subtle text-success-emphasis d-inline-flex align-items-center gap-1 mt-1">
       <Award size={12} aria-hidden="true" />
       {children}
     </span>
