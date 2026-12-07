@@ -51,21 +51,9 @@
   --bs-emphasis-color: var(--ink);
   --bs-secondary-color: var(--muted);
   --bs-border-color: var(--line);
-  /* Corner radii: one small scale for the whole site, square-ish rather than bubbly.
-     Round shapes (avatars, icon circles, heart buttons) stay at 50%. */
-  --r-card: 8px; /* cards, panels, modals, banners, photo frames */
-  --r-box: 6px; /* buttons, fields, tabs, inner boxes, thumbnails */
-  --r-tag: 4px; /* chips, tags, badges, small counters */
-  --bs-border-radius-sm: var(--r-tag);
-  --bs-border-radius: var(--r-box);
-  --bs-border-radius-lg: var(--r-box);
-  --bs-border-radius-xl: var(--r-card);
-  --bs-border-radius-xxl: var(--r-card);
-  --bs-border-radius-pill: var(--r-box);
-}
-
-.badge {
-  --bs-badge-border-radius: var(--r-tag);
+  --bs-border-radius: 0.5rem;
+  --bs-border-radius-lg: 0.75rem;
+  --bs-border-radius-xl: 1rem;
 }
 
 /* Re-declared on [data-theme] so each role resolves its own --accent. */
@@ -173,8 +161,8 @@ body {
 
 .card {
   --bs-card-border-color: var(--line);
-  --bs-card-border-radius: var(--r-card);
-  --bs-card-inner-border-radius: calc(var(--r-card) - 1px);
+  --bs-card-border-radius: 1rem;
+  --bs-card-inner-border-radius: calc(1rem - 1px);
   box-shadow:
     0 1px 2px rgba(15, 27, 51, 0.04),
     0 4px 16px -8px rgba(15, 27, 51, 0.08);
@@ -277,7 +265,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.875rem;
-  border-radius: var(--r-box);
+  border-radius: 0.5rem;
   font-size: 0.875rem;
   color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
@@ -302,7 +290,7 @@ body {
   min-width: 1.25rem;
   height: 1.25rem;
   padding: 0 0.375rem;
-  border-radius: var(--r-tag);
+  border-radius: 999px;
   background-color: #ef4444;
   color: #fff;
   font-size: 0.6875rem;
@@ -334,7 +322,7 @@ body {
   place-items: center;
   padding: 0.5rem;
   border: 0;
-  border-radius: var(--r-box);
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
 }
@@ -416,7 +404,7 @@ body {
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border-radius: var(--r-card);
+  border-radius: 1rem;
   background-color: var(--accent-soft);
   color: var(--accent);
 }
@@ -453,7 +441,7 @@ body {
   width: 100%;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: var(--r-box);
+  border-radius: 0.75rem;
 }
 
 @media (min-width: 576px) {
@@ -471,7 +459,7 @@ body {
   height: 4rem;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: var(--r-box);
+  border-radius: 0.5rem;
 }
 
 .thumb-square > * {
@@ -508,7 +496,7 @@ body {
 
 .fact-tile {
   padding: 0.75rem;
-  border-radius: var(--r-box);
+  border-radius: 0.75rem;
   background-color: var(--page);
 }
 
@@ -574,7 +562,7 @@ body {
   height: 3.5rem;
   padding: 0 0.875rem;
   border: 1px solid var(--line);
-  border-radius: var(--r-box);
+  border-radius: 0.75rem;
   background-color: var(--bs-body-bg);
 }
 
@@ -625,7 +613,7 @@ body {
   gap: 0.5rem;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: var(--r-box);
+  border-radius: 0.5rem;
   font-size: 0.875rem;
   cursor: pointer;
 }
@@ -803,7 +791,7 @@ body {
   width: var(--slide-w);
   height: var(--slide-h);
   transform: translate(var(--slide-x), var(--slide-y));
-  border-radius: var(--r-tag);
+  border-radius: 999px;
   background: var(--accent);
   box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.3);
   pointer-events: none;
@@ -1394,7 +1382,7 @@ body {
 .photo-tile {
   position: relative;
   overflow: hidden;
-  border-radius: var(--r-box);
+  border-radius: 0.75rem;
   border: 1px solid var(--line);
 }
 
@@ -1410,7 +1398,7 @@ body {
   place-items: center;
   gap: 0.25rem;
   border: 1px dashed var(--line);
-  border-radius: var(--r-box);
+  border-radius: 0.75rem;
   background-color: var(--page);
   color: var(--muted);
   cursor: pointer;
@@ -1426,7 +1414,7 @@ body {
 /* ---------- Map ---------- */
 .map-shell {
   overflow: hidden;
-  border-radius: var(--r-card);
+  border-radius: 1rem;
   border: 1px solid var(--line);
   background-color: var(--page);
   background-image:
@@ -1453,7 +1441,7 @@ body {
   transform: translate(-50%, calc(-100% - 6px));
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--line);
-  border-radius: var(--r-tag);
+  border-radius: 999px;
   background: var(--bs-body-bg);
   color: var(--ink);
   font-size: 0.75rem;
@@ -1502,7 +1490,7 @@ body {
   bottom: 0.75rem;
   z-index: 500;
   padding: 0.5rem 0.75rem;
-  border-radius: var(--r-box);
+  border-radius: 0.5rem;
   background: rgba(var(--bs-body-bg-rgb), 0.92);
   color: var(--muted);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
@@ -1645,7 +1633,7 @@ body {
 .bubble {
   max-width: min(75%, 28rem);
   padding: 0.5rem 0.75rem;
-  border-radius: var(--r-card);
+  border-radius: 1rem;
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -1653,13 +1641,13 @@ body {
 .bubble-mine {
   background-color: var(--accent);
   color: #fff;
-  border-bottom-right-radius: 2px;
+  border-bottom-right-radius: 0.25rem;
 }
 
 .bubble-theirs {
   background-color: var(--bs-body-bg);
   border: 1px solid var(--line);
-  border-bottom-left-radius: 2px;
+  border-bottom-left-radius: 0.25rem;
 }
 
 .bubble-time {

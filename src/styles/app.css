@@ -138,7 +138,7 @@
 
 .tabs-wrap {
   padding: 0.3rem;
-  border-radius: var(--r-card);
+  border-radius: 999px;
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
 }
@@ -360,7 +360,7 @@
 
 .auth-card {
   padding: 2.5rem 2.25rem;
-  border-radius: var(--r-card);
+  border-radius: 34px;
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
 }
@@ -386,7 +386,7 @@
 .auth-card .form-select {
   height: 3rem;
   border: 1.5px solid transparent;
-  border-radius: var(--r-box);
+  border-radius: 999px;
   background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
 }
 
@@ -415,7 +415,7 @@
 }
 
 .auth-card .dashed-box {
-  border-radius: var(--r-card) !important;
+  border-radius: 24px !important;
 }
 
 .auth-card .tabs-wrap {
@@ -687,7 +687,7 @@ a.kpi:hover {
   align-items: center;
   gap: 0.3rem;
   padding: 0.2rem 0.6rem;
-  border-radius: var(--r-tag);
+  border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 9%, transparent);
   font-size: 0.72rem;
   font-weight: 500;
@@ -749,4 +749,96 @@ a.kpi:hover {
   .queue-actions .btn {
     flex: 1;
   }
+}
+
+/* ---------- Dashboards: minimal corners ----------
+   The dashboards use a small, square-ish corner scale; the public site and the sign-in pages
+   keep the softer template look (site.css, site-pages.css). To change the dashboards, edit
+   the three tokens below. Circles (avatars, heart buttons) stay round. */
+:root {
+  --r-card: 8px; /* cards, panels, modals, banners */
+  --r-box: 6px; /* buttons, fields, tabs, inner boxes, thumbnails */
+  --r-tag: 4px; /* chips, tags, badges, small counters */
+}
+
+.app-site {
+  --bs-border-radius-sm: var(--r-tag);
+  --bs-border-radius: var(--r-box);
+  --bs-border-radius-lg: var(--r-box);
+  --bs-border-radius-xl: var(--r-card);
+  --bs-border-radius-xxl: var(--r-card);
+  --bs-border-radius-pill: var(--r-box);
+}
+
+.app-site .card {
+  --bs-card-border-radius: var(--r-card);
+  --bs-card-inner-border-radius: calc(var(--r-card) - 1px);
+}
+
+.app-site .badge {
+  --bs-badge-border-radius: var(--r-tag);
+}
+
+.app-site .badge.rounded-pill {
+  border-radius: var(--r-tag) !important;
+}
+
+.app-site .tabs-wrap {
+  border-radius: var(--r-card);
+}
+
+.app-site .rule-chips li {
+  border-radius: var(--r-tag);
+}
+
+.app-site .sidebar-link,
+.app-site .icon-btn,
+.app-site .thumb,
+.app-site .thumb-square,
+.app-site .fact-tile,
+.app-site .filter-box,
+.app-site .choice,
+.app-site .photo-tile,
+.app-site .photo-add,
+.app-site .map-offline,
+.app-site .pill,
+.app-site .pill-form .form-control,
+.app-site .pill-form .form-select,
+.app-site .pill-form textarea.form-control,
+.app-site .card .card,
+.app-site .list-card-photo,
+.app-site .drawer-switch {
+  border-radius: var(--r-box);
+}
+
+.app-site .count-badge,
+.app-site .tabs-wrap[data-slider]::before,
+.app-site .pill-tabs[data-slider]::before,
+.app-site .map-pin,
+.app-site .frame img,
+.app-site .frame > svg,
+.app-site .nav-pills .nav-link,
+.app-site .amen-pills li {
+  border-radius: var(--r-tag);
+}
+
+.app-site .icon-tile,
+.app-site .map-shell,
+.app-site .bubble,
+.app-site .frame,
+.app-site .card,
+.app-site .list-card {
+  border-radius: var(--r-card);
+}
+
+.app-site .bubble-mine {
+  border-bottom-right-radius: 2px;
+}
+
+.app-site .bubble-theirs {
+  border-bottom-left-radius: 2px;
+}
+
+.app-site .btn {
+  --bs-btn-border-radius: var(--r-box);
 }

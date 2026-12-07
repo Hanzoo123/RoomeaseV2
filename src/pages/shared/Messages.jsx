@@ -149,7 +149,7 @@ function Thread({ conversation, role }) {
             <div key={message.id}>
               {showDay && (
                 <p className="text-center my-3">
-                  <span className="badge bg-body text-body-secondary border fw-normal">{day}</span>
+                  <span className="badge rounded-pill bg-body text-body-secondary border fw-normal">{day}</span>
                 </p>
               )}
               <div className={`d-flex mb-2 ${mine ? 'justify-content-end' : 'justify-content-start'}`}>

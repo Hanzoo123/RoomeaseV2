@@ -92,7 +92,7 @@ export function Tag({ children, tone = 'availability', className = '' }) {
 }
 
 export function StatusPill({ status }) {
-  return <span className={`badge px-3 py-2 ${RESERVATION_STYLES[status] ?? 'text-bg-secondary'}`}>{status}</span>
+  return <span className={`badge rounded-pill px-3 py-2 ${RESERVATION_STYLES[status] ?? 'text-bg-secondary'}`}>{status}</span>
 }
 
 // Real photo when the listing has one, otherwise the matching illustration. `style` (for things like
@@ -228,7 +228,7 @@ export function Tabs({ tabs, value, onChange, label }) {
               >
                 {tab.label}
                 {tab.count !== undefined && (
-                  <span className={`badge ${active ? 'bg-white bg-opacity-25' : 'bg-secondary-subtle text-secondary-emphasis'}`}>{tab.count}</span>
+                  <span className={`badge rounded-pill ${active ? 'bg-white bg-opacity-25' : 'bg-secondary-subtle text-secondary-emphasis'}`}>{tab.count}</span>
                 )}
               </button>
             </li>
