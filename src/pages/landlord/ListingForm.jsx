@@ -206,7 +206,7 @@ function ListingForm({ existing }) {
       return
     }
     toast(result.resubmitted ? 'Changes saved and sent back for review.' : existing ? 'Listing updated.' : 'Listing submitted for review.')
-    navigate(`/landlord/listings/${result.id}`, { state: { saved: existing ? (result.resubmitted ? 'resubmitted' : 'updated') : 'created' } })
+    navigate(`/landlord/listings/${result.id}`)
   }
 
   const togglePayment = (method) =>
@@ -255,7 +255,7 @@ function ListingForm({ existing }) {
           <div className="alert alert-danger small d-flex gap-2 mb-0">
             <CircleAlert size={16} className="flex-shrink-0 mt-1" aria-hidden="true" />
             <span>
-              <strong>What the admin asked for:</strong> {existing.rejectionReason}
+              <strong className="d-block mb-1">Admin feedback</strong>{existing.rejectionReason}
             </span>
           </div>
         )}

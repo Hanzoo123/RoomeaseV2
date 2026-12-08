@@ -862,3 +862,32 @@ a.kpi:hover {
 .app-site .pill {
   border-radius: var(--r-btn) !important;
 }
+
+/* Listing review */
+.app-site .listing-review {
+  border: 1px solid var(--line);
+}
+
+.listing-review-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: var(--r-box);
+}
+
+.listing-review-copy {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.listing-review-note {
+  border-radius: var(--r-box);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 575.98px) {
+  .listing-review .btn {
+    width: 100%;
+  }
+}
