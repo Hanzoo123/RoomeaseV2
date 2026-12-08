@@ -1659,7 +1659,7 @@
 .room-details-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 clamp(0.75rem, 3vw, 2rem);
+  gap: 0 clamp(0.5rem, 2.6vw, 2rem);
   border-bottom: 1px solid var(--line);
 }
 
@@ -1667,7 +1667,7 @@
   padding: 0.5rem 0 0.75rem;
   border-bottom: 2px solid transparent;
   color: var(--bs-secondary-color);
-  font-size: 0.875rem;
+  font-size: clamp(0.8125rem, 2vw, 0.875rem);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1676,6 +1676,13 @@
 .room-details-nav a[aria-current="location"] {
   color: var(--bs-link-color);
   border-bottom-color: var(--accent);
+}
+
+@media (max-width: 359.98px) {
+  .room-details-nav {
+    gap: 0 0.25rem;
+    justify-content: space-between;
+  }
 }
 
 .room-details-grid,
@@ -1706,12 +1713,33 @@
   grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
 }
 
-.room-details :is(.room-details-overview, .room-details-booking-card, #rooms, #location) .card-body {
+.room-details-stat {
+  padding: clamp(0.75rem, 1.5vw, 1.125rem);
+  background: var(--site-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card, 0.875rem);
+}
+
+.room-details-stat-value {
+  margin-top: 0.125rem;
+  font-size: clamp(1rem, 1.7vw, 1.25rem);
+}
+
+.room-details-sections .room-details-section {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.room-details-booking-card .card-body {
   padding: clamp(1rem, 2.5vw, 1.5rem);
 }
 
 .listing-gallery-previews {
   display: none;
+}
+
+@media (min-width: 576px) {
+  .room-details-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (min-width: 992px) {
@@ -1724,7 +1752,6 @@
   .room-details-overview { grid-area: overview; }
   .room-details-sections { grid-area: sections; }
   .room-details-booking { grid-area: booking; }
-  .room-details-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
   .listing-gallery-grid {
     display: grid;

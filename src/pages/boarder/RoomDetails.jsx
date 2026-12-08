@@ -29,7 +29,8 @@ const DETAIL_SECTIONS = [
   { id: 'overview', label: 'Overview' },
   { id: 'rooms', label: 'Rooms' },
   { id: 'stay-terms', label: 'Stay terms' },
-  { id: 'location', label: 'Location & reviews' },
+  { id: 'location', label: 'Location' },
+  { id: 'reviews', label: 'Reviews' },
 ]
 
 function SectionLink({ section, ...props }) {
@@ -229,46 +230,44 @@ function LocationCard({ listing }) {
   const [lat, lng] = listing.coords
 
   return (
-    <section className="card" id="location">
-      <div className="card-body">
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-          <h2 className="h5 fw-semibold mb-0">Location</h2>
-          <div className="d-flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={`btn btn-sm ${me ? 'btn-primary' : 'btn-outline-secondary'}`}
-              aria-pressed={Boolean(me)}
-              disabled={locating}
-              onClick={() => (me ? setShowMe(false) : position ? setShowMe(true) : locate(() => setShowMe(true)))}
-            >
-              {locating ? <LoaderCircle size={14} className="spin" aria-hidden="true" /> : <LocateFixed size={14} aria-hidden="true" />}
-              {locating ? 'Finding you…' : me ? 'Hide my location' : 'Show my location'}
-            </button>
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-sm btn-outline-secondary"
-            >
-              <Navigation size={14} aria-hidden="true" />
-              Get directions
-            </a>
-          </div>
+    <section className="room-details-section" id="location">
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 className="h5 fw-semibold mb-0">Location</h2>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`btn btn-sm ${me ? 'btn-primary' : 'btn-outline-secondary'}`}
+            aria-pressed={Boolean(me)}
+            disabled={locating}
+            onClick={() => (me ? setShowMe(false) : position ? setShowMe(true) : locate(() => setShowMe(true)))}
+          >
+            {locating ? <LoaderCircle size={14} className="spin" aria-hidden="true" /> : <LocateFixed size={14} aria-hidden="true" />}
+            {locating ? 'Finding you…' : me ? 'Hide my location' : 'Show my location'}
+          </button>
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-sm btn-outline-secondary"
+          >
+            <Navigation size={14} aria-hidden="true" />
+            Get directions
+          </a>
         </div>
-        <MapView markers={markers} style={{ height: '16rem' }} label={`Map showing ${listing.name}`} />
-        <ul className="list-unstyled row g-2 small mt-2 mb-0">
-          {places.map(({ icon: Icon, label, distance }) => (
-            <li key={label} className={places.length === 3 ? 'col-sm-4' : 'col-sm-6'}>
-              <div className="fact-tile d-flex align-items-center gap-2 h-100">
-                <Icon size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-                <span className="flex-grow-1">{label}</span>
-                <strong className="text-nowrap">{formatDistance(distance)}</strong>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-body-secondary mt-2 mb-0">Straight-line distance. The pin shows the approximate location. Your location stays on this device.</p>
       </div>
+      <MapView markers={markers} style={{ height: '16rem' }} label={`Map showing ${listing.name}`} />
+      <ul className="list-unstyled row g-2 small mt-2 mb-0">
+        {places.map(({ icon: Icon, label, distance }) => (
+          <li key={label} className={places.length === 3 ? 'col-sm-4' : 'col-sm-6'}>
+            <div className="fact-tile d-flex align-items-center gap-2 h-100">
+              <Icon size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+              <span className="flex-grow-1">{label}</span>
+              <strong className="text-nowrap">{formatDistance(distance)}</strong>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-body-secondary mt-2 mb-0">Straight-line distance. The pin shows the approximate location. Your location stays on this device.</p>
     </section>
   )
 }
@@ -276,31 +275,29 @@ function LocationCard({ listing }) {
 // Each room with its own type, rent and free slots (from MySQL).
 function RoomsList({ rooms: state, canRequest }) {
   return (
-    <section className="card" id="rooms">
-      <div className="card-body">
-        <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
-          <h2 className="h5 fw-semibold mb-0">Rooms</h2>
-          {!state.loading && !state.error && state.rooms.length > 0 && (
-            <span className="small text-body-secondary">
-              {state.rooms.filter((room) => freeSlotsOf(room) > 0).length} of {state.rooms.length} with a free bed
-            </span>
-          )}
-        </div>
-        {state.loading ? (
-          <div className="placeholder-glow" aria-busy="true">
-            <span className="placeholder col-12 rounded" style={{ height: '6rem' }} />
-          </div>
-        ) : state.error ? (
-          <p className="small text-body-secondary mb-0">{state.error}</p>
-        ) : state.rooms.length === 0 ? (
-          <p className="small text-body-secondary mb-0">The landlord hasn’t listed any rooms yet.</p>
-        ) : (
-          <>
-            <RoomsTable rooms={state.rooms} />
-            {canRequest && <SectionLink section="reservation" className="btn btn-sm btn-outline-secondary mt-3">Reservation options</SectionLink>}
-          </>
+    <section className="room-details-section" id="rooms">
+      <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+        <h2 className="h5 fw-semibold mb-0">Rooms</h2>
+        {!state.loading && !state.error && state.rooms.length > 0 && (
+          <span className="small text-body-secondary">
+            {state.rooms.filter((room) => freeSlotsOf(room) > 0).length} of {state.rooms.length} with a free bed
+          </span>
         )}
       </div>
+      {state.loading ? (
+        <div className="placeholder-glow" aria-busy="true">
+          <span className="placeholder col-12 rounded" style={{ height: '6rem' }} />
+        </div>
+      ) : state.error ? (
+        <p className="small text-body-secondary mb-0">{state.error}</p>
+      ) : state.rooms.length === 0 ? (
+        <p className="small text-body-secondary mb-0">The landlord hasn’t listed any rooms yet.</p>
+      ) : (
+        <>
+          <RoomsTable rooms={state.rooms} />
+          {canRequest && <SectionLink section="reservation" className="btn btn-sm btn-outline-secondary mt-3">Reservation options</SectionLink>}
+        </>
+      )}
     </section>
   )
 }
@@ -319,21 +316,19 @@ function questionsFor(listing) {
 
 function WorthAsking({ listing, onAsk }) {
   return (
-    <section className="card">
-      <div className="card-body p-4">
-        <h2 className="d-flex align-items-center gap-2 h5 fw-semibold mb-1">
-          <CircleHelp size={18} className="text-primary" aria-hidden="true" />
-          Worth asking the landlord
-        </h2>
-        <p className="small text-body-secondary mb-3">Things this listing doesn’t say. Tap one to send it as a message.</p>
-        <div className="d-flex flex-column gap-2">
-          {questionsFor(listing).map((question) => (
-            <button key={question} type="button" className="btn btn-outline-secondary text-start justify-content-start fw-normal" onClick={() => onAsk(question)}>
-              <MessageCircle size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-              {question}
-            </button>
-          ))}
-        </div>
+    <section className="room-details-section">
+      <h2 className="d-flex align-items-center gap-2 h5 fw-semibold mb-1">
+        <CircleHelp size={18} className="text-primary" aria-hidden="true" />
+        Worth asking the landlord
+      </h2>
+      <p className="small text-body-secondary mb-3">Things this listing doesn’t say. Tap one to send it as a message.</p>
+      <div className="d-flex flex-column gap-2">
+        {questionsFor(listing).map((question) => (
+          <button key={question} type="button" className="btn btn-outline-secondary text-start justify-content-start fw-normal" onClick={() => onAsk(question)}>
+            <MessageCircle size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+            {question}
+          </button>
+        ))}
       </div>
     </section>
   )
@@ -385,7 +380,7 @@ export default function RoomDetails() {
     { icon: BedSingle, label: 'Open beds', value: freeBeds },
     { icon: CalendarRange, label: 'Minimum stay', value: minimumStay ? `${minimumStay} ${minimumStay === 1 ? 'month' : 'months'}` : 'No minimum' },
   ]
-  const currentSection = hash === '#reviews' ? '#location' : hash || '#overview'
+  const currentSection = hash || '#overview'
   // The public address of this listing, whichever page it was opened from.
   const shareUrl = new URL(publicUrl(`rooms/${listing.id}`), window.location.origin).href
 
@@ -444,23 +439,21 @@ export default function RoomDetails() {
         <div className="room-details-overview" id="overview">
           <dl className="room-details-facts mb-0" aria-label="Listing at a glance">
             {facts.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="fact-tile">
+              <div key={label} className="room-details-stat">
                 <Icon size={16} className="text-primary" aria-hidden="true" />
                 <dt className="text-xs fw-normal text-body-secondary mt-1">{label}</dt>
-                <dd className="fw-semibold mb-0">{value}</dd>
+                <dd className="room-details-stat-value fw-semibold mb-0">{value}</dd>
               </div>
             ))}
           </dl>
 
-          <section className="card">
-            <div className="card-body">
-              <h2 className="h5 mb-2">About this place</h2>
-              <p className="small mb-3">{listing.description || 'No description yet.'}</p>
-              {listing.amenities.length > 0 && <FeatureList features={listing.amenities} className="small" iconSize={16} />}
-              <div className="mt-4">
-                <h3 className="h6 mb-2">What’s included</h3>
-                <IncludedUtilities listing={listing} tiles />
-              </div>
+          <section className="room-details-section">
+            <h2 className="h5 mb-2">About this place</h2>
+            <p className="small mb-3">{listing.description || 'No description yet.'}</p>
+            {listing.amenities.length > 0 && <FeatureList features={listing.amenities} className="small" iconSize={16} />}
+            <div className="mt-4">
+              <h3 className="h6 mb-2">What’s included</h3>
+              <IncludedUtilities listing={listing} tiles />
             </div>
           </section>
         </div>
@@ -469,9 +462,9 @@ export default function RoomDetails() {
 
         <div className="room-details-sections">
           <RoomsList rooms={rooms} canRequest={freeBeds > 0 && (!user || user.role === 'boarder')} />
-          <LivingHere listing={listing} title="Stay terms" id="stay-terms" showUtilities={false} />
+          <LivingHere listing={listing} title="Stay terms" id="stay-terms" showUtilities={false} plain />
           <LocationCard listing={listing} />
-          <ReviewsSection listing={listing} />
+          <ReviewsSection listing={listing} plain />
           <WorthAsking listing={listing} onAsk={messageLandlord} />
         </div>
       </div>

@@ -22,7 +22,7 @@ export function IncludedUtilities({ listing, tiles = false }) {
 }
 
 // Stay terms set by the landlord in the listing form.
-export default function LivingHere({ listing, title = 'Living here', id, showUtilities = true }) {
+export default function LivingHere({ listing, title = 'Living here', id, showUtilities = true, plain = false }) {
   const terms = [
     { icon: Users, label: 'Who can stay', value: GENDER_POLICIES[listing.genderPolicy] ?? 'Anyone' },
     { icon: Clock, label: 'Curfew', value: listing.curfew || 'No curfew' },
@@ -34,8 +34,8 @@ export default function LivingHere({ listing, title = 'Living here', id, showUti
   ]
 
   return (
-    <section className="card" id={id}>
-      <div className="card-body p-4">
+    <section className={plain ? 'room-details-section' : 'card'} id={id}>
+      <div className={plain ? undefined : 'card-body p-4'}>
         <h2 className="h5 fw-semibold mb-3">{title}</h2>
         <dl className="row g-2 mb-0">
           {terms.map(({ icon: Icon, label, value }) => (
