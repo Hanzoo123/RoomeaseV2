@@ -67,12 +67,12 @@ function Floor() {
 }
 
 // Interior views used for the room cards. `variant`: single | bunk | desk.
-export default function RoomArt({ variant = 'single', tone = 0, className = '' }) {
+export default function RoomArt({ variant = 'single', tone = 0, className = '', preserveAspectRatio = 'xMidYMid slice' }) {
   const id = useSvgId('room')
   const colors = TONES[tone] ?? null
 
   return (
-    <svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
+    <svg viewBox="0 0 320 220" preserveAspectRatio={preserveAspectRatio} className={className} aria-hidden="true">
       <defs>
         <linearGradient id={`${id}-view`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#9fd0f2" />

@@ -9,7 +9,7 @@ function isWheelNotch(event) {
 }
 
 function easeMouseWheel(page) {
-  const skip = 'input, select, textarea, [contenteditable], [role="dialog"], .leaflet-container, .room-details-booking-card'
+  const skip = 'input, select, textarea, [contenteditable], dialog, [role="dialog"], .leaflet-container, .room-details-booking-card'
   let frame = 0
   let target = 0
   let writtenY = 0
@@ -122,7 +122,7 @@ export default function useListingScroll(listingId, sectionLinks) {
         )
       }
     }, { threshold: 0.08 })
-    for (const section of root.querySelectorAll('.room-details-section, .room-details-stat')) {
+    for (const section of root.querySelectorAll('.room-details-section, .room-details-stat, #reviews')) {
       if (section.getBoundingClientRect().top > window.innerHeight) reveal.observe(section)
     }
 

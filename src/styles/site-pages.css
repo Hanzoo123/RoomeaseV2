@@ -1672,43 +1672,8 @@
   --listing-link-rgb: 164, 195, 255;
 }
 
-.landing.listing-site .site-header.is-solid {
-  --line: var(--listing-rule);
-  color: var(--ink);
-  background: var(--site-surface);
-  border-bottom: 1px solid var(--line);
-  box-shadow: none;
-}
-
-.listing-site .site-bar :is(.site-nav a, .site-link, .icon-btn, .site-burger) {
-  color: var(--ink);
-}
-
-.listing-site .site-bar :is(.site-nav a:hover, .site-nav a.active) {
-  color: var(--listing-link);
-  border-bottom-color: var(--listing-link);
-}
-
-.listing-site .site-bar .brand-logo {
-  background-color: var(--listing-link);
-}
-
-.listing-site .site-bar .pill-light {
-  color: var(--ink);
-  background: var(--listing-tint);
-  border-color: var(--listing-rule);
-}
-
+.landing.listing-site .site-header.is-solid,
 .listing-site :is(.site-header .pill-light, .app-shell .topbar) {
-  box-shadow: none;
-}
-
-.listing-site .site-bar :is(.icon-btn, .site-burger):hover {
-  background: var(--listing-tint);
-}
-
-.listing-site .site-menu {
-  background: var(--listing-hero);
   box-shadow: none;
 }
 
@@ -1767,13 +1732,13 @@
   box-shadow: none;
 }
 
-.listing-site .room-details :is(.room-details-booking-card, .fact-tile) {
+.listing-site .room-details :is(.room-details-booking-card, .fact-tile, #reviews) {
   border: 1px solid var(--line);
   border-radius: var(--listing-radius);
   box-shadow: none;
 }
 
-.listing-site .room-details-booking-card {
+.listing-site .room-details :is(.room-details-booking-card, #reviews) {
   background: var(--site-surface);
 }
 

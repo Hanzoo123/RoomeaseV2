@@ -206,7 +206,7 @@ function ReviewItem({ review, landlordMode, ownerName, onEdit, onDelete, onReply
 }
 
 // Rating summary, review list and (for eligible boarders) the review form.
-export default function ReviewsSection({ listing, landlordMode = false, plain = false }) {
+export default function ReviewsSection({ listing, landlordMode = false }) {
   const { ownerOf } = useData()
   const { loading, error, reviews, rating, canReview, save, remove, reply } = useListingReviews(listing)
   const [editing, setEditing] = useState(false)
@@ -218,8 +218,8 @@ export default function ReviewsSection({ listing, landlordMode = false, plain = 
   const ownerName = ownerOf(listing).name
 
   return (
-    <section className={plain ? 'room-details-section' : 'card'} id="reviews">
-      <div className={plain ? undefined : 'card-body p-4'}>
+    <section className="card" id="reviews">
+      <div className="card-body p-4">
         <h2 className="h5 fw-semibold mb-4">Ratings & reviews</h2>
         {loading ? (
           <div className="placeholder-glow" aria-busy="true" aria-label="Loading reviews">

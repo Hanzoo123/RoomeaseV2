@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Expand, X } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useSitePaths } from '../../context/SitePaths'
-import { useLingering, useRoomPhotoTransition } from '../../hooks/useMotion'
+import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
 import RoomArt from '../illustrations/RoomArt'
 import { toneOf } from '../illustrations/tone'
@@ -21,7 +21,8 @@ function slidesFor(listing) {
 
 function Slide({ slide, alt, fit = 'cover' }) {
   if (slide.src) return <img src={slide.src} alt={alt} className="w-100 h-100" style={{ objectFit: fit }} draggable="false" />
-  return slide.art === 'room' ? <RoomArt variant={slide.variant} tone={slide.tone} className="w-100 h-100 d-block" /> : <HouseArt variant={slide.variant} tone={slide.tone} className="w-100 h-100 d-block" />
+  const Illustration = slide.art === 'room' ? RoomArt : HouseArt
+  return <Illustration variant={slide.variant} tone={slide.tone} className="w-100 h-100 d-block" preserveAspectRatio={fit === 'contain' ? 'xMidYMid meet' : undefined} />
 }
 
 // Swipe left/right on touch screens.
@@ -29,15 +30,20 @@ function useSwipe(onPrev, onNext) {
   const start = useRef(null)
   return {
     onTouchStart: (event) => {
-      start.current = event.touches[0].clientX
+      const touch = event.touches[0]
+      start.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
     },
     onTouchEnd: (event) => {
-      if (start.current === null) return
-      const distance = event.changedTouches[0].clientX - start.current
-      if (distance > 40) onPrev()
-      if (distance < -40) onNext()
+      const point = start.current
       start.current = null
+      if (!point || event.touches.length > 0) return
+      const touch = event.changedTouches[0]
+      const x = touch.clientX - point.x
+      if (Math.abs(x) < 40 || Math.abs(x) <= Math.abs(touch.clientY - point.y)) return
+      if (x > 0) onPrev()
+      else onNext()
     },
+    onTouchCancel: () => { start.current = null },
   }
 }
 
@@ -56,59 +62,140 @@ function Controls({ onPrev, onNext }) {
   )
 }
 
-function Lightbox({ slides, index, setIndex, title, onClose, leaving }) {
-  const prev = () => setIndex((index - 1 + slides.length) % slides.length)
-  const next = () => setIndex((index + 1) % slides.length)
-  const swipe = useSwipe(prev, next)
+function Lightbox({ slides, index, setIndex, title, onClose }) {
+  const dialogRef = useRef(null)
   const closeRef = useRef(null)
-  const keysRef = useRef({ prev, next, onClose })
+  const viewportRef = useRef(null)
+  const stripRef = useRef(null)
+  const drag = useRef(null)
+  const [zoomed, setZoomed] = useState(false)
+  const slide = slides[index]
+  const multiple = slides.length > 1
 
-  useEffect(() => {
-    keysRef.current = { prev, next, onClose }
-  })
+  function select(position) {
+    setZoomed(false)
+    setIndex(position)
+  }
 
-  useEffect(() => {
-    closeRef.current?.focus()
-    document.body.classList.add('modal-open')
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') keysRef.current.onClose()
-      if (event.key === 'ArrowLeft') keysRef.current.prev()
-      if (event.key === 'ArrowRight') keysRef.current.next()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.classList.remove('modal-open')
-      window.removeEventListener('keydown', onKeyDown)
-    }
+  const prev = () => select((index - 1 + slides.length) % slides.length)
+  const next = () => select((index + 1) % slides.length)
+  const swipe = useSwipe(prev, next)
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    dialog.showModal()
+    closeRef.current.focus({ preventScroll: true })
+    return () => dialog.close()
   }, [])
 
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!zoomed) {
+      viewport.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      return undefined
+    }
+    // Center once the zoomed image has actually expanded, including just after a photo change.
+    const resize = new ResizeObserver(() => {
+      const width = viewport.scrollWidth - viewport.clientWidth
+      const height = viewport.scrollHeight - viewport.clientHeight
+      if (width <= 0 || height <= 0) return
+      viewport.scrollTo({ left: width / 2, top: height / 2, behavior: 'instant' })
+      resize.disconnect()
+    })
+    resize.observe(viewport.firstElementChild)
+    return () => resize.disconnect()
+  }, [zoomed, index])
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current
+    const thumbnail = strip?.children[index]
+    if (thumbnail) strip.scrollLeft = thumbnail.offsetLeft + (thumbnail.offsetWidth - strip.clientWidth) / 2
+  }, [index])
+
+  function close() {
+    dialogRef.current.close()
+    onClose()
+  }
+
   return (
-    <div className="modal d-block lightbox-modal" data-leaving={leaving || undefined} inert={leaving} role="dialog" aria-modal="true" aria-label={`${title} photos`}>
-      <div className="modal-dialog modal-fullscreen">
-        <div className="modal-content lightbox text-white">
-          <div className="d-flex align-items-center justify-content-between px-3 py-2">
-            <span className="small">
-              {title} · {index + 1} / {slides.length}
-            </span>
-            <button ref={closeRef} type="button" className="btn btn-link text-white p-2" onClick={onClose} aria-label="Close photos">
-              <X size={24} />
-            </button>
-          </div>
-          <div className="carousel slide flex-grow-1 position-relative" {...swipe}>
-            <div className="carousel-inner h-100">
-              <div key={slides[index].key} className="carousel-item active h-100 slide-in">
-                <div className="h-100 d-flex align-items-center justify-content-center p-3 p-md-5">
-                  <div className="lightbox-frame">
-                    <Slide slide={slides[index]} alt={`${title}: ${slides[index].label}`} fit="contain" />
-                  </div>
-                </div>
-              </div>
-            </div>
-            {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
-          </div>
+    <dialog
+      ref={dialogRef}
+      className="photo-viewer"
+      aria-label={`${title} photos`}
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      onKeyDown={(event) => {
+        if (zoomed || !multiple || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
+        event.preventDefault()
+        if (event.key === 'ArrowLeft') prev()
+        else next()
+      }}
+    >
+      <div className="photo-viewer-header">
+        <div className="photo-viewer-title">
+          <p className="fw-semibold mb-0">{title}</p>
+          <p className="photo-viewer-caption small mb-0" aria-live="polite">{slide.src ? 'Photo ' : `${slide.label} · `}{index + 1} / {slides.length}</p>
+        </div>
+        <div className="d-flex flex-shrink-0 gap-2">
+          <button type="button" className="photo-viewer-control" onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? 'Fit image' : 'Zoom in'} title={zoomed ? 'Fit image' : 'Zoom in'}>
+            {zoomed ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
+          </button>
+          <button ref={closeRef} type="button" className="photo-viewer-control" onClick={close} aria-label="Close photos" title="Close photos">
+            <X size={22} aria-hidden="true" />
+          </button>
         </div>
       </div>
-    </div>
+
+      <div className="photo-viewer-stage">
+        <div
+          ref={viewportRef}
+          className="photo-viewer-viewport"
+          data-zoomed={zoomed || undefined}
+          tabIndex={zoomed ? 0 : undefined}
+          role="region"
+          aria-label={zoomed ? 'Zoomed image. Scroll to pan.' : 'Current image'}
+          {...(!zoomed && multiple ? swipe : {})}
+          onPointerDown={(event) => {
+            if (!zoomed || event.pointerType !== 'mouse' || event.button !== 0) return
+            const viewport = event.currentTarget
+            drag.current = { x: event.clientX + viewport.scrollLeft, y: event.clientY + viewport.scrollTop }
+            viewport.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+            event.currentTarget.scrollLeft = drag.current.x - event.clientX
+            event.currentTarget.scrollTop = drag.current.y - event.clientY
+          }}
+          onLostPointerCapture={() => { drag.current = null }}
+        >
+          <div className="photo-viewer-image" key={slide.key}>
+            <Slide slide={slide} alt={`${title}: ${slide.label}`} fit="contain" />
+          </div>
+        </div>
+        {multiple && (
+          <>
+            <button type="button" className="photo-viewer-control photo-viewer-prev" onClick={prev} aria-label="Previous photo">
+              <ChevronLeft size={24} aria-hidden="true" />
+            </button>
+            <button type="button" className="photo-viewer-control photo-viewer-next" onClick={next} aria-label="Next photo">
+              <ChevronRight size={24} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {multiple && (
+        <div ref={stripRef} className="photo-viewer-thumbnails" role="group" aria-label="Photo thumbnails">
+          {slides.map((item, position) => (
+            <button key={item.key} type="button" onClick={() => select(position)} aria-label={`Show ${item.label.toLowerCase()}`} aria-current={position === index ? 'true' : undefined}>
+              <Slide slide={item} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+    </dialog>
   )
 }
 
@@ -120,7 +207,6 @@ export default function PhotoGallery({ listing, layout }) {
   const [index, setIndex] = useState(0)
   const [previewIndex, setPreviewIndex] = useState(0)
   const [expanded, setExpanded] = useState(false)
-  const [lightbox, lightboxLeaving] = useLingering(expanded)
   const active = Math.min(index, slides.length - 1)
 
   const prev = () => setIndex((active - 1 + slides.length) % slides.length)
@@ -128,16 +214,18 @@ export default function PhotoGallery({ listing, layout }) {
   const swipe = useSwipe(prev, next)
 
   const wide = layout === 'wide' && slides.length > 1
-  const sideSlides = wide ? slides.slice(1, 3) : []
+  const sideSlides = wide ? slides.map((slide, position) => ({ slide, position })).filter(({ position }) => position !== active).slice(0, 2) : []
   const opener = useRef(null)
   function openPhotos(event, position = active) {
-    opener.current = event.currentTarget
+    opener.current = { button: event.currentTarget, scrollY: window.scrollY }
     if (wide) setPreviewIndex(position)
     setExpanded(true)
   }
   function closePhotos() {
     setExpanded(false)
-    opener.current?.focus()
+    const { button, scrollY } = opener.current
+    button.focus({ preventScroll: true })
+    if (window.scrollY !== scrollY) window.scrollTo({ top: scrollY, behavior: 'instant' })
   }
 
   return (
@@ -187,8 +275,8 @@ export default function PhotoGallery({ listing, layout }) {
 
         {wide && (
           <div className="listing-gallery-previews">
-            {sideSlides.map((slide, position) => (
-              <button type="button" key={slide.key} onClick={(event) => openPhotos(event, position + 1)} aria-label={`View ${slide.label.toLowerCase()}`}>
+            {sideSlides.map(({ slide, position }) => (
+              <button type="button" key={slide.key} onClick={(event) => openPhotos(event, position)} aria-label={`View ${slide.label.toLowerCase()}`}>
                 <Slide slide={slide} alt="" />
               </button>
             ))}
@@ -216,7 +304,7 @@ export default function PhotoGallery({ listing, layout }) {
         </div>
       )}
 
-      {lightbox && <Lightbox slides={slides} index={wide ? Math.min(previewIndex, slides.length - 1) : active} setIndex={wide ? setPreviewIndex : setIndex} title={listing.name} onClose={closePhotos} leaving={lightboxLeaving} />}
+      {expanded && <Lightbox slides={slides} index={wide ? Math.min(previewIndex, slides.length - 1) : active} setIndex={wide ? setPreviewIndex : setIndex} title={listing.name} onClose={closePhotos} />}
     </div>
   )
 }

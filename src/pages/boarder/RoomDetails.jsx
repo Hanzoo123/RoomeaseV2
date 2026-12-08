@@ -464,7 +464,7 @@ export default function RoomDetails() {
           <RoomsList rooms={rooms} canRequest={freeBeds > 0 && (!user || user.role === 'boarder')} />
           <LivingHere listing={listing} title="Stay terms" id="stay-terms" showUtilities={false} plain />
           <LocationCard listing={listing} />
-          <ReviewsSection listing={listing} plain />
+          <ReviewsSection listing={listing} />
           <WorthAsking listing={listing} onAsk={messageLandlord} />
         </div>
       </div>

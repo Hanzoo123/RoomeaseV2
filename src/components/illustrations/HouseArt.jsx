@@ -1,14 +1,14 @@
 import { Cloud, House, HOUSE_PALETTES, Palm, SkyGradients, Tree, useSvgId } from './parts'
 
 // Street-front view of a single boarding house. Behaves like `object-cover` inside its box.
-export default function HouseArt({ variant = 0, tone = 0, className = '' }) {
+export default function HouseArt({ variant = 0, tone = 0, className = '', preserveAspectRatio = 'xMidYMid slice' }) {
   const id = useSvgId('house')
   // The fourth palette is the brand blue, kept for the brand art; tones only cycle the other three.
   const palette = HOUSE_PALETTES[(variant + tone) % 3]
   const glass = `url(#${id}-glass)`
 
   return (
-    <svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
+    <svg viewBox="0 0 320 220" preserveAspectRatio={preserveAspectRatio} className={className} aria-hidden="true">
       <defs>
         <SkyGradients id={id} />
       </defs>
