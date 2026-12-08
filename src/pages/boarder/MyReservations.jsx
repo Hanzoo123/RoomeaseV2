@@ -1,21 +1,27 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CalendarX, LoaderCircle, Phone } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { CalendarX, LoaderCircle, MessageCircle, Phone } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { useLingering } from '../../hooks/useMotion'
-import { formatDate, formatPeso, rentLabel } from '../../data/mockData'
-import { EmptyState, ListingImage, Modal, PageHeader, StatusPill, Tabs } from '../../components/ui'
+import { rentLabel } from '../../data/mockData'
+import { moveInMessage, reservationAnchor } from '../../data/reservations'
+import ReservationReceipt from '../../components/reservations/ReservationReceipt'
+import { EmptyState, ListingImage, Modal, PageHeader, Tabs } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
 
 const STATUSES = ['Pending', 'Approved', 'Declined', 'Cancelled']
 
 export default function MyReservations() {
-  const { myReservations, myReservationsReady, listingById, ownerOf, setReservationStatus } = useData()
+  const { user } = useAuth()
+  const { myReservations, myReservationsReady, listingById, ownerOf, setReservationStatus, conversations, startConversation } = useData()
+  const navigate = useNavigate()
   const [tab, setTab] = useState('All')
   const [cancelling, setCancelling] = useState(null)
   const [cancelDialog, cancelLeaving] = useLingering(cancelling)
   const [busy, setBusy] = useState(false)
+  const [messagingId, setMessagingId] = useState(null)
   const toast = useToast()
 
   async function confirmCancel() {
@@ -24,6 +30,19 @@ export default function MyReservations() {
     setBusy(false)
     setCancelling(null)
     toast(result.ok ? 'Reservation request cancelled.' : result.error, result.ok ? 'info' : 'error')
+  }
+
+  async function arrangeMoveIn(reservation, listing, owner, conversation) {
+    const state = { draft: moveInMessage(reservation) }
+    if (conversation) {
+      navigate(`/boarder/messages/${conversation.id}`, { state })
+      return
+    }
+    setMessagingId(reservation.id)
+    const result = await startConversation({ listing, boarderId: user.id, boarderName: user.name, landlordName: owner?.name })
+    setMessagingId(null)
+    if (result.ok) navigate(`/boarder/messages/${result.id}`, { state })
+    else toast(result.error, 'error')
   }
 
   if (!myReservationsReady) return <PageSkeleton />
@@ -57,62 +76,57 @@ export default function MyReservations() {
           const listing = listingById(reservation.listingId)
           // With the API the request carries the house's name and landlord, even if it's no longer listed.
           const owner = listing ? ownerOf(listing) : reservation.landlordName && { name: reservation.landlordName, phone: reservation.landlordPhone }
+          const conversation = conversations.find((item) => item.listingId === reservation.listingId)
+          const canMessage = Boolean(conversation || (listing && !listing.removed))
           return (
-            <article key={reservation.id} className="card">
-              <div className="card-body p-3 d-flex flex-column flex-sm-row align-items-sm-center gap-3">
-                <div className="thumb thumb-md bg-page">
-                  <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
-                    {listing ? <ListingImage listing={listing} kind="room" /> : <div />}
+            <article key={reservation.id} id={reservationAnchor(reservation.id)} className="card reservation-record">
+              <div className="card-body p-3 p-lg-4 d-flex flex-column flex-sm-row gap-3">
+                {listing && (
+                  <div className="thumb thumb-md bg-page">
+                    <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
+                      <ListingImage listing={listing} kind="room" />
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    {listing ? (
+                  <ReservationReceipt reservation={reservation} landlordName={owner?.name} listedRent={listing && rentLabel(listing)}>
+                    {listing && !listing.removed ? (
                       <Link to={`/boarder/rooms/${listing.id}`} className="fw-semibold text-reset-link">
                         {listing.name}
                       </Link>
                     ) : (
-                      <span className="fw-semibold text-body-secondary">{reservation.listingName ?? 'Listing removed'}</span>
+                      <span className="fw-semibold">{reservation.listingName ?? listing?.name ?? 'Listing removed'}</span>
                     )}
-                    <StatusPill status={reservation.status} />
+                  </ReservationReceipt>
+                  <div className="d-flex flex-wrap gap-2 mt-3">
+                    {reservation.status === 'Approved' && (
+                      <>
+                        {canMessage && (
+                          <button type="button" className="btn btn-primary" disabled={messagingId !== null} onClick={() => arrangeMoveIn(reservation, listing, owner, conversation)}>
+                            {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
+                            Arrange move-in
+                          </button>
+                        )}
+                        {owner?.phone && (
+                          <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="btn btn-outline-secondary">
+                            <Phone size={16} aria-hidden="true" />
+                            Call landlord
+                          </a>
+                        )}
+                        {!canMessage && !owner?.phone && <Link to="/contact" className="btn btn-outline-secondary">Get help with this reservation</Link>}
+                      </>
+                    )}
+                    {reservation.status === 'Pending' && (
+                      <button type="button" onClick={() => setCancelling(reservation)} className="btn btn-outline-danger">
+                        Cancel request
+                      </button>
+                    )}
+                    {['Declined', 'Cancelled'].includes(reservation.status) && (
+                      <Link to="/boarder/browse" className="btn btn-outline-secondary">
+                        Find another room
+                      </Link>
+                    )}
                   </div>
-                  <p className="small text-body-secondary mt-1 mb-1">
-                    {reservation.roomName ? `${reservation.roomName} · ` : ''}
-                    {reservation.roomType}
-                    {reservation.rent ? ` · ${formatPeso(reservation.rent)}/month` : listing && ` · ${rentLabel(listing)}/month`}
-                  </p>
-                  <p className="text-xs text-body-secondary mb-0">
-                    Requested {formatDate(reservation.date)}
-                    {reservation.moveIn && ` · Move-in ${formatDate(reservation.moveIn)}`}
-                  </p>
-                  {reservation.status === 'Declined' && reservation.landlordNote && (
-                    <p className="small bg-danger-subtle text-danger-emphasis rounded-3 px-3 py-2 mt-2 mb-0">
-                      <strong>Landlord’s reason:</strong> {reservation.landlordNote}
-                    </p>
-                  )}
-                  {reservation.status === 'Approved' && owner?.phone && (
-                    <p className="small mt-2 mb-0">
-                      Contact <strong>{owner.name}</strong> to arrange your move-in.
-                    </p>
-                  )}
-                </div>
-                <div className="d-flex gap-2 align-self-end align-self-sm-center">
-                  {reservation.status === 'Approved' && owner?.phone && (
-                    <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="btn btn-outline-secondary">
-                      <Phone size={16} aria-hidden="true" />
-                      Call
-                    </a>
-                  )}
-                  {reservation.status === 'Pending' && (
-                    <button type="button" onClick={() => setCancelling(reservation)} className="btn btn-outline-danger">
-                      Cancel
-                    </button>
-                  )}
-                  {['Declined', 'Cancelled'].includes(reservation.status) && (
-                    <Link to="/boarder/browse" className="btn btn-outline-secondary">
-                      Find another room
-                    </Link>
-                  )}
                 </div>
               </div>
             </article>

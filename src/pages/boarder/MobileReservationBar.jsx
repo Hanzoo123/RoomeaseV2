@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { formatPeso } from '../../data/mockData'
+
+export default function MobileReservationBar({ headingRef, availableRent, active }) {
+  const { pathname, search } = useLocation()
+  const [page, setPage] = useState(null)
+  const [bookingVisible, setBookingVisible] = useState(true)
+
+  useEffect(() => {
+    const booking = headingRef.current?.closest('section')
+    if (!booking) return undefined
+    setPage(booking.closest('main'))
+    const observer = new IntersectionObserver(([entry]) => setBookingVisible(entry.isIntersecting), {
+      rootMargin: '-145px 0px -64px',
+    })
+    observer.observe(booking)
+    return () => observer.disconnect()
+  }, [headingRef])
+
+  if (!page || bookingVisible || (!active && availableRent == null)) return null
+
+  return createPortal(
+    <aside className="mobile-reservation-bar" aria-label="Reservation shortcuts">
+      {active ? (
+        <p className="small mb-0">
+          <strong className="d-block">{active.status === 'Approved' ? 'Request approved' : 'Request sent'}</strong>
+          <span className="text-body-secondary">{active.roomName || active.roomType}</span>
+        </p>
+      ) : (
+        <p className="small mb-0">
+          <span className="text-body-secondary">From </span><strong className="fs-6">{formatPeso(availableRent)}</strong>
+          <span className="text-body-secondary"> / mo</span>
+        </p>
+      )}
+      <Link
+        to={{ pathname, search, hash: '#reservation' }}
+        onClick={() => headingRef.current?.focus({ preventScroll: true })}
+        className="btn btn-primary"
+      >
+        {active ? 'View request' : 'Request a room'}
+      </Link>
+    </aside>,
+    page,
+  )
+}

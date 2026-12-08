@@ -5,8 +5,8 @@ import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
-import { availabilityOf, rentLabel } from '../../data/mockData'
-import { moveInCeiling } from '../../data/insights'
+import { availabilityOf, formatDate, formatPeso, rentLabel } from '../../data/mockData'
+import { listingRoomPath, openBedsLabel } from '../../data/rooms'
 import { RatingBadge } from '../reviews/Stars'
 import { CompareButton } from './CompareControls'
 import { MoveInCost, RuleChips } from './RuleChips'
@@ -87,19 +87,38 @@ function Reasons({ reasons }) {
   )
 }
 
+function AvailabilityLabel({ listing }) {
+  const room = listing.searchRoom
+  const position = 'position-absolute top-0 start-0 m-3 shadow-sm'
+  if (!room) return <Tag className={position}>{availabilityOf(listing)}</Tag>
+  const tone = room.freeSlots > 0 ? 'text-bg-success' : 'text-bg-secondary'
+  return <span className={`badge ${tone} ${position}`}>{openBedsLabel(room.freeSlots)}</span>
+}
+
+function AvailabilityConfirmed({ room }) {
+  if (!room?.availabilityConfirmedAt) return null
+  return (
+    <p className="text-xs text-body-secondary mb-2">
+      Availability confirmed <time dateTime={room.availabilityConfirmedAt}>{formatDate(room.availabilityConfirmedAt)}</time>
+    </p>
+  )
+}
+
 export default function RoomCard({ listing, isFavorite, onToggleFavorite, distance, reasons }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const extra = listing.amenities.length - 2
-  const features = [listing.roomType, ...listing.amenities.slice(0, 2)]
+  const room = listing.searchRoom
+  const roomPath = listingRoomPath(paths.room(listing.id), room)
+  const features = [room?.type ?? listing.roomType, ...listing.amenities.slice(0, 2)]
   return (
     <article className="card h-100 overflow-hidden">
       <div className="position-relative">
         <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%', ...photoTransition }}>
           <ListingImage listing={listing} kind="room" />
         </div>
-        <Tag className="position-absolute top-0 start-0 m-3 shadow-sm">{availabilityOf(listing)}</Tag>
+        <AvailabilityLabel listing={listing} />
         <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
       </div>
       <div className="card-body d-flex flex-column">
@@ -115,9 +134,10 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
         )}
         <RatingBadge rating={ratingOf(listing.id)} className="mb-2" />
         <p className="small text-body-secondary mb-1">
-          <span className="fs-5 fw-bold text-body">{rentLabel(listing)}</span> / month
+          <span className="fs-5 fw-bold text-body">{room ? formatPeso(room.rent) : rentLabel(listing)}</span> / month
         </p>
-        <MoveInCost listing={listing} className="mb-3" />
+        {room && <MoveInCost room={room} className="mb-2" />}
+        <AvailabilityConfirmed room={room} />
         <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-2">
           <FeatureList features={features} />
           {extra > 0 && <span className="text-xs text-body-secondary">+{extra} more</span>}
@@ -125,7 +145,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
         <RuleChips listing={listing} limit={4} className="mb-3" />
         {reasons?.length > 0 && <Reasons reasons={reasons} />}
         <div className="d-flex gap-2 mt-auto">
-          <Link viewTransition to={paths.room(listing.id)} className="btn btn-primary flex-grow-1">
+          <Link viewTransition to={roomPath} className="btn btn-primary flex-grow-1">
             View Details
           </Link>
           <CompareButton listing={listing} />
@@ -146,13 +166,14 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
   const extra = listing.amenities.length - pills.length
   const types = listing.roomTypes ?? [listing.roomType]
   const full = listing.availableRooms === 0
-  const moveIn = moveInCeiling(listing)
+  const room = listing.searchRoom
+  const roomPath = listingRoomPath(paths.room(listing.id), room)
   return (
     <article className="list-card">
       <header className="list-card-head">
         <div>
           <h3>
-            <Link viewTransition to={paths.room(listing.id)}>{listing.name}</Link>
+            <Link viewTransition to={roomPath}>{listing.name}</Link>
           </h3>
           <p className="list-card-meta">
             {rating.count ? (
@@ -179,28 +200,20 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
       <div className="list-card-body">
         <div className="list-card-photo" style={photoTransition}>
           <ListingImage listing={listing} kind="room" />
-          <Tag className="position-absolute top-0 start-0 m-3 shadow-sm">{availabilityOf(listing)}</Tag>
+          <AvailabilityLabel listing={listing} />
           <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
         </div>
         <div className="list-card-info">
-          <p className="mini-label">Room types &amp; rent / month</p>
+          <p className="mini-label">Room &amp; rent / month</p>
           <dl className="info-list">
             <div>
-              <dt>{types.join(' · ')}</dt>
-              <dd>
-                <small>from</small> <strong>{rentLabel(listing)}</strong>
-              </dd>
+              <dt>{room?.type ?? types.join(' · ')}</dt>
+              <dd><strong>{room ? formatPeso(room.rent) : rentLabel(listing)}</strong></dd>
             </div>
             <div>
-              <dt>Rooms available</dt>
-              <dd>{full ? 'None right now' : `${listing.availableRooms} of ${listing.totalRooms}`}</dd>
+              <dt>{room ? 'Beds in this room' : 'Rooms available'}</dt>
+              <dd>{room ? openBedsLabel(room.freeSlots) : full ? 'None right now' : `${listing.availableRooms} of ${listing.totalRooms}`}</dd>
             </div>
-            {moveIn && (
-              <div>
-                <dt>Move-in cost</dt>
-                <dd title="One month in advance plus at most two months as a deposit: the most a landlord may ask for a room of ₱10,000 a month or less. Ask what this landlord actually charges.">{moveIn.label}</dd>
-              </div>
-            )}
             {distance && (
               <div>
                 <dt className="d-inline-flex align-items-center gap-1">
@@ -211,9 +224,11 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
               </div>
             )}
           </dl>
+          {room && <MoveInCost room={room} className="mt-2 mb-2" />}
+          <AvailabilityConfirmed room={room} />
           <RuleChips listing={listing} limit={4} className="mt-3 mb-3" />
           <div className="list-card-actions">
-            <Link viewTransition to={paths.room(listing.id)} className="pill pill-primary pill-sm">
+            <Link viewTransition to={roomPath} className="pill pill-primary pill-sm">
               View details
             </Link>
             <CompareButton listing={listing} />

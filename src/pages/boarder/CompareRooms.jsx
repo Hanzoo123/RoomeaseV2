@@ -3,6 +3,8 @@ import { Award, Check, Minus, Scale, X } from 'lucide-react'
 import { MAX_COMPARE, useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, availabilityOf, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, VSU_COORDS } from '../../data/mockData'
+import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
+import { lowestAvailableRoom } from '../../data/rooms'
 import { Stars } from '../../components/reviews/Stars'
 import { EmptyState, ListingImage, PageHeader, Tag } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
@@ -41,13 +43,17 @@ export default function CompareRooms() {
     )
   }
 
-  const stats = rooms.map((room) => ({
-    room,
-    rating: ratingOf(room.id),
-    toVsu: distanceKm(room.coords, VSU_COORDS),
-    toTown: distanceKm(room.coords, BAYBAY_CENTER),
-  }))
-  const lowestPrice = Math.min(...rooms.map((room) => room.price))
+  const stats = rooms.map((room) => {
+    const availableRoom = lowestAvailableRoom(room.roomOptions ?? room.rooms ?? [])
+    return {
+      room,
+      availableRoom,
+      rating: ratingOf(room.id),
+      toVsu: distanceKm(room.coords, VSU_COORDS),
+      toTown: distanceKm(room.coords, BAYBAY_CENTER),
+    }
+  })
+  const lowestPrice = Math.min(...stats.filter(({ availableRoom }) => availableRoom).map(({ availableRoom }) => availableRoom.rent))
   const bestRating = Math.max(...stats.map((item) => item.rating.average))
   const closestVsu = Math.min(...stats.map((item) => item.toVsu))
   const mostRooms = Math.max(...rooms.map((room) => room.availableRooms))
@@ -55,13 +61,15 @@ export default function CompareRooms() {
   const rows = [
     {
       label: 'Monthly rent',
-      cell: ({ room }) => (
+      cell: ({ room, availableRoom }) => (
         <>
-          <span className="fw-bold">{formatPeso(room.price)}</span>
-          {room.price === lowestPrice && <BestBadge>Lowest price</BestBadge>}
+          <span className="fw-bold">{formatPeso(availableRoom?.rent ?? room.price)}</span>
+          {availableRoom?.name && <span className="d-block small text-body-secondary">{availableRoom.name}</span>}
+          {availableRoom?.rent === lowestPrice && <BestBadge>Lowest price</BestBadge>}
         </>
       ),
     },
+    { label: 'Due at move-in', cell: ({ availableRoom }) => formatMoveInAmount(moveInTotal(availableRoom)) },
     {
       label: 'Rating',
       cell: ({ rating }) =>
@@ -88,7 +96,7 @@ export default function CompareRooms() {
     },
     { label: 'Distance to town center', cell: ({ toTown }) => formatDistance(toTown) },
     { label: 'Location', cell: ({ room }) => room.area },
-    { label: 'Room type', cell: ({ room }) => room.roomType },
+    { label: 'Room type', cell: ({ room, availableRoom }) => availableRoom?.type ?? room.roomType },
     {
       label: 'Availability',
       cell: ({ room }) => (

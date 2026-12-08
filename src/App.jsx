@@ -70,8 +70,11 @@ function AdminPanelRedirect() {
 // The root of the router: quietly fetches the public pages, and holds the Suspense boundary for
 // pages outside the two layouts (sign in, sign up).
 export default function App() {
+  const { pathname } = useLocation()
+  const browsing = /^\/(rooms(?:\/|$)|boarder\/(?:browse(?:\/|$)|rooms\/))/i.test(pathname)
   useEffect(() => {
-    if (navigator.connection?.saveData) return undefined
+    // Extra page downloads would compete with the banner and room data on browse and listing routes.
+    if (browsing || navigator.connection?.saveData) return undefined
     const run = () => PRELOAD.forEach((load) => load().catch(() => {}))
     if ('requestIdleCallback' in window) {
       const id = requestIdleCallback(run, { timeout: 4000 })
@@ -79,7 +82,7 @@ export default function App() {
     }
     const id = setTimeout(run, 2000)
     return () => clearTimeout(id)
-  }, [])
+  }, [browsing])
 
   return (
     <Suspense fallback={<FullPageSpinner />}>

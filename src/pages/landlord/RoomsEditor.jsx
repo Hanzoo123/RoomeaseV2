@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { formatPeso, ROOM_TYPES } from '../../data/mockData'
+import { formatMoveInAmount, MOVE_IN_COST_FIELDS, moveInTotal } from '../../data/moveInCosts'
 import { formRoom, freeSlotsOf, MAX_ROOMS, roomValues, summarizeRooms, TYPE_BEDS } from '../../data/rooms'
 import { SelectField, TextField } from '../../components/ui/form'
 
@@ -49,6 +50,7 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
           const id = (field) => `${room.key}-${field}`
           const free = Number(room.capacity) > 0 ? freeSlotsOf({ isOpen: room.isOpen, capacity: Number(room.capacity), slotsTaken: Number(room.slotsTaken || 0) }) : 0
           const locked = room.activeRequests > 0
+          const dueAtMoveIn = moveInTotal(roomValues(room))
           return (
             <li key={room.key} className="border rounded-3 p-3">
               <div className="row g-3">
@@ -72,6 +74,26 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
                   <TextField id={id('slotsTaken')} label="Beds taken" inputMode="numeric" value={room.slotsTaken} onChange={digits(room.key, 'slotsTaken', 3)} error={error('slotsTaken')} />
                 </div>
               </div>
+              <fieldset className="border-top mt-3 pt-3">
+                <legend className="float-none w-auto small fw-semibold mb-1">Move-in charges per boarder</legend>
+                <p className="text-xs text-body-secondary mb-2">Enter 0 when there’s no charge. Leave any unknown amount blank.</p>
+                <div className="row g-2">
+                  {MOVE_IN_COST_FIELDS.map(({ key, label }) => (
+                    <div className="col-sm-4" key={key}>
+                      <TextField
+                        id={id(key)}
+                        label={`${label} (₱)`}
+                        inputMode="decimal"
+                        maxLength={9}
+                        value={room.moveInCosts[key]}
+                        onChange={(event) => change(room.key, 'moveInCosts', { ...room.moveInCosts, [key]: event.target.value })}
+                        error={error(`moveInCosts.${key}`)}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="small mt-2 mb-0">Due at move-in <strong>{formatMoveInAmount(dueAtMoveIn)}</strong></p>
+              </fieldset>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
                 <div className="form-check form-switch mb-0">
                   <input id={id('open')} type="checkbox" role="switch" className="form-check-input" checked={room.isOpen} onChange={(event) => change(room.key, 'isOpen', event.target.checked)} />

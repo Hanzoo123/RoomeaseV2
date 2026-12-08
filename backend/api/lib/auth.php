@@ -6,16 +6,21 @@ const API_ROLES = ['boarder', 'landlord'];
 const REMEMBER_COOKIE = 'ROOMEASE_REMEMBER';
 const REMEMBER_DAYS = 30;
 
-// Its own cookie, so it never mixes with the admin panel's session (ROOMEASE_ADMIN).
-session_name('ROOMEASE_API');
-session_set_cookie_params([
-  'lifetime' => 0,
-  'path' => '/',
-  'httponly' => true,
-  'samesite' => 'Lax',
-  'secure' => is_https(),
-]);
-session_start();
+// Public reads don't need a session. Requests that check an account or change data
+// use their own cookie so they never mix with the admin panel (ROOMEASE_ADMIN).
+function start_api_session()
+{
+  if (session_status() === PHP_SESSION_ACTIVE) return;
+  session_name('ROOMEASE_API');
+  session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => is_https(),
+  ]);
+  session_start();
+}
 
 function is_https()
 {
@@ -26,6 +31,7 @@ function is_https()
 
 function csrf_token()
 {
+  start_api_session();
   if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
   }
@@ -65,6 +71,7 @@ function current_user()
   global $signed_out_reason;
   if ($resolved) return $user;
   $resolved = true;
+  start_api_session();
 
   if (!empty($_SESSION['user_id'])) {
     $account = load_account($_SESSION['user_id']);

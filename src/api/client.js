@@ -31,6 +31,9 @@ export async function api(path, options) {
   return response
 }
 
+// Public endpoints that show the same data to everyone can load during the session check.
+export const publicGet = (path) => request(path)
+
 async function request(path, { method = 'GET', body } = {}) {
   const previousToken = csrfToken
   let response

@@ -1,4 +1,5 @@
-import { ROOM_TYPES, SHARED_ROOM_TYPES } from './mockData'
+import { ROOM_TYPES, SHARED_ROOM_TYPES } from './mockData.js'
+import { MOVE_IN_COST_FIELDS } from './moveInCosts.js'
 
 // A listing's rooms, each with its own type, rent and beds:
 // { id, name, type, rent, capacity, slotsTaken, isOpen }.
@@ -6,6 +7,42 @@ import { ROOM_TYPES, SHARED_ROOM_TYPES } from './mockData'
 // made up from those (see roomsFromTotals), and saving a listing works the totals out again.
 
 export const freeSlotsOf = (room) => (room.isOpen ? Math.max(0, room.capacity - room.slotsTaken) : 0)
+
+export function lowestAvailableRoom(rooms) {
+  return rooms.reduce((lowest, room) => {
+    const beds = room.freeSlots ?? freeSlotsOf(room)
+    return beds > 0 && (!lowest || room.rent < lowest.rent) ? room : lowest
+  }, null)
+}
+
+// A result is pinned to one room: price, type and availability must agree on that room.
+export function matchListingRooms(listing, { min, max, roomType, availableOnly }) {
+  const options = listing.roomOptions ?? listing.rooms ?? []
+  const matching = options
+    .map((room) => ({ ...room, freeSlots: room.freeSlots ?? freeSlotsOf(room) }))
+    .filter((room) => (
+      (!min || room.rent >= Number(min)) &&
+      (!max || room.rent <= Number(max)) &&
+      (!roomType || room.type === roomType) &&
+      (!availableOnly || room.freeSlots > 0)
+    ))
+  const open = matching.filter((room) => room.freeSlots > 0)
+  const filtered = Boolean(min || max || roomType || availableOnly)
+  if (filtered && !matching.length) return null
+
+  // Browsing without room filters puts a bookable room first, when there is one.
+  const candidates = !filtered && open.length ? open : matching
+  const searchRoom = candidates.toSorted((a, b) => a.rent - b.rent || b.freeSlots - a.freeSlots)[0] ?? null
+  return { ...listing, searchRoom, matchingOpenRooms: open.length }
+}
+
+export function listingRoomPath(path, room) {
+  return room?.freeSlots > 0 ? `${path}?room=${encodeURIComponent(room.id)}` : path
+}
+
+export function openBedsLabel(freeSlots) {
+  return freeSlots === 0 ? 'No open beds' : `${freeSlots} open ${freeSlots === 1 ? 'bed' : 'beds'}`
+}
 
 // The listing-level numbers the cards, filters and dashboards use.
 export function summarizeRooms(rooms) {
@@ -64,6 +101,7 @@ export function formRoom(room = {}) {
     name: room.name ?? '',
     type: room.type ?? ROOM_TYPES[0],
     rent: room.rent ? String(room.rent) : '',
+    moveInCosts: Object.fromEntries(MOVE_IN_COST_FIELDS.map(({ key }) => [key, String(room.moveInCosts?.[key] ?? '')])),
     capacity: String(room.capacity ?? TYPE_BEDS[room.type ?? ROOM_TYPES[0]] ?? 1),
     slotsTaken: String(room.slotsTaken ?? 0),
     isOpen: room.isOpen ?? true,
@@ -71,11 +109,18 @@ export function formRoom(room = {}) {
   }
 }
 
+const moveInAmount = (room, key) => {
+  const value = String(room.moveInCosts?.[key] ?? '').trim()
+  if (!value) return null
+  return /^\d{1,6}(?:\.\d{0,2})?$/.test(value) ? Number(value) : NaN
+}
+
 export const roomValues = (room) => ({
   id: room.id,
   name: room.name.trim(),
   type: room.type,
   rent: Number(room.rent),
+  moveInCosts: Object.fromEntries(MOVE_IN_COST_FIELDS.map(({ key }) => [key, moveInAmount(room, key)])),
   capacity: Number(room.capacity),
   slotsTaken: Number(room.slotsTaken || 0),
   isOpen: room.isOpen,
@@ -96,6 +141,9 @@ export function roomErrors(rooms) {
     names.add(name)
     const rent = Number(room.rent)
     if (!(rent >= 100 && rent <= 100000)) errors[key('rent')] = 'Enter ₱100 to ₱100,000.'
+    for (const { key: cost } of MOVE_IN_COST_FIELDS) {
+      if (Number.isNaN(moveInAmount(room, cost))) errors[key(`moveInCosts.${cost}`)] = 'Enter ₱0 to ₱999,999.99, or leave blank if unknown.'
+    }
     const capacity = Number(room.capacity)
     if (!(capacity >= 1 && capacity <= 100)) errors[key('capacity')] = 'Enter 1 to 100.'
     else if (Number(room.slotsTaken || 0) > capacity) errors[key('slotsTaken')] = 'More than the beds.'

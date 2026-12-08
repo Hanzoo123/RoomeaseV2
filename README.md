@@ -43,6 +43,8 @@ More landlords for testing: `rosa@roomease.ph` and `ramon@roomease.ph` (password
 
 If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP then shows the new version.
 
+**Updating an existing database?** Run `php backend/tools/upgrade-room-options.php` from the project folder before serving the updated app. On WAMP, use the PHP executable from your WAMP PHP folder if `php` is unavailable on your PATH. This adds nullable room fields for availability confirmation and move-in costs and keeps your data. The tool can be run again safely. A fresh import already includes these fields. Reimporting `database/roomease.sql` replaces existing data.
+
 ### Email for password reset codes (Gmail)
 
 "Forgot password" emails a 6-digit code. Until email is set up, the code is shown on the screen instead, but only to someone browsing on the WAMP computer itself.

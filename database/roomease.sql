@@ -277,9 +277,13 @@ CREATE TABLE rooms (
     name                VARCHAR(60) NOT NULL,
     room_type_id        INT NOT NULL,
     monthly_rent        DECIMAL(10, 2) NOT NULL,
+    move_in_advance     DECIMAL(8, 2) DEFAULT NULL,
+    move_in_deposit     DECIMAL(8, 2) DEFAULT NULL,
+    move_in_fees        DECIMAL(8, 2) DEFAULT NULL,
     capacity            SMALLINT NOT NULL DEFAULT 1,
     slots_taken         SMALLINT NOT NULL DEFAULT 0,
     is_open             TINYINT(1) NOT NULL DEFAULT 1,
+    availability_confirmed_at TIMESTAMP NULL DEFAULT NULL,
     description         VARCHAR(500) DEFAULT NULL,
     created_by          INT NULL,
     created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -768,6 +772,12 @@ VALUES
     (58, 10, 'Room 1', 1, 2400, 1, 0, 1, 5, NOW() - INTERVAL 72 HOUR),
     (59, 10, 'Room 2', 1, 2400, 1, 0, 1, 5, NOW() - INTERVAL 72 HOUR),
     (60, 10, 'Room 3', 1, 2400, 1, 0, 1, 5, NOW() - INTERVAL 72 HOUR);
+
+-- Sample move-in charges for demo rooms. NULL means the landlord hasn't specified the amount.
+UPDATE rooms SET move_in_advance = 3000, move_in_deposit = 3000, move_in_fees = 0 WHERE room_id = 1;
+UPDATE rooms SET move_in_advance = 3000, move_in_deposit = 0, move_in_fees = 250.50 WHERE room_id = 2;
+UPDATE rooms SET move_in_advance = 3500, move_in_deposit = NULL, move_in_fees = 0 WHERE room_id = 14;
+UPDATE rooms SET move_in_advance = 2800, move_in_deposit = 0, move_in_fees = 0 WHERE room_id = 18;
 
 INSERT INTO boarding_house_amenities
     (boarding_house_id, amenity_id)

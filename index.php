@@ -27,6 +27,17 @@ $html = str_replace(
   $html
 );
 
+// Start fetching public room data and the browse banner before the app renders.
+$requestPath = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/');
+$browsePath = $base . 'rooms';
+if ($requestPath === $browsePath || str_starts_with($requestPath, $browsePath . '/')) {
+  $preloads = '<link rel="preload" as="fetch" href="' . $safeBase . 'backend/api/listings/catalog" crossorigin>';
+  if ($requestPath === $browsePath) {
+    $preloads .= "\n" . '<link rel="preload" as="image" href="' . $safeBase . 'images/room-types/private-room.webp" fetchpriority="high">';
+  }
+  $html = str_replace('<head>', "<head>\n$preloads", $html);
+}
+
 header('Content-Type: text/html; charset=utf-8');
 // The page changes with every build; the files in dist/assets have the build in their names.
 header('Cache-Control: no-cache');

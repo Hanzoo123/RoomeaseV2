@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/listing_actions.php';
 require_once __DIR__ . '/../includes/listing_buttons.php';
 require_once __DIR__ . '/../includes/reason_modal.php';
 require_once __DIR__ . '/../includes/activity_labels.php';
+require_once __DIR__ . '/../../lib/room-costs.php';
 
 $id = (int) ($_GET['id'] ?? 0);
 $stmt = $pdo->prepare("SELECT b.*, u.first_name, u.last_name, u.email, u.phone_number, u.created_at AS landlord_since, u.is_active AS landlord_active,
@@ -138,16 +139,24 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
                   <th>Room</th>
                   <th>Type</th>
                   <th>Monthly rent</th>
+                  <th>Due at move-in</th>
                   <th>Slots taken</th>
                   <th>Status</th>
                 </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($rooms as $room): $free = $room['is_open'] && $room['slots_taken'] < $room['capacity']; ?>
+                <?php foreach ($rooms as $room):
+                  $free = $room['is_open'] && $room['slots_taken'] < $room['capacity'];
+                  $moveInCosts = public_room_move_in_costs($room);
+                  $moveInTotal = in_array(null, $moveInCosts, true) ? null : round(array_sum($moveInCosts), 2);
+                ?>
                 <tr>
                   <td><?php echo e($room['name']); ?></td>
                   <td><?php echo e($room['room_type_name']); ?></td>
                   <td data-order="<?php echo (float) $room['monthly_rent']; ?>"><?php echo peso($room['monthly_rent']); ?></td>
+                  <td data-order="<?php echo $moveInTotal ?? -1; ?>">
+                    <?php echo $moveInTotal === null ? 'Ask landlord' : '₱' . number_format($moveInTotal, $moveInTotal == floor($moveInTotal) ? 0 : 2); ?>
+                  </td>
                   <td><?php echo (int) $room['slots_taken']; ?> of <?php echo (int) $room['capacity']; ?></td>
                   <td><span class="badge <?php echo $free ? 'badge-success' : 'badge-secondary'; ?>"><?php echo $free ? 'Has a free slot' : ($room['is_open'] ? 'Full' : 'Closed'); ?></span></td>
                 </tr>

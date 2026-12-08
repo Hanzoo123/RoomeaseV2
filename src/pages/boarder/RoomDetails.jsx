@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BedSingle, CalendarCheck, CalendarRange, CircleHelp, DoorOpen, GraduationCap, Link2, LoaderCircle, LocateFixed, LogIn, MapPin, MessageCircle, Navigation, Phone, SearchX, Wallet } from 'lucide-react'
 import { publicUrl } from '../../config/base'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
-import { BAYBAY_CENTER, distanceKm, formatDate, formatDistance, formatPeso, rentLabel, SHARED_ROOM_TYPES, UTILITIES, VSU_COORDS } from '../../data/mockData'
-import MapView from '../../components/map/MapView'
+import { BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, rentLabel, SHARED_ROOM_TYPES, UTILITIES, VSU_COORDS } from '../../data/mockData'
+import { moveInTotal } from '../../data/moveInCosts'
 import useMyLocation from '../../components/map/useMyLocation'
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import LivingHere, { IncludedUtilities } from '../../components/listings/LivingHere'
@@ -16,15 +16,20 @@ import { MoveInCost } from '../../components/listings/RuleChips'
 import ReviewsSection from '../../components/reviews/ReviewsSection'
 import RoomsTable from '../../components/listings/RoomsTable'
 import useListingRooms from '../../components/listings/useListingRooms'
-import { freeSlotsOf } from '../../data/rooms'
+import { freeSlotsOf, lowestAvailableRoom } from '../../data/rooms'
+import { moveInMessage, reservationLink } from '../../data/reservations'
+import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { RatingBadge } from '../../components/reviews/Stars'
 import Avatar from '../../components/ui/Avatar'
 import CopyButton from '../../components/ui/CopyButton'
 import { SelectField, TextArea, TextField } from '../../components/ui/form'
 import { ListingsError } from '../../components/listings/ListingsStatus'
-import { EmptyState, Notice, StatusPill } from '../../components/ui'
+import { EmptyState, Notice } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
 import useListingScroll from './useListingScroll'
+import MobileReservationBar from './MobileReservationBar'
+
+const MapView = lazy(() => import('../../components/map/MapView'))
 
 const DETAIL_SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -61,24 +66,30 @@ function SignInToReserve({ isFull }) {
   )
 }
 
-function BookingCard({ listing, rooms, owner, freeBeds, onMessage }) {
+function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, todayIso, requestedRoomId }) {
   const { user } = useAuth()
   const isFull = freeBeds === 0
+  const isBoarder = user?.role === 'boarder'
+  const featured = !isBoarder && (rooms.rooms.find((room) => String(room.id) === requestedRoomId && freeSlotsOf(room) > 0) ?? lowestAvailableRoom(rooms.rooms))
 
   return (
     <aside className="room-details-booking">
       <section className="card room-details-booking-card" id="reservation" aria-labelledby="booking-heading">
         <div className="card-body">
-          <h2 id="booking-heading" className="h5">Request a room</h2>
-          <p className="small text-body-secondary mb-1">
-            <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
-          </p>
-          <MoveInCost listing={listing} detailed className="mb-2" />
-          <p className="small text-body-secondary mb-3">
-            {isFull ? 'No beds available right now' : <SectionLink section="rooms">View available rooms</SectionLink>}
-          </p>
-          {user?.role === 'boarder' ? (
-            <ReservePanel key={listing.id} listing={listing} rooms={rooms} />
+          <h2 ref={headingRef} id="booking-heading" className="h5" tabIndex={-1}>{active ? 'Your reservation' : 'Request a room'}</h2>
+          {!active && (
+            <>
+              <p className="small text-body-secondary mb-1">
+                <span className="fs-3 fw-bold text-body">{featured ? formatPeso(featured.rent) : rentLabel(listing)}</span> / month
+              </p>
+              {!isBoarder && !isFull && !rooms.loading && <MoveInCost room={featured} detailed showRoomName className="mb-2" />}
+              <p className="small text-body-secondary mb-3">
+                {isFull ? 'No beds available right now' : <SectionLink section="rooms">View available rooms</SectionLink>}
+              </p>
+            </>
+          )}
+          {isBoarder ? (
+            <ReservePanel key={listing.id} listing={listing} rooms={rooms} active={active} todayIso={todayIso} requestedRoomId={requestedRoomId} />
           ) : (
             <SignInToReserve isFull={isFull} />
           )}
@@ -98,9 +109,9 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage }) {
                 </a>
               )}
             </div>
-            <button type="button" className="btn btn-outline-secondary w-100" onClick={() => onMessage()}>
+            <button type="button" className={`btn ${active?.status === 'Approved' ? 'btn-primary' : 'btn-outline-secondary'} w-100`} onClick={() => onMessage(active?.status === 'Approved' ? moveInMessage(active) : undefined)}>
               <MessageCircle size={16} aria-hidden="true" />
-              Message landlord
+              {active?.status === 'Approved' ? 'Arrange move-in' : 'Message landlord'}
             </button>
             {owner.phone && <CopyButton text={owner.phone} copiedMessage="Number copied." className="btn btn-link btn-sm w-100 mt-1">Copy number</CopyButton>}
           </div>
@@ -111,23 +122,16 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage }) {
 }
 
 // A boarder's request for one of the rooms with a free bed, or their request in progress.
-function ReservePanel({ listing, rooms }) {
-  const { myReservations, myReservationsReady, createReservation, setReservationStatus } = useData()
+function ReservePanel({ listing, rooms, active, todayIso, requestedRoomId }) {
+  const { myReservationsReady, createReservation, setReservationStatus } = useData()
   const [roomId, setRoomId] = useState('')
   const [moveIn, setMoveIn] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const toast = useToast()
-  const [todayIso] = useState(() => new Date().toLocaleDateString('en-CA'))
-  // An approved request shows here around move-in; after that the boarder can ask again.
-  const [recentIso] = useState(() => new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA'))
-
-  const active = myReservations.find(
-    (item) => item.listingId === listing.id && (item.status === 'Pending' || (item.status === 'Approved' && (item.moveIn ?? todayIso) >= recentIso)),
-  )
   const openRooms = rooms.rooms.filter((room) => freeSlotsOf(room) > 0)
-  const room = openRooms.find((item) => String(item.id) === roomId) ?? openRooms[0]
+  const room = openRooms.find((item) => String(item.id) === (roomId || requestedRoomId)) ?? openRooms[0]
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -154,17 +158,12 @@ function ReservePanel({ listing, rooms }) {
     <>
       {active ? (
         <div className="d-flex flex-column gap-3">
-          <div className="border rounded-3 p-3 small">
-            <div className="d-flex align-items-center justify-content-between">
-              <span className="fw-medium">Your reservation</span>
-              <StatusPill status={active.status} />
-            </div>
-            <p className="text-body-secondary mt-2 mb-0">
-              {active.roomName ? `${active.roomName} · ` : ''}
-              {active.roomType} · move-in {active.moveIn ? formatDate(active.moveIn) : 'to be arranged'}
-            </p>
+          <div className="border rounded-3 p-3">
+            <ReservationReceipt reservation={active}>
+              <span className="fw-semibold">Reservation details</span>
+            </ReservationReceipt>
           </div>
-          <Link to="/boarder/reservations" className="btn btn-primary w-100">
+          <Link to={reservationLink(active.id)} className={`btn ${active.status === 'Approved' ? 'btn-outline-secondary' : 'btn-primary'} w-100`}>
             View my reservations
           </Link>
           {active.status === 'Pending' && (
@@ -191,6 +190,7 @@ function ReservePanel({ listing, rooms }) {
               )
             })}
           </SelectField>
+          <MoveInCost room={room} detailed />
           <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} />
           <TextArea
             id="message"
@@ -215,6 +215,17 @@ function ReservePanel({ listing, rooms }) {
 function LocationCard({ listing }) {
   const { position, locating, locate } = useMyLocation()
   const [showMe, setShowMe] = useState(false)
+  const [mapReady, setMapReady] = useState(() => typeof IntersectionObserver === 'undefined')
+  const mapRegion = useRef(null)
+  useEffect(() => {
+    if (mapReady) return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setMapReady(true)
+    }, { rootMargin: '300px 0px' })
+    observer.observe(mapRegion.current)
+    return () => observer.disconnect()
+  }, [mapReady])
+
   const me = showMe ? position : null
   const markers = useMemo(
     () => [
@@ -256,7 +267,15 @@ function LocationCard({ listing }) {
           </a>
         </div>
       </div>
-      <MapView markers={markers} style={{ height: '16rem' }} label={`Map showing ${listing.name}`} />
+      <div ref={mapRegion}>
+        {mapReady ? (
+          <Suspense fallback={<div className="map-shell" style={{ height: '16rem' }} aria-busy="true" aria-label="Loading map" />}>
+            <MapView markers={markers} style={{ height: '16rem' }} label={`Map showing ${listing.name}`} />
+          </Suspense>
+        ) : (
+          <div className="map-shell" style={{ height: '16rem' }} aria-hidden="true" />
+        )}
+      </div>
       <ul className="list-unstyled row g-2 small mt-2 mb-0">
         {places.map(({ icon: Icon, label, distance }) => (
           <li key={label} className={places.length === 3 ? 'col-sm-4' : 'col-sm-6'}>
@@ -295,7 +314,7 @@ function RoomsList({ rooms: state, canRequest }) {
         <p className="small text-body-secondary mb-0">The landlord hasn’t listed any rooms yet.</p>
       ) : (
         <>
-          <RoomsTable rooms={state.rooms} />
+          <RoomsTable rooms={state.rooms} showMoveIn />
           {canRequest && <SectionLink section="reservation" className="btn btn-sm btn-outline-secondary mt-3">Reservation options</SectionLink>}
         </>
       )}
@@ -306,8 +325,9 @@ function RoomsList({ rooms: state, canRequest }) {
 // Questions for things the listing leaves open, so boarders know what to ask before visiting.
 function questionsFor(listing) {
   const missingBills = UTILITIES.filter((name) => !listing.utilities.some((utility) => utility.name === name))
+  const openRooms = (listing.roomOptions ?? listing.rooms ?? []).filter((room) => (room.freeSlots ?? freeSlotsOf(room)) > 0)
   return [
-    'Is an advance or a deposit needed, and how much?',
+    (!openRooms.length || openRooms.some((room) => moveInTotal(room) === null)) && 'What will I need to pay at move-in?',
     missingBills.length > 0 && `How are ${missingBills.map((name) => name.toLowerCase()).join(', ')} paid for?`,
     !listing.curfew && 'Is there a gate-closing time at night?',
     SHARED_ROOM_TYPES.includes(listing.roomType) && 'How many boarders share each room right now?',
@@ -337,12 +357,17 @@ function WorthAsking({ listing, onAsk }) {
 
 export default function RoomDetails() {
   const { listingId } = useParams()
+  const [params] = useSearchParams()
+  const requestedRoomId = params.get('room')
+  const bookingHeading = useRef(null)
+  const [todayIso] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [recentIso] = useState(() => new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA'))
   const navigate = useNavigate()
   const { user } = useAuth()
   const paths = useSitePaths()
   const requireBoarder = useRequireBoarder()
   const toast = useToast()
-  const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, recordView, ownerOf, ratingOf, startConversation } = useData()
+  const { myReservations, myReservationsReady, publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, recordView, ownerOf, ratingOf, startConversation } = useData()
   const listing = publicListings.find((item) => item.id === listingId)
   const rooms = useListingRooms(listing)
   const { rootRef, currentSection } = useListingScroll(listingsReady && !listingsError ? listing?.id : null, DETAIL_SECTIONS)
@@ -374,6 +399,13 @@ export default function RoomDetails() {
 
   const owner = ownerOf(listing)
   const freeBeds = rooms.loading || rooms.error ? listing.availableSlots : rooms.rooms.reduce((total, room) => total + freeSlotsOf(room), 0)
+  // After an approved stay is more than a month past move-in, a boarder can request again.
+  const active = myReservations.find((item) => item.listingId === listing.id &&
+    (item.status === 'Pending' || (item.status === 'Approved' && (item.moveIn ?? todayIso) >= recentIso)))
+  const availableOptions = (rooms.loading || rooms.error ? listing.roomOptions ?? [] : rooms.rooms)
+    .filter((room) => (room.freeSlots ?? freeSlotsOf(room)) > 0)
+  const preferredRoom = availableOptions.find((room) => String(room.id) === requestedRoomId)
+  const availableRent = preferredRoom?.rent ?? (availableOptions.length ? Math.min(...availableOptions.map((room) => room.rent)) : null)
   const minimumStay = listing.minimumStayMonths
   const facts = [
     { icon: Wallet, label: 'Monthly rent', value: rentLabel(listing) },
@@ -458,7 +490,17 @@ export default function RoomDetails() {
           </section>
         </div>
 
-        <BookingCard listing={listing} rooms={rooms} freeBeds={freeBeds} owner={owner} onMessage={messageLandlord} />
+        <BookingCard
+          listing={listing}
+          rooms={rooms}
+          freeBeds={freeBeds}
+          owner={owner}
+          onMessage={messageLandlord}
+          headingRef={bookingHeading}
+          active={active}
+          todayIso={todayIso}
+          requestedRoomId={requestedRoomId}
+        />
 
         <div className="room-details-sections">
           <RoomsList rooms={rooms} canRequest={freeBeds > 0 && (!user || user.role === 'boarder')} />
@@ -468,6 +510,9 @@ export default function RoomDetails() {
           <WorthAsking listing={listing} onAsk={messageLandlord} />
         </div>
       </div>
+      {(!user || (user.role === 'boarder' && myReservationsReady)) && (
+        <MobileReservationBar key={listing.id} headingRef={bookingHeading} availableRent={availableRent} active={active} />
+      )}
     </div>
   )
 }

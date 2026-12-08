@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
-import { distanceKm, formatDistance, formatPeso, rentLabel, VSU_COORDS } from '../../data/mockData'
+import { distanceKm, formatDate, formatDistance, formatPeso, rentLabel, VSU_COORDS } from '../../data/mockData'
+import { listingRoomPath, openBedsLabel } from '../../data/rooms'
 import { RatingBadge } from '../reviews/Stars'
 import { ListingImage } from '../ui'
 import MapView from './MapView'
@@ -19,12 +20,12 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
   const highlighted = hoveredId ?? selectedId
   const markers = useMemo(
     () => [
-      ...listings.map((listing) => ({ id: listing.id, coords: listing.coords, label: formatPeso(listing.price), title: listing.name, active: listing.id === highlighted })),
+      ...listings.map((listing) => ({ id: listing.id, coords: listing.coords, label: formatPeso(listing.searchRoom?.rent ?? listing.price), title: listing.name, active: listing.id === highlighted })),
       ...(myLocation ? [{ id: 'me', kind: 'me', coords: myLocation, label: 'You are here' }] : []),
     ],
     [listings, highlighted, myLocation],
   )
-  const distanceText = (listing) => `${formatDistance(distanceOf ? distanceOf(listing) : distanceKm(listing.coords, VSU_COORDS))} to ${originLabel}`
+  const distanceText = (listing) => `${formatDistance(distanceOf ? distanceOf(listing) : distanceKm(listing.coords, VSU_COORDS))} from ${originLabel}`
   const selected = listings.find((listing) => listing.id === selectedId)
 
   function selectFromMap(id) {
@@ -40,7 +41,7 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
           {listings.map((listing) => (
             <li key={listing.id} ref={(node) => (itemRefs.current[listing.id] = node)}>
               <Link
-                to={paths.room(listing.id)}
+                to={listingRoomPath(paths.room(listing.id), listing.searchRoom)}
                 className={`card result-item card-hover p-2 d-flex flex-row align-items-center gap-3 text-reset-link ${listing.id === highlighted ? 'active' : ''}`}
                 onMouseEnter={() => setHoveredId(listing.id)}
                 onMouseLeave={() => setHoveredId(null)}
@@ -55,9 +56,14 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
                   <p className="text-xs text-body-secondary mb-1">
                     {listing.area} · {distanceText(listing)}
                   </p>
+                  {listing.searchRoom && (
+                    <p className="text-xs text-body-secondary mb-1">
+                      {listing.searchRoom.type} · {openBedsLabel(listing.searchRoom.freeSlots)}
+                    </p>
+                  )}
                   <RatingBadge rating={ratingOf(listing.id)} />
                 </div>
-                <p className="small fw-bold text-body text-nowrap mb-0 pe-2">{rentLabel(listing)}</p>
+                <p className="small fw-bold text-body text-nowrap mb-0 pe-2">{listing.searchRoom ? formatPeso(listing.searchRoom.rent) : rentLabel(listing)}</p>
               </Link>
             </li>
           ))}
@@ -76,9 +82,14 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
                 <div className="flex-grow-1" style={{ minWidth: 0 }}>
                   <p className="small fw-semibold text-truncate mb-0">{selected.name}</p>
                   <p className="text-xs text-body-secondary mb-1">
-                    {formatPeso(selected.price)} / month · {selected.roomType}
+                    {formatPeso(selected.searchRoom?.rent ?? selected.price)} / month · {selected.searchRoom?.type ?? selected.roomType}
                   </p>
-                  <Link to={paths.room(selected.id)} className="btn btn-sm btn-primary">
+                  {selected.searchRoom?.availabilityConfirmedAt && (
+                    <p className="text-xs text-body-secondary mb-1">
+                      Availability confirmed <time dateTime={selected.searchRoom.availabilityConfirmedAt}>{formatDate(selected.searchRoom.availabilityConfirmedAt)}</time>
+                    </p>
+                  )}
+                  <Link to={listingRoomPath(paths.room(selected.id), selected.searchRoom)} className="btn btn-sm btn-primary">
                     View details
                   </Link>
                 </div>

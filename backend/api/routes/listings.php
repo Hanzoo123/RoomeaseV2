@@ -32,7 +32,6 @@ function route_lookups()
 function route_listings()
 {
   $where = [PUBLIC_LISTING];
-  $having = [];
   $args = [];
   $q = trim((string) ($_GET['q'] ?? ''));
   if ($q !== '') {
@@ -44,10 +43,6 @@ function route_listings()
     $where[] = 'b.area = ?';
     $args[] = (string) $_GET['area'];
   }
-  if (!empty($_GET['roomType'])) {
-    $where[] = 'EXISTS (SELECT 1 FROM rooms rr JOIN room_types tt ON tt.room_type_id = rr.room_type_id WHERE rr.boarding_house_id = b.boarding_house_id AND tt.room_type_name = ?)';
-    $args[] = (string) $_GET['roomType'];
-  }
   foreach (array_filter(explode(',', (string) ($_GET['amenities'] ?? ''))) as $amenity) {
     $where[] = 'EXISTS (SELECT 1 FROM boarding_house_amenities ba JOIN amenities aa ON aa.amenity_id = ba.amenity_id WHERE ba.boarding_house_id = b.boarding_house_id AND aa.amenity_name = ?)';
     $args[] = trim($amenity);
@@ -56,13 +51,31 @@ function route_listings()
     $where[] = "(b.gender_policy IS NULL OR b.gender_policy IN ('any', ?))";
     $args[] = $_GET['stay'];
   }
-  // Rent filters use the cheapest room.
-  if (is_numeric($_GET['min'] ?? null)) $having[] = 'rent_min >= ' . (int) $_GET['min'];
-  if (is_numeric($_GET['max'] ?? null)) $having[] = 'rent_min <= ' . (int) $_GET['max'];
-  if (($_GET['available'] ?? '') === '1') $having[] = 'rooms_open > 0';
-
   $sort = isset(LISTING_SORTS[$_GET['sort'] ?? '']) ? $_GET['sort'] : 'recommended';
-  $listings = load_listings(implode(' AND ', $where), $args, $having ? 'HAVING ' . implode(' AND ', $having) : '', LISTING_SORTS[$sort]);
+  $listings = load_listings(implode(' AND ', $where), $args, '', LISTING_SORTS[$sort]);
+  $type = (string) ($_GET['roomType'] ?? '');
+  $min = is_numeric($_GET['min'] ?? null) ? (float) $_GET['min'] : null;
+  $max = is_numeric($_GET['max'] ?? null) ? (float) $_GET['max'] : null;
+  $availableOnly = ($_GET['available'] ?? '') === '1';
+  if ($type !== '' || $min !== null || $max !== null || $availableOnly) {
+    // Options are ordered by rent. One room must satisfy the combination of filters.
+    $matching = [];
+    foreach ($listings as $listing) {
+      foreach ($listing['roomOptions'] as $room) {
+        if (($type !== '' && $room['type'] !== $type) ||
+            ($min !== null && $room['rent'] < $min) ||
+            ($max !== null && $room['rent'] > $max) ||
+            ($availableOnly && $room['freeSlots'] === 0)) continue;
+        $matching[] = $listing + ['matchingRoom' => $room];
+        break;
+      }
+    }
+    $listings = $matching;
+    if ($sort === 'price-asc' || $sort === 'price-desc') {
+      $direction = $sort === 'price-asc' ? 1 : -1;
+      usort($listings, fn ($a, $b) => $direction * ($a['matchingRoom']['rent'] <=> $b['matchingRoom']['rent']));
+    }
+  }
   if ($sort === 'rating') {
     usort($listings, function ($a, $b) {
       return [$b['rating']['average'], $b['rating']['count']] <=> [$a['rating']['average'], $a['rating']['count']];
@@ -105,9 +118,11 @@ function route_listing($params)
       'name' => $room['name'],
       'type' => $room['room_type_name'],
       'rent' => (int) round($room['monthly_rent']),
+      'moveInCosts' => public_room_move_in_costs($room),
       'capacity' => (int) $room['capacity'],
       'slotsTaken' => (int) $room['slots_taken'],
       'freeSlots' => $free,
+      'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
       'isOpen' => (bool) $room['is_open'],
       'description' => $room['description'],
       'photos' => $roomPhotos[$room['room_id']] ?? [],
@@ -241,6 +256,10 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
   $types = $grouped("SELECT r.boarding_house_id AS id, t.room_type_name AS name, COUNT(*) AS n FROM rooms r
     JOIN room_types t ON t.room_type_id = r.room_type_id WHERE r.boarding_house_id IN ($in)
     GROUP BY r.boarding_house_id, t.room_type_id ORDER BY n DESC, t.room_type_id");
+  $roomOptions = $grouped("SELECT r.boarding_house_id AS id, r.room_id, r.name, t.room_type_name, r.monthly_rent, r.capacity, r.slots_taken, r.is_open,
+      r.availability_confirmed_at, r.move_in_advance, r.move_in_deposit, r.move_in_fees
+    FROM rooms r JOIN room_types t ON t.room_type_id = r.room_type_id
+    WHERE r.boarding_house_id IN ($in) ORDER BY r.monthly_rent, r.room_id");
   $amenities = $grouped("SELECT ba.boarding_house_id AS id, a.amenity_name AS name FROM boarding_house_amenities ba
     JOIN amenities a ON a.amenity_id = ba.amenity_id WHERE ba.boarding_house_id IN ($in) ORDER BY a.amenity_id");
   $utilities = $grouped("SELECT bu.boarding_house_id AS id, u.utility_name AS name, bu.billing_policy AS billing FROM boarding_house_utilities bu
@@ -250,7 +269,7 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
   $ratings = $grouped("SELECT boarding_house_id AS id, AVG(rating) AS average, COUNT(*) AS n FROM reviews
     WHERE boarding_house_id IN ($in) GROUP BY boarding_house_id");
 
-  return array_map(function ($row) use ($types, $amenities, $utilities, $photos, $ratings) {
+  return array_map(function ($row) use ($types, $roomOptions, $amenities, $utilities, $photos, $ratings) {
     $id = $row['boarding_house_id'];
     $bool = function ($value) {
       return $value === null ? null : (bool) $value;
@@ -269,6 +288,15 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
         'phone' => $row['contact_number'] ?: ($row['phone_number'] ?: null),
       ],
       'rent' => $row['rent_min'] === null ? null : ['min' => (int) round($row['rent_min']), 'max' => (int) round($row['rent_max'])],
+      'roomOptions' => array_map(fn ($room) => [
+        'id' => (int) $room['room_id'],
+        'name' => $room['name'],
+        'type' => $room['room_type_name'],
+        'rent' => (int) round($room['monthly_rent']),
+        'freeSlots' => $room['is_open'] ? max(0, $room['capacity'] - $room['slots_taken']) : 0,
+        'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
+        'moveInCosts' => public_room_move_in_costs($room),
+      ], $roomOptions[$id] ?? []),
       'roomTypes' => array_column($types[$id] ?? [], 'name'),
       'roomCounts' => ['total' => (int) $row['rooms_total'], 'open' => (int) $row['rooms_open'], 'freeSlots' => (int) $row['free_slots']],
       'amenities' => array_column($amenities[$id] ?? [], 'name'),

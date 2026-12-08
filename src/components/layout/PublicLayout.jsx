@@ -73,7 +73,11 @@ export function PublicContainer() {
       {isList && <RoomsBanner />}
       <div className="container py-4 py-lg-5">
         <div key={pathname} className="page-enter">
-          <Outlet />
+          {isList ? (
+            <Suspense fallback={<PageSkeleton />}>
+              <Outlet />
+            </Suspense>
+          ) : <Outlet />}
         </div>
       </div>
     </>

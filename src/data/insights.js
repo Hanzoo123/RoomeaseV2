@@ -50,20 +50,7 @@ const median = (numbers) => {
 
 const initial = (text, length = 90) => (text.length > length ? `${text.slice(0, length).trimEnd()}…` : text)
 
-// ---------- Rules and costs, for the listing cards ----------
-
-// What a landlord may ask for up front under the rent-control rules for rooms of ₱10,000 a month
-// and below: one month in advance and at most two months as a deposit. A ceiling, not a price:
-// the listing does not say what this landlord actually asks. Check the wording against the
-// current NHSB resolution before relying on it (see the note in the summary of this change).
-export const RENT_CONTROL_LIMIT = 10000
-
-export function moveInCeiling(listing) {
-  if (!listing.price || listing.price > RENT_CONTROL_LIMIT) return null
-  const low = listing.price * 3
-  const high = (listing.priceMax > listing.price ? listing.priceMax : listing.price) * 3
-  return { low, high, label: low === high ? `up to ${formatPeso(high)}` : `${formatPeso(low)}–${formatPeso(high)}` }
-}
+// ---------- Rules for the listing cards ----------
 
 // Utilities the rent already covers, e.g. ["Water", "Internet / Wi-Fi"]; `capped` ones are
 // covered only up to an amount ("Electricity up to ₱300").

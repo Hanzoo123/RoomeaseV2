@@ -1,23 +1,26 @@
+import { lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpDown, LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Navigation, Scale, Search, SearchX, Users } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, ROOM_TYPES, VSU_COORDS } from '../../data/mockData'
+import { matchListingRooms } from '../../data/rooms'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
 import RoomCard, { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
-import ResultsMap from '../../components/map/ResultsMap'
 import useMyLocation from '../../components/map/useMyLocation'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
 import { STAY_OPTIONS, WITHIN_OPTIONS } from '../../components/listings/filterOptions'
 import { EmptyState, PageHeader } from '../../components/ui'
 
+const ResultsMap = lazy(() => import('../../components/map/ResultsMap'))
+
 const SORTS = {
   recommended: { label: 'Recommended', compare: () => 0 },
   nearest: { label: 'Nearest first', compare: (a, b, { distanceOf }) => distanceOf(a) - distanceOf(b) },
   rating: { label: 'Top rated', compare: (a, b, { ratingOf }) => ratingOf(b.id).average - ratingOf(a.id).average },
-  'price-asc': { label: 'Price: low to high', compare: (a, b) => a.price - b.price },
-  'price-desc': { label: 'Price: high to low', compare: (a, b) => b.price - a.price },
-  availability: { label: 'Most rooms available', compare: (a, b) => b.availableRooms - a.availableRooms },
+  'price-asc': { label: 'Price: low to high', compare: (a, b) => (a.searchRoom?.rent ?? a.price) - (b.searchRoom?.rent ?? b.price) },
+  'price-desc': { label: 'Price: high to low', compare: (a, b) => (b.searchRoom?.rent ?? b.price) - (a.searchRoom?.rent ?? a.price) },
+  availability: { label: 'Most rooms available', compare: (a, b) => b.matchingOpenRooms - a.matchingOpenRooms },
 }
 
 // Distances are measured from one of these points ("me" needs the visitor's location).
@@ -32,12 +35,7 @@ function matches(listing, filters, distanceOf) {
   const query = filters.q.trim().toLowerCase()
   if (query && !`${listing.name} ${listing.area} ${listing.address ?? ''}`.toLowerCase().includes(query)) return false
   if (filters.location && listing.area !== filters.location) return false
-  if (filters.min && listing.price < Number(filters.min)) return false
-  if (filters.max && listing.price > Number(filters.max)) return false
-  // Houses from MySQL can have several room types; any of them counts.
-  if (filters.roomType && !(listing.roomTypes ?? [listing.roomType]).includes(filters.roomType)) return false
   if (filters.amenities.some((amenity) => !listing.amenities.includes(amenity))) return false
-  if (filters.availableOnly && listing.availableRooms === 0) return false
   if (filters.stay && !STAY_OPTIONS[filters.stay].allows.includes(listing.genderPolicy)) return false
   if (filters.within && distanceOf(listing) > Number(filters.within)) return false
   return true
@@ -100,9 +98,12 @@ export default function BrowseRooms() {
 
   const clearFilters = () => setParams(params.get('view') === 'map' ? { view: 'map' } : {}, { replace: true })
   const priceError = filters.min && filters.max && Number(filters.min) > Number(filters.max)
-  const results = publicListings.filter((listing) => matches(listing, filters, distanceOf)).sort((a, b) => SORTS[filters.sort].compare(a, b, { ratingOf, distanceOf }))
-  // Cards show the distance whenever the visitor is filtering or sorting by it.
-  const showDistance = filters.from === 'me' || filters.within || filters.sort === 'nearest'
+  const results = publicListings
+    .filter((listing) => matches(listing, filters, distanceOf))
+    .map((listing) => matchListingRooms(listing, filters))
+    .filter(Boolean)
+    .sort((a, b) => SORTS[filters.sort].compare(a, b, { ratingOf, distanceOf }))
+  const distanceText = (listing) => `${formatDistance(distanceOf(listing))} from ${origin.label}`
   const hasFilters = [...params.keys()].some((key) => key !== 'sort' && key !== 'view')
   const view = params.get('view') === 'map' ? 'map' : 'grid'
 
@@ -294,7 +295,7 @@ export default function BrowseRooms() {
       <div className="d-flex align-items-center justify-content-between gap-3 mt-4 mb-3">
         <p className="small text-body-secondary mb-0" aria-live="polite">
           Showing <strong className="text-body">{results.length}</strong> {results.length === 1 ? 'boarding house' : 'boarding houses'}
-          {showDistance && ` · distances from ${origin.label}`}
+          {` · straight-line distance from ${origin.label}`}
         </p>
         <div className="d-flex flex-wrap align-items-center gap-3">
           {paths.isPublic && hasFilters && (
@@ -334,7 +335,9 @@ export default function BrowseRooms() {
       ) : listingsError ? (
         <ListingsError error={listingsError} onRetry={reloadListings} />
       ) : results.length > 0 && view === 'map' ? (
-        <ResultsMap listings={results} distanceOf={distanceOf} originLabel={origin.label} myLocation={filters.from === 'me' ? position : null} />
+        <Suspense fallback={<ListingsLoading count={3} />}>
+          <ResultsMap listings={results} distanceOf={distanceOf} originLabel={origin.label} myLocation={filters.from === 'me' ? position : null} />
+        </Suspense>
       ) : results.length > 0 && paths.isPublic ? (
         <div className="row g-4 stagger">
           {results.map((listing) => (
@@ -343,7 +346,7 @@ export default function BrowseRooms() {
                 listing={listing}
                 isFavorite={favorites.includes(listing.id)}
                 onToggleFavorite={toggleFavorite}
-                distance={showDistance ? `${formatDistance(distanceOf(listing))} from ${origin.label}` : null}
+                distance={distanceText(listing)}
               />
             </div>
           ))}
@@ -356,7 +359,7 @@ export default function BrowseRooms() {
                 listing={listing}
                 isFavorite={favorites.includes(listing.id)}
                 onToggleFavorite={toggleFavorite}
-                distance={showDistance ? `${formatDistance(distanceOf(listing))} from ${origin.label}` : null}
+                distance={distanceText(listing)}
               />
             </div>
           ))}

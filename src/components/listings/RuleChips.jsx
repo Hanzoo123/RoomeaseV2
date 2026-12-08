@@ -1,5 +1,6 @@
 import { Ban, Clock, CookingPot, Droplets, Users, UserCheck, UserX, Wallet } from 'lucide-react'
-import { moveInCeiling, ruleChips } from '../../data/insights'
+import { ruleChips } from '../../data/insights'
+import { formatMoveInAmount, MOVE_IN_COST_FIELDS, moveInTotal } from '../../data/moveInCosts'
 
 const RULE_ICONS = {
   gender: Users,
@@ -31,19 +32,30 @@ export function RuleChips({ listing, limit = 4, className = '' }) {
   )
 }
 
-const MOVE_IN_NOTE = 'One month in advance plus at most two months as a deposit: the most a landlord may ask for a room of ₱10,000 a month or less under the rent-control rules. Ask what this landlord actually charges.'
-
-// The most a boarder can be asked to pay before moving in. A ceiling, never a quote.
-export function MoveInCost({ listing, detailed = false, className = '' }) {
-  const cost = moveInCeiling(listing)
-  if (!cost) return null
-  return (
-    <p className={`move-in ${className}`} title={MOVE_IN_NOTE}>
+export function MoveInCost({ room, detailed = false, showRoomName = false, className = '' }) {
+  const total = formatMoveInAmount(moveInTotal(room))
+  const heading = (
+    <span className="move-in d-flex align-items-center gap-2">
       <Wallet size={detailed ? 15 : 13} aria-hidden="true" />
       <span>
-        Move-in cost <strong>{cost.label}</strong>
-        {detailed && <span className="move-in-note"> · 1 month advance + up to 2 months deposit. Ask what this landlord actually charges.</span>}
+        Due at move-in <strong>{total}</strong>
       </span>
-    </p>
+    </span>
+  )
+  if (!detailed || !room) return <p className={`mb-0 ${className}`}>{heading}</p>
+
+  return (
+    <div className={`border rounded-3 px-3 py-2 small ${className}`}>
+      {showRoomName && <p className="fw-semibold mb-1">{room.name}</p>}
+      {heading}
+      <dl className="d-grid gap-1 mt-2 mb-0 text-body-secondary">
+        {MOVE_IN_COST_FIELDS.map(({ key, label }) => (
+          <div className="d-flex justify-content-between flex-wrap gap-1" key={key}>
+            <dt className="fw-normal">{label}</dt>
+            <dd className="mb-0 fw-medium">{formatMoveInAmount(room.moveInCosts?.[key])}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

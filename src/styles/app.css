@@ -891,3 +891,13 @@ a.kpi:hover {
     width: 100%;
   }
 }
+
+/* A reservation link lands below the dashboard header and identifies the matching receipt. */
+.reservation-record {
+  scroll-margin-top: 5rem;
+}
+
+.reservation-record:target {
+  outline: 2px solid var(--bs-link-color);
+  outline-offset: 3px;
+}

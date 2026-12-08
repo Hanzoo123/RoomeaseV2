@@ -1,8 +1,9 @@
 import { formatPeso } from '../../data/mockData'
+import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
 import { freeSlotsOf } from '../../data/rooms'
 
 // A listing's rooms: type, rent and free beds of each.
-export default function RoomsTable({ rooms, showOccupancy = false }) {
+export default function RoomsTable({ rooms, showOccupancy = false, showMoveIn = false }) {
   return (
     <div className="table-responsive">
       <table className="table table-sm align-middle small mb-0">
@@ -13,6 +14,7 @@ export default function RoomsTable({ rooms, showOccupancy = false }) {
             <th scope="col" className="text-end">
               Monthly rent
             </th>
+            {showMoveIn && <th scope="col" className="text-end">Due at move-in</th>}
             {showOccupancy && (
               <th scope="col" className="text-end">
                 Occupied
@@ -31,6 +33,7 @@ export default function RoomsTable({ rooms, showOccupancy = false }) {
                 <td className="fw-medium">{room.name}</td>
                 <td>{room.type}</td>
                 <td className="text-end text-nowrap">{formatPeso(room.rent)}</td>
+                {showMoveIn && <td className="text-end">{formatMoveInAmount(moveInTotal(room))}</td>}
                 {showOccupancy && (
                   <td className="text-end text-nowrap">
                     {room.slotsTaken} of {room.capacity}

@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, publicGet } from './client'
 import { backendFileUrl } from '../config/api'
 import { AREA_CENTERS, BAYBAY_CENTER, SHARED_ROOM_TYPES } from '../data/mockData'
 import { appLandlordId, appListingId, demoListingOf } from './ids'
@@ -25,6 +25,7 @@ export function toAppListing(listing) {
     // The most common room type first; filters match any of them.
     roomType,
     roomTypes: listing.roomTypes,
+    roomOptions: listing.roomOptions,
     amenities: listing.amenities,
     utilities: listing.utilities,
     houseRules: listing.houseRules,
@@ -46,13 +47,13 @@ export function toAppListing(listing) {
 
 // Every approved listing (a city has few enough to load at once; the browse filters run here).
 export async function fetchPublicListings() {
-  const response = await api('/listings/catalog')
+  const response = await publicGet('/listings/catalog')
   return response.ok ? { ok: true, listings: response.data.listings.map(toAppListing) } : response
 }
 
 // One listing's rooms, each with its own type, rent and free slots.
 export async function fetchListingRooms(dbId) {
-  const response = await api(`/listings/${dbId}`)
+  const response = await publicGet(`/listings/${dbId}`)
   return response.ok ? { ok: true, rooms: response.data.listing.rooms.map((room) => ({ ...room, photos: room.photos.map(backendFileUrl) })) } : response
 }
 

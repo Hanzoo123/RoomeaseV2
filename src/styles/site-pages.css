@@ -1957,3 +1957,65 @@ main.pb-compare .room-details {
   from { transform: scale(1.025); }
   to { transform: translateY(3%) scale(1.09); }
 }
+
+.mobile-reservation-bar {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .listing-site .mobile-reservation-bar {
+    position: fixed;
+    z-index: 39;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
+    padding: 0.625rem max(0.75rem, env(safe-area-inset-right)) max(0.625rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+    color: var(--ink);
+    background: var(--site-surface);
+    border-top: 1px solid var(--listing-rule);
+  }
+
+  .listing-site .mobile-reservation-bar .btn-primary {
+    --accent: var(--listing-accent);
+    --accent-rgb: var(--listing-accent-rgb);
+    --accent-hover: var(--listing-accent-hover);
+    min-height: 44px;
+    padding-inline: clamp(0.75rem, 4vw, 1.25rem);
+    flex-shrink: 0;
+  }
+
+  .listing-site main.pb-compare .mobile-reservation-bar,
+  .listing-site:has(:is(input, textarea, [contenteditable]):focus) .mobile-reservation-bar {
+    display: none;
+  }
+
+  .listing-site main:has(.mobile-reservation-bar):not(.pb-compare) {
+    padding-bottom: max(5rem, calc(4rem + env(safe-area-inset-bottom))) !important;
+  }
+
+  .landing.listing-site:has(.mobile-reservation-bar) .to-top:not(.raised) {
+    bottom: 5.25rem;
+  }
+}
+
+@media (pointer: coarse), (max-width: 767.98px) {
+  .site :is(.fav-btn, .compare-pick),
+  .site .filters-drawer .btn-sm {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .room-details-nav a {
+    min-height: 44px;
+  }
+
+  .listing-gallery-frame :is(.carousel-control-prev, .carousel-control-next) {
+    min-width: 44px;
+  }
+
+  .listing-gallery-frame .carousel-indicators {
+    display: none;
+  }
+}

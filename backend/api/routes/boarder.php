@@ -103,8 +103,9 @@ function route_cancel_reservation($params)
   $reservation = $rows[0];
   if ($reservation['status'] !== 'pending') fail(409, 'The landlord already answered this request, so it can’t be cancelled here. Message them instead.');
 
-  db()->prepare("UPDATE reservations SET status = 'cancelled', decided_at = NOW(), updated_by = ? WHERE reservation_id = ? AND status = 'pending'")
-    ->execute([$user['user_id'], $reservation['id']]);
+  $update = db()->prepare("UPDATE reservations SET status = 'cancelled', decided_at = NOW(), updated_by = ? WHERE reservation_id = ? AND boarder_id = ? AND status = 'pending'");
+  $update->execute([$user['user_id'], $reservation['id'], $user['user_id']]);
+  if (!$update->rowCount()) fail(409, 'This request has already been updated. Check My Reservations for its latest status.');
   $listing = $reservation['listing'];
   notify($listing['landlord']['id'], 'Reservation cancelled', "{$reservation['boarder']['name']} cancelled their request for {$reservation['room']['name']} at {$listing['name']}.", '/landlord/reservations');
   audit('reservation.cancelled', 'reservation', $reservation['id'], "{$reservation['boarder']['name']} · {$listing['name']}");
