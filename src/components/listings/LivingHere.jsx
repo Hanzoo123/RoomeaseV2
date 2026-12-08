@@ -4,8 +4,25 @@ import { GENDER_POLICIES } from '../../data/mockData'
 // null means the landlord didn't say (MySQL keeps "not stated" apart from "no").
 const yesNo = (value, yes, no) => (value == null ? 'Ask the landlord' : value ? yes : no)
 
+export function IncludedUtilities({ listing, tiles = false }) {
+  if (!listing.utilities.length) {
+    return <p className="small text-body-secondary mb-0">The landlord hasn’t listed which bills are included.</p>
+  }
+
+  return (
+    <ul className={`list-unstyled small mb-0 ${tiles ? 'room-details-utilities' : 'd-flex flex-column gap-2'}`}>
+      {listing.utilities.map(({ name, billing }) => (
+        <li key={name} className={tiles ? 'fact-tile' : 'd-flex justify-content-between gap-3 border-bottom pb-2'}>
+          <span className={tiles ? 'd-block fw-semibold' : undefined}>{name}</span>
+          <span className={`text-body-secondary ${tiles ? '' : 'text-end'}`}>{billing || 'Included'}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // Stay terms set by the landlord in the listing form.
-export default function LivingHere({ listing, title = 'Living here' }) {
+export default function LivingHere({ listing, title = 'Living here', id, showUtilities = true }) {
   const terms = [
     { icon: Users, label: 'Who can stay', value: GENDER_POLICIES[listing.genderPolicy] ?? 'Anyone' },
     { icon: Clock, label: 'Curfew', value: listing.curfew || 'No curfew' },
@@ -17,7 +34,7 @@ export default function LivingHere({ listing, title = 'Living here' }) {
   ]
 
   return (
-    <section className="card">
+    <section className="card" id={id}>
       <div className="card-body p-4">
         <h2 className="h5 fw-semibold mb-3">{title}</h2>
         <dl className="row g-2 mb-0">
@@ -35,25 +52,16 @@ export default function LivingHere({ listing, title = 'Living here' }) {
         </dl>
 
         <div className="row g-4 mt-1">
-          <div className="col-md-6">
-            <h3 className="d-flex align-items-center gap-2 fs-6 fw-semibold mb-2">
-              <Receipt size={16} className="text-primary" aria-hidden="true" />
-              What’s included
-            </h3>
-            {listing.utilities.length ? (
-              <ul className="list-unstyled small d-flex flex-column gap-2 mb-0">
-                {listing.utilities.map((utility) => (
-                  <li key={utility.name} className="d-flex justify-content-between gap-3 border-bottom pb-2">
-                    <span>{utility.name}</span>
-                    <span className="text-body-secondary text-end">{utility.billing || 'Included'}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="small text-body-secondary mb-0">The landlord hasn’t listed which bills are included.</p>
-            )}
-          </div>
-          <div className="col-md-6">
+          {showUtilities && (
+            <div className="col-md-6">
+              <h3 className="d-flex align-items-center gap-2 fs-6 fw-semibold mb-2">
+                <Receipt size={16} className="text-primary" aria-hidden="true" />
+                What’s included
+              </h3>
+              <IncludedUtilities listing={listing} />
+            </div>
+          )}
+          <div className={showUtilities ? 'col-md-6' : 'col-12'}>
             <h3 className="d-flex align-items-center gap-2 fs-6 fw-semibold mb-2">
               <ListChecks size={16} className="text-primary" aria-hidden="true" />
               House rules

@@ -113,11 +113,12 @@ function Lightbox({ slides, index, setIndex, title, onClose, leaving }) {
 }
 
 // Bootstrap carousel driven by React state (no bootstrap.js), with thumbnails and a full-screen view.
-export default function PhotoGallery({ listing }) {
+export default function PhotoGallery({ listing, layout }) {
   const slides = slidesFor(listing)
   const paths = useSitePaths()
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const [index, setIndex] = useState(0)
+  const [previewIndex, setPreviewIndex] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [lightbox, lightboxLeaving] = useLingering(expanded)
   const active = Math.min(index, slides.length - 1)
@@ -126,52 +127,77 @@ export default function PhotoGallery({ listing }) {
   const next = () => setIndex((active + 1) % slides.length)
   const swipe = useSwipe(prev, next)
 
+  const wide = layout === 'wide' && slides.length > 1
+  const sideSlides = wide ? slides.slice(1, 3) : []
+  const opener = useRef(null)
+  function openPhotos(event, position = active) {
+    opener.current = event.currentTarget
+    if (wide) setPreviewIndex(position)
+    setExpanded(true)
+  }
+  function closePhotos() {
+    setExpanded(false)
+    opener.current?.focus()
+  }
+
   return (
-    <div>
-      <div
-        className="carousel slide rounded-4 overflow-hidden position-relative"
-        aria-roledescription="carousel"
-        aria-label={`${listing.name} photos`}
-        tabIndex={0}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowLeft') prev()
-          if (event.key === 'ArrowRight') next()
-        }}
-        {...swipe}
-      >
-        {slides.length > 1 && (
-          <div className="carousel-indicators mb-2">
-            {slides.map((slide, position) => (
-              <button
-                key={slide.key}
-                type="button"
-                className={position === active ? 'active' : ''}
-                aria-current={position === active}
-                aria-label={`Show ${slide.label.toLowerCase()}`}
-                onClick={() => setIndex(position)}
-              />
+    <div className={layout === 'wide' ? 'listing-gallery' : undefined}>
+      <div className={layout === 'wide' ? `listing-gallery-frame${wide ? ' listing-gallery-grid' : ''}` : undefined}>
+        <div
+          className="carousel slide rounded-4 overflow-hidden position-relative"
+          aria-roledescription="carousel"
+          aria-label={`${listing.name} photos`}
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft') prev()
+            if (event.key === 'ArrowRight') next()
+          }}
+          {...swipe}
+        >
+          {slides.length > 1 && (
+            <div className="carousel-indicators mb-2">
+              {slides.map((slide, position) => (
+                <button
+                  key={slide.key}
+                  type="button"
+                  className={position === active ? 'active' : ''}
+                  aria-current={position === active}
+                  aria-label={`Show ${slide.label.toLowerCase()}`}
+                  onClick={() => setIndex(position)}
+                />
+              ))}
+            </div>
+          )}
+          <div className="carousel-inner">
+            <div key={slides[active].key} className="carousel-item active slide-in" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
+              <div className="ratio ratio-16x9" style={photoTransition}>
+                <Slide slide={slides[active]} alt={`${listing.name}: ${slides[active].label}`} />
+              </div>
+            </div>
+          </div>
+          {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
+          <button type="button" className="btn btn-sm btn-dark bg-opacity-75 position-absolute top-0 end-0 m-3 z-3" onClick={openPhotos}>
+            <Expand size={14} aria-hidden="true" />
+            View photos
+          </button>
+          <span className="badge text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 z-3">
+            {active + 1} / {slides.length}
+          </span>
+        </div>
+
+        {wide && (
+          <div className="listing-gallery-previews">
+            {sideSlides.map((slide, position) => (
+              <button type="button" key={slide.key} onClick={(event) => openPhotos(event, position + 1)} aria-label={`View ${slide.label.toLowerCase()}`}>
+                <Slide slide={slide} alt="" />
+              </button>
             ))}
           </div>
         )}
-        <div className="carousel-inner">
-          <div key={slides[active].key} className="carousel-item active slide-in" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
-            <div className="ratio ratio-16x9" style={photoTransition}>
-              <Slide slide={slides[active]} alt={`${listing.name}: ${slides[active].label}`} />
-            </div>
-          </div>
-        </div>
-        {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
-        <button type="button" className="btn btn-sm btn-dark bg-opacity-75 position-absolute top-0 end-0 m-3 z-3" onClick={() => setExpanded(true)}>
-          <Expand size={14} aria-hidden="true" />
-          View photos
-        </button>
-        <span className="badge text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 z-3">
-          {active + 1} / {slides.length}
-        </span>
       </div>
 
       {slides.length > 1 && (
-        <div className="d-flex gap-2 mt-3 overflow-x-auto pb-1">
+        <div className={`d-flex gap-2 mt-3 overflow-x-auto pb-1 ${wide ? 'd-lg-none' : ''}`}>
           {slides.map((slide, position) => (
             <button
               key={slide.key}
@@ -190,7 +216,7 @@ export default function PhotoGallery({ listing }) {
         </div>
       )}
 
-      {lightbox && <Lightbox slides={slides} index={active} setIndex={setIndex} title={listing.name} onClose={() => setExpanded(false)} leaving={lightboxLeaving} />}
+      {lightbox && <Lightbox slides={slides} index={wide ? Math.min(previewIndex, slides.length - 1) : active} setIndex={wide ? setPreviewIndex : setIndex} title={listing.name} onClose={closePhotos} leaving={lightboxLeaving} />}
     </div>
   )
 }

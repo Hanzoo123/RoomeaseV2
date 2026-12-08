@@ -56,7 +56,7 @@ export default function SiteHeader({ overlay }) {
             <Logo tone="light" />
           </Link>
 
-          <nav aria-label="Main" className="d-none d-lg-block mx-auto">
+          <nav aria-label="Main" className="d-none d-xl-block mx-auto">
             <ul className="site-nav">
               {SITE_NAV.map(({ to, label, end }) => (
                 <li key={to}>

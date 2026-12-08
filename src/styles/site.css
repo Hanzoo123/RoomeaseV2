@@ -314,7 +314,7 @@
   opacity: 1;
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
   .site-header.is-overlay {
     --bar-h: 78px;
     --stuck-h: 64px;
@@ -507,7 +507,7 @@
   background: transparent;
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
   .site-nav {
     display: none;
   }
@@ -565,9 +565,15 @@
   }
 }
 
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
   .site-menu {
     display: none;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .site-nav {
+    gap: 1.25rem;
   }
 }
 
