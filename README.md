@@ -92,7 +92,7 @@ npm run dev
 
 Open http://localhost:5173. Keep WAMP running: the dev server sends the API (`/backend/…`) to WAMP. It expects the project at `http://localhost/RoomeaseV2/`; if your folder is named differently, copy `.env.example` to `.env.local` and set `ROOMEASE_WAMP_URL`.
 
-Without WAMP, set `VITE_USE_API=false` in `.env.local`. Accounts then stay in the browser like the first prototype, and the demo passwords are `boarder123` and `landlord123`.
+Production builds use the PHP API and the same database as the admin panel. For offline development with `npm run dev`, set `VITE_USE_API=false` in `.env.local`. Accounts then stay in the browser like the first prototype, and the demo passwords are `boarder123` and `landlord123`.
 
 Other scripts: `npm run build` (updates `dist/`, the version WAMP serves) and `npm run lint`.
 

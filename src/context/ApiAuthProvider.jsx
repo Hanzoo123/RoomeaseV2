@@ -38,10 +38,11 @@ export default function ApiAuthProvider({ children }) {
   }, [])
 
   const recheck = useCallback(async () => {
+    const previousUser = userRef.current
     const response = await api('/auth/me')
     setReady(true)
     // Offline or a server error: keep things as they are and try again later.
-    if (!response.ok) return
+    if (!response.ok || userRef.current !== previousUser) return
     const next = toAppUser(response.data.user)
     if (userRef.current && !next) {
       toast(

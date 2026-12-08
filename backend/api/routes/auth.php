@@ -109,7 +109,18 @@ function route_login()
 
   clear_tries('login', $email);
   if (password_needs_rehash($account['password_hash'], PASSWORD_DEFAULT)) {
-    db()->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $account['user_id']]);
+    $newHash = password_hash($password, PASSWORD_DEFAULT);
+    $update = db()->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND password_hash = ?');
+    $update->execute([$newHash, $account['user_id'], $account['password_hash']]);
+    if (!$update->rowCount()) {
+      // Another login or password change won the update. Verify the current credential.
+      $account = load_account($account['user_id']);
+      if (!account_can_sign_in($account) || !password_verify($password, $account['password_hash'])) {
+        fail(401, 'Your account changed. Please sign in again.');
+      }
+    } else {
+      $account['password_hash'] = $newHash;
+    }
   }
   start_signed_in_session($account);
   if (!empty(body()['remember'])) issue_remember_cookie($account['user_id']);
