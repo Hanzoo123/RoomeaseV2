@@ -1,3 +1,4 @@
+import { backendFileUrl } from '../config/api'
 import { api } from './client'
 import { appListingId, appUserId } from './ids'
 
@@ -19,8 +20,10 @@ export function toAppConversation(conversation) {
     listingName: conversation.listing.name,
     boarderId: appUserId(conversation.boarder),
     boarderName: conversation.boarder.name,
+    boarderAvatar: backendFileUrl(conversation.boarder.avatarPath),
     landlordId: appUserId(conversation.landlord),
     landlordName: conversation.landlord.name,
+    landlordAvatar: backendFileUrl(conversation.landlord.avatarPath),
     lastMessage: conversation.lastMessage && toAppMessage(conversation.lastMessage, conversation),
     unread: conversation.unread,
     // Kept to turn the open chat's messages into the app's shape.

@@ -54,8 +54,13 @@ function route_conversation_messages($params)
   $user = require_user();
   $conversation = conversation_or_404($params['id'], $user);
   $after = max(0, (int) ($_GET['after'] ?? 0));
-  $stmt = db()->prepare('SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? AND message_id > ? ORDER BY message_id DESC LIMIT 500) newest ORDER BY message_id');
-  $stmt->execute([$conversation['conversation_id'], $after]);
+  if ($after) {
+    $stmt = db()->prepare('SELECT * FROM messages WHERE conversation_id = ? AND message_id > ? ORDER BY message_id LIMIT 500');
+    $stmt->execute([$conversation['conversation_id'], $after]);
+  } else {
+    $stmt = db()->prepare('SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? ORDER BY message_id DESC LIMIT 500) newest ORDER BY message_id');
+    $stmt->execute([$conversation['conversation_id']]);
+  }
   ok([
     'messages' => array_map('public_message', $stmt->fetchAll()),
     // When the other person last opened the chat (for "Seen").
@@ -109,8 +114,8 @@ function load_conversations($where, $args, $user)
 {
   $me = (int) $user['user_id'];
   $stmt = db()->prepare("SELECT c.*, b.name AS listing_name, b.landlord_id AS owner_id,
-      bu.first_name AS b_first, bu.last_name AS b_last, bu.email AS b_email,
-      lu.first_name AS l_first, lu.last_name AS l_last, lu.email AS l_email,
+      bu.first_name AS b_first, bu.last_name AS b_last, bu.email AS b_email, bu.avatar_path AS b_avatar,
+      lu.first_name AS l_first, lu.last_name AS l_last, lu.email AS l_email, lu.avatar_path AS l_avatar,
       lm.message_id AS last_id, lm.sender_id AS last_sender, lm.body AS last_body, lm.created_at AS last_at,
       (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.conversation_id AND (m.sender_id IS NULL OR m.sender_id <> ?)
         AND m.created_at > COALESCE(IF(c.boarder_id = ?, c.boarder_last_read, c.landlord_last_read), '1970-01-02')) AS unread
@@ -123,12 +128,12 @@ function load_conversations($where, $args, $user)
     ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.conversation_id DESC");
   $stmt->execute(array_merge([$me, $me], $args));
   return array_map(function ($row) {
-    $landlord = ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'email' => $row['l_email']];
+    $landlord = ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'email' => $row['l_email'], 'avatarPath' => $row['l_avatar']];
     return [
       'id' => (int) $row['conversation_id'],
       // The landlord's name lets the app match the listing to the listings it shows.
       'listing' => ['id' => (int) $row['boarding_house_id'], 'name' => $row['listing_name'], 'landlord' => ['id' => (int) $row['owner_id'], 'name' => $landlord['name']]],
-      'boarder' => ['id' => (int) $row['boarder_id'], 'name' => trim($row['b_first'] . ' ' . $row['b_last']), 'email' => $row['b_email']],
+      'boarder' => ['id' => (int) $row['boarder_id'], 'name' => trim($row['b_first'] . ' ' . $row['b_last']), 'email' => $row['b_email'], 'avatarPath' => $row['b_avatar']],
       'landlord' => $landlord,
       'lastMessage' => $row['last_id'] ? public_message(['message_id' => $row['last_id'], 'sender_id' => $row['last_sender'], 'body' => $row['last_body'], 'created_at' => $row['last_at']]) : null,
       'unread' => (int) $row['unread'],

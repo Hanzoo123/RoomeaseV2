@@ -86,6 +86,7 @@ function ListingForm({ existing }) {
   const [checked, setChecked] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [processingPhotos, setProcessingPhotos] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const [pinMoved, setPinMoved] = useState(Boolean(existing))
   const pinMarkers = useMemo(() => [{ id: 'pin', coords: form.coords, label: form.name.trim() || 'Your boarding house', active: true }], [form.coords, form.name])
@@ -123,7 +124,8 @@ function ListingForm({ existing }) {
   async function handlePhotos(event) {
     const files = [...(event.target.files ?? [])]
     event.target.value = ''
-    if (!files.length) return
+    if (!files.length || processingPhotos || saving) return
+    setProcessingPhotos(true)
     const room = MAX_PHOTOS - form.photos.length
     const images = files.filter((file) => file.type.startsWith('image/'))
     const problems = []
@@ -144,6 +146,7 @@ function ListingForm({ existing }) {
     }
     if (added.length) setForm((current) => ({ ...current, photos: [...current.photos, ...added].slice(0, MAX_PHOTOS) }))
     setPhotoError(problems.join(' '))
+    setProcessingPhotos(false)
   }
 
   const removePhoto = (position) => setForm((current) => ({ ...current, photos: current.photos.filter((_, index) => index !== position) }))
@@ -158,7 +161,7 @@ function ListingForm({ existing }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (saving) return
+    if (saving || processingPhotos) return
     setChecked(true)
     setSaveError('')
     const nextErrors = validate(form)
@@ -493,8 +496,8 @@ function ListingForm({ existing }) {
                   <label className="photo-add ratio mb-0" style={{ '--bs-aspect-ratio': '62.5%' }}>
                     <span className="d-grid align-content-center justify-items-center gap-1" style={{ placeItems: 'center' }}>
                       <ImagePlus size={24} aria-hidden="true" />
-                      Add photos
-                      <input type="file" accept="image/*" multiple onChange={handlePhotos} className="visually-hidden" />
+                      {processingPhotos ? 'Preparing photos…' : 'Add photos'}
+                      <input type="file" accept="image/*" multiple disabled={processingPhotos || saving} onChange={handlePhotos} className="visually-hidden" />
                     </span>
                   </label>
                 </div>
@@ -508,7 +511,7 @@ function ListingForm({ existing }) {
           <Link to={backTo} className="btn btn-outline-secondary">
             Cancel
           </Link>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving || processingPhotos}>
             {saving && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
             {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : existing ? 'Save changes' : 'Submit for review'}
           </button>

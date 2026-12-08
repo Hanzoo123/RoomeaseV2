@@ -14,7 +14,6 @@ export default function useChat(conversation) {
   const { noteChat } = data
   const id = conversation.id
   const [state, setState] = useState({ id: null, ready: false, error: '', messages: [] })
-  const lastId = useRef(0)
   // The newest version of the conversation (the list reloads), for the API calls.
   const latest = useRef(conversation)
   useEffect(() => {
@@ -24,25 +23,26 @@ export default function useChat(conversation) {
   useEffect(() => {
     if (!USE_API) return undefined
     let active = true
-    lastId.current = 0
+    // Only fetched batches move the cursor. A sent message may follow an unseen reply.
+    let after = 0
     const load = async () => {
-      const result = await fetchMessages(latest.current, lastId.current)
+      const result = await fetchMessages(latest.current, after)
       if (!active) return
       if (!result.ok) {
         setState((current) => ({ ...current, id, ready: true, error: current.id === id && current.messages.length ? '' : result.error }))
         return
       }
       const newest = result.messages.at(-1)
-      if (newest) {
-        lastId.current = Math.max(lastId.current, newest.id)
+      if (newest && newest.id > after) {
+        after = newest.id
         noteChat(id, { lastMessage: newest })
       }
       setState((current) => {
         const known = current.id === id ? current.messages : []
         const seen = new Set(known.map((message) => message.id))
         const fresh = result.messages.filter((message) => !seen.has(message.id))
-        if (current.id === id && current.ready && !fresh.length) return current
-        return { id, ready: true, error: '', messages: [...known, ...fresh] }
+        if (current.id === id && current.ready && !current.error && !fresh.length) return current
+        return { id, ready: true, error: '', messages: [...known, ...fresh].sort((a, b) => a.id - b.id) }
       })
     }
     load()
@@ -62,7 +62,6 @@ export default function useChat(conversation) {
     }
     const result = await postMessage(latest.current, text)
     if (result.ok) {
-      lastId.current = Math.max(lastId.current, result.message.id)
       setState((current) => (current.messages.some((message) => message.id === result.message.id) ? current : { ...current, messages: [...current.messages, result.message] }))
       noteChat(id, { lastMessage: result.message, unread: 0 })
     }

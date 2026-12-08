@@ -8,17 +8,10 @@ import { formatDate, timeAgo } from '../../data/mockData'
 import { prefersReducedMotion } from '../../hooks/useMotion'
 import { PageHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+import Avatar from '../../components/ui/Avatar'
 import useChat from './useChat'
 
 const timeOnly = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
-
-function initials(name) {
-  return name
-    .split(' ')
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-}
 
 function dayLabel(iso) {
   const date = new Date(iso)
@@ -37,7 +30,7 @@ function ConversationList({ conversations, activeId, role }) {
         return (
           <li key={item.id}>
             <Link to={`/${role}/messages/${item.id}`} className={`conversation-item d-flex gap-3 px-3 py-3 text-reset-link ${item.id === activeId ? 'active' : ''}`} aria-current={item.id === activeId ? 'page' : undefined}>
-              <span className="avatar avatar-soft">{initials(item.otherName)}</span>
+              <Avatar className="avatar-soft" person={{ name: item.otherName, avatar: item.otherAvatar }} />
               <div className="flex-grow-1" style={{ minWidth: 0 }}>
                 <div className="d-flex align-items-baseline justify-content-between gap-2">
                   <span className={`small text-truncate ${item.unread ? 'fw-bold' : 'fw-semibold'}`}>{item.otherName}</span>
@@ -107,7 +100,7 @@ function Thread({ conversation, role }) {
     setSending(false)
     // On failure the text stays, so nothing typed is lost.
     if (!result.ok) return toast(result.error, 'error')
-    setText('')
+    setText((current) => current === text ? '' : current)
   }
 
   const listingLink = conversation.listing && (role === 'boarder' ? `/boarder/rooms/${conversation.listing.id}` : `/landlord/listings/${conversation.listing.id}`)
@@ -118,7 +111,7 @@ function Thread({ conversation, role }) {
         <Link to={`/${role}/messages`} className="btn btn-link text-body p-1 d-md-none" aria-label="Back to conversations">
           <ArrowLeft size={20} />
         </Link>
-        <span className="avatar avatar-soft">{initials(conversation.otherName)}</span>
+        <Avatar className="avatar-soft" person={{ name: conversation.otherName, avatar: conversation.otherAvatar }} />
         <div style={{ minWidth: 0 }}>
           <p className="fw-semibold small mb-0">{conversation.otherName}</p>
           {listingLink ? (

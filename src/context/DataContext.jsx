@@ -691,6 +691,7 @@ export function DataProvider({ children }) {
       ? (conversationsApi.data ?? []).map((item) => ({
           ...item,
           otherName: user?.role === 'boarder' ? item.landlordName : item.boarderName,
+          otherAvatar: user?.role === 'boarder' ? item.landlordAvatar : item.boarderAvatar,
           listing: listingById(item.listingId),
         }))
       : conversations
