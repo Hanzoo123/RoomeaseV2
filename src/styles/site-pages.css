@@ -1644,6 +1644,163 @@
   pointer-events: none;
 }
 
+/* Listing detail palette and surfaces */
+.site.listing-site {
+  --site-bg: #fff;
+  --site-surface: #fff;
+  --site-shadow: none;
+  --listing-rule: #dce3e5;
+  --listing-tint: #f6f8f8;
+  --listing-hero: #104e54;
+  --listing-accent: #08646a;
+  --listing-accent-rgb: 8, 100, 106;
+  --listing-accent-hover: #064d52;
+  --listing-link: #08646a;
+  --listing-link-rgb: 8, 100, 106;
+}
+
+[data-bs-theme="dark"] .site.listing-site {
+  --site-bg: #11181b;
+  --site-surface: #151e22;
+  --listing-rule: #364447;
+  --listing-tint: #192327;
+  --listing-hero: #143d42;
+  --listing-accent: #086f73;
+  --listing-accent-rgb: 8, 111, 115;
+  --listing-accent-hover: #07575b;
+  --listing-link: #80d7d2;
+  --listing-link-rgb: 128, 215, 210;
+}
+
+.landing.listing-site .site-header.is-solid {
+  --line: var(--listing-rule);
+  color: var(--ink);
+  background: var(--site-surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.listing-site .site-bar :is(.site-nav a, .site-link, .icon-btn, .site-burger) {
+  color: var(--ink);
+}
+
+.listing-site .site-bar :is(.site-nav a:hover, .site-nav a.active) {
+  color: var(--listing-link);
+  border-bottom-color: var(--listing-link);
+}
+
+.listing-site .site-bar .brand-logo {
+  background-color: var(--listing-link);
+}
+
+.listing-site .site-bar .pill-light {
+  color: var(--ink);
+  background: var(--listing-tint);
+  border-color: var(--listing-rule);
+}
+
+.listing-site :is(.site-header .pill-light, .app-shell .topbar) {
+  box-shadow: none;
+}
+
+.listing-site .site-bar :is(.icon-btn, .site-burger):hover {
+  background: var(--listing-tint);
+}
+
+.listing-site .site-menu {
+  background: var(--listing-hero);
+  box-shadow: none;
+}
+
+.listing-site .room-details {
+  --accent: var(--listing-accent);
+  --accent-rgb: var(--listing-accent-rgb);
+  --accent-hover: var(--listing-accent-hover);
+  --bs-primary-rgb: var(--listing-link-rgb);
+  --bs-link-color: var(--listing-link);
+  --bs-link-color-rgb: var(--listing-link-rgb);
+  --bs-link-hover-color-rgb: var(--listing-link-rgb);
+  --line: var(--listing-rule);
+  --bs-border-color: var(--line);
+  --bs-body-bg: var(--site-surface);
+  --page: var(--listing-tint);
+  --listing-radius: 0.625rem;
+}
+
+.listing-site .room-details-header {
+  --bs-secondary-color: #cce3e3;
+  --bs-body-color-rgb: 247, 253, 253;
+  --bs-danger-rgb: 255, 168, 174;
+  --bs-border-color: #739da0;
+  padding: clamp(1rem, 3vw, 2rem);
+  color: #f7fdfd;
+  background-color: var(--listing-hero);
+  border-radius: var(--listing-radius);
+}
+
+.room-details-back {
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+}
+
+.room-details-back:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.room-details-header :is(.fav-btn, .btn-outline-secondary) {
+  color: #fff;
+  background-color: transparent;
+  border-color: var(--bs-border-color);
+  box-shadow: none;
+}
+
+.room-details-header :is(.fav-btn, .btn-outline-secondary):is(:hover, :active) {
+  color: #fff;
+  background-color: rgb(255 255 255 / 0.09);
+  border-color: #cce3e3;
+}
+
+.listing-site .room-details-header :focus-visible {
+  outline: 2px solid #e1f8f7;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.listing-site .room-details :is(.room-details-booking-card, .fact-tile) {
+  border: 1px solid var(--line);
+  border-radius: var(--listing-radius);
+  box-shadow: none;
+}
+
+.listing-site .room-details-booking-card {
+  background: var(--site-surface);
+}
+
+.listing-site .room-details :is(.fact-tile, .room-details-stat) {
+  background: var(--listing-tint);
+  border-radius: var(--listing-radius);
+}
+
+.room-details .listing-gallery-frame {
+  --bs-border-radius-xl: var(--listing-radius);
+}
+
+.room-details :is(.map-shell, .listing-gallery-frame .carousel, .listing-gallery-previews button) {
+  border: 1px solid var(--line);
+  border-radius: var(--listing-radius);
+}
+
+.room-details .map-shell {
+  background-image: none;
+}
+
+.listing-site .room-details :is(h2, h3) {
+  font-family: var(--f-body);
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
 /* Listing detail */
 .room-details {
   display: grid;

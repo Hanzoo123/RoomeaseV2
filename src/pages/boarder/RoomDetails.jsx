@@ -394,7 +394,7 @@ export default function RoomDetails() {
   return (
     <div className="room-details">
       <header className="room-details-header">
-        <Link to={paths.browse} className="d-inline-flex align-items-center gap-1 small fw-medium link-secondary text-decoration-none mb-3">
+        <Link to={paths.browse} className="room-details-back d-inline-flex align-items-center gap-1 small fw-medium mb-3">
           <ArrowLeft size={16} aria-hidden="true" />
           {paths.isPublic ? 'Back to all places' : 'Back to browse'}
         </Link>
