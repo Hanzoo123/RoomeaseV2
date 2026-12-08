@@ -46,7 +46,7 @@ export function toAppListing(listing) {
 
 // Every approved listing (a city has few enough to load at once; the browse filters run here).
 export async function fetchPublicListings() {
-  const response = await api('/listings?perPage=200')
+  const response = await api('/listings/catalog')
   return response.ok ? { ok: true, listings: response.data.listings.map(toAppListing) } : response
 }
 

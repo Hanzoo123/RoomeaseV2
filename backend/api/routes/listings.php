@@ -80,6 +80,12 @@ function route_listings()
   ]);
 }
 
+// Browse filters and listing links share a client-side catalog of all public listings.
+function route_listing_catalog()
+{
+  ok(['listings' => load_listings(PUBLIC_LISTING, [])]);
+}
+
 // GET /listings/{id}: one listing with its rooms.
 function route_listing($params)
 {

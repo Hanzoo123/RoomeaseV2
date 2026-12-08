@@ -43,6 +43,7 @@ $routes = [
   // Public listings (Find Place to Stay)
   'GET /lookups' => 'route_lookups',
   'GET /listings' => 'route_listings',
+  'GET /listings/catalog' => 'route_listing_catalog',
   'GET /listings/{id}' => 'route_listing',
   'POST /listings/{id}/view' => 'route_listing_view',
   'GET /listings/{id}/reviews' => 'route_listing_reviews',
