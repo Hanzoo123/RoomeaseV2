@@ -24,6 +24,7 @@ import { SelectField, TextArea, TextField } from '../../components/ui/form'
 import { ListingsError } from '../../components/listings/ListingsStatus'
 import { EmptyState, Notice, StatusPill } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+import useListingScroll from './useListingScroll'
 
 const DETAIL_SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -337,7 +338,6 @@ function WorthAsking({ listing, onAsk }) {
 export default function RoomDetails() {
   const { listingId } = useParams()
   const navigate = useNavigate()
-  const { hash } = useLocation()
   const { user } = useAuth()
   const paths = useSitePaths()
   const requireBoarder = useRequireBoarder()
@@ -345,6 +345,7 @@ export default function RoomDetails() {
   const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, recordView, ownerOf, ratingOf, startConversation } = useData()
   const listing = publicListings.find((item) => item.id === listingId)
   const rooms = useListingRooms(listing)
+  const { rootRef, currentSection } = useListingScroll(listingsReady && !listingsError ? listing?.id : null, DETAIL_SECTIONS)
 
   // Once per listing opened (the data reloads every minute, which mustn't count again).
   const viewed = useRef(null)
@@ -380,7 +381,6 @@ export default function RoomDetails() {
     { icon: BedSingle, label: 'Open beds', value: freeBeds },
     { icon: CalendarRange, label: 'Minimum stay', value: minimumStay ? `${minimumStay} ${minimumStay === 1 ? 'month' : 'months'}` : 'No minimum' },
   ]
-  const currentSection = hash || '#overview'
   // The public address of this listing, whichever page it was opened from.
   const shareUrl = new URL(publicUrl(`rooms/${listing.id}`), window.location.origin).href
 
@@ -392,7 +392,7 @@ export default function RoomDetails() {
   }
 
   return (
-    <div className="room-details">
+    <div ref={rootRef} className="room-details">
       <header className="room-details-header">
         <Link to={paths.browse} className="room-details-back d-inline-flex align-items-center gap-1 small fw-medium mb-3">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -429,7 +429,7 @@ export default function RoomDetails() {
 
       <nav className="room-details-nav" aria-label="Listing sections">
         {DETAIL_SECTIONS.map(({ id, label }) => (
-          <SectionLink key={id} section={id} aria-current={currentSection === `#${id}` ? 'location' : undefined}>
+          <SectionLink key={id} section={id} aria-current={currentSection === id ? 'location' : undefined}>
             {label}
           </SectionLink>
         ))}

@@ -1649,27 +1649,27 @@
   --site-bg: #fff;
   --site-surface: #fff;
   --site-shadow: none;
-  --listing-rule: #dce3e5;
-  --listing-tint: #f6f8f8;
-  --listing-hero: #104e54;
-  --listing-accent: #08646a;
-  --listing-accent-rgb: 8, 100, 106;
-  --listing-accent-hover: #064d52;
-  --listing-link: #08646a;
-  --listing-link-rgb: 8, 100, 106;
+  --listing-rule: #dae1ec;
+  --listing-tint: #f5f7fb;
+  --listing-hero: #173874;
+  --listing-accent: #1d5bd8;
+  --listing-accent-rgb: 29, 91, 216;
+  --listing-accent-hover: #174bb6;
+  --listing-link: #1d5bd8;
+  --listing-link-rgb: 29, 91, 216;
 }
 
 [data-bs-theme="dark"] .site.listing-site {
-  --site-bg: #11181b;
-  --site-surface: #151e22;
-  --listing-rule: #364447;
-  --listing-tint: #192327;
-  --listing-hero: #143d42;
-  --listing-accent: #086f73;
-  --listing-accent-rgb: 8, 111, 115;
-  --listing-accent-hover: #07575b;
-  --listing-link: #80d7d2;
-  --listing-link-rgb: 128, 215, 210;
+  --site-bg: #111826;
+  --site-surface: #161f2e;
+  --listing-rule: #34435d;
+  --listing-tint: #1b2639;
+  --listing-hero: #182f58;
+  --listing-accent: #245ec8;
+  --listing-accent-rgb: 36, 94, 200;
+  --listing-accent-hover: #1d4da4;
+  --listing-link: #a4c3ff;
+  --listing-link-rgb: 164, 195, 255;
 }
 
 .landing.listing-site .site-header.is-solid {
@@ -1728,10 +1728,10 @@
 }
 
 .listing-site .room-details-header {
-  --bs-secondary-color: #cce3e3;
+  --bs-secondary-color: #d3e1fa;
   --bs-body-color-rgb: 247, 253, 253;
   --bs-danger-rgb: 255, 168, 174;
-  --bs-border-color: #739da0;
+  --bs-border-color: #7892bf;
   padding: clamp(1rem, 3vw, 2rem);
   color: #f7fdfd;
   background-color: var(--listing-hero);
@@ -1758,11 +1758,11 @@
 .room-details-header :is(.fav-btn, .btn-outline-secondary):is(:hover, :active) {
   color: #fff;
   background-color: rgb(255 255 255 / 0.09);
-  border-color: #cce3e3;
+  border-color: #d3e1fa;
 }
 
 .listing-site .room-details-header :focus-visible {
-  outline: 2px solid #e1f8f7;
+  outline: 2px solid #e1ecff;
   outline-offset: 3px;
   box-shadow: none;
 }
@@ -1803,6 +1803,10 @@
 
 /* Listing detail */
 .room-details {
+  --listing-sticky-top: 5rem;
+  --listing-nav-height: 2.75rem;
+  --listing-sticky-offset: calc(var(--listing-sticky-top) + var(--listing-nav-height));
+  --listing-bottom-inset: 1rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 2.5vw, 1.75rem);
@@ -1813,10 +1817,18 @@
   overflow-wrap: anywhere;
 }
 
+main.pb-compare .room-details {
+  --listing-bottom-inset: 7rem;
+}
+
 .room-details-nav {
+  position: sticky;
+  top: var(--listing-sticky-top);
+  z-index: 30;
   display: flex;
   flex-wrap: wrap;
   gap: 0 clamp(0.5rem, 2.6vw, 2rem);
+  background: var(--site-bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -1851,7 +1863,7 @@
 }
 
 .room-details :is(#overview, #rooms, #reservation, #stay-terms, #location, #reviews) {
-  scroll-margin-top: 6.5rem;
+  scroll-margin-top: calc(var(--listing-sticky-offset) + 1rem);
 }
 
 .room-details-facts,
@@ -1951,9 +1963,32 @@
   }
 }
 
-@media (min-width: 992px) and (min-height: 850px) {
+@media (min-width: 992px) and (min-height: 560px) {
   .room-details-booking-card {
     position: sticky;
-    top: 6rem;
+    top: calc(var(--listing-sticky-offset) + 1rem);
+    max-height: calc(100dvh - var(--listing-sticky-offset) - var(--listing-bottom-inset) - 1rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
+}
+
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .room-details .listing-gallery-frame {
+      view-timeline-name: --listing-gallery-view;
+    }
+
+    .room-details .listing-gallery-frame .carousel-item .ratio > :is(img, svg) {
+      animation: listing-photo-drift linear both;
+      animation-timeline: --listing-gallery-view;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes listing-photo-drift {
+  from { transform: scale(1.025); }
+  to { transform: translateY(3%) scale(1.09); }
 }
