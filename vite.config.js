@@ -7,6 +7,7 @@ export default defineConfig(({ command, mode }) => {
   // folder isn't C:\wamp64\www\RoomeaseV2).
   const env = loadEnv(mode, process.cwd(), '')
   const wamp = new URL(env.ROOMEASE_WAMP_URL || 'http://localhost/RoomeaseV2/')
+  let assetBase = './'
 
   return {
     // The build uses relative paths ('./assets/…') so it works from any folder under
@@ -18,13 +19,16 @@ export default defineConfig(({ command, mode }) => {
       // instead of after the CSS has been parsed, so the headline doesn't swap fonts a moment later.
       {
         name: 'preload-fonts',
+        configResolved(config) {
+          assetBase = config.base
+        },
         transformIndexHtml: {
           order: 'post',
           handler(html, ctx) {
             if (!ctx.bundle) return
             return Object.keys(ctx.bundle)
               .filter((file) => /(abril-fatface-latin-400|open-sans-latin-wght)-normal.*\.woff2$/.test(file))
-              .map((file) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: './' + file }, injectTo: 'head' }))
+              .map((file) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: assetBase + file }, injectTo: 'head' }))
           },
         },
       },

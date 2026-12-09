@@ -121,6 +121,21 @@ Before other people use RoomEase (on your network, through ngrok, or on a host),
 
 See the [security checklist](docs/security-checklist.md) for the security review findings and verification steps.
 
+### Vercel frontend
+
+The checked-in `vercel.json` builds the React frontend and serves direct links such as `/rooms` and `/rooms/sunrise`. The PHP API, admin panel, uploaded photos, and MySQL run on your PHP hosting. Vercel cannot reach a backend running only at `localhost` on your computer. While the API is unavailable, Browse shows a retry message.
+
+The simplest full deployment serves the built frontend and PHP together from an HTTPS PHP host. To keep the frontend on Vercel, deploy the PHP app on a public HTTPS origin and add two rewrites **before** the existing fallback in `vercel.json`. Replace the example origin and folder with your PHP deployment address.
+
+```json
+[
+  { "source": "/backend/api/:path*", "destination": "https://php.example.org/RoomeaseV2/backend/api/:path*" },
+  { "source": "/backend/uploads/:path*", "destination": "https://php.example.org/RoomeaseV2/backend/uploads/:path*" }
+]
+```
+
+Set `VITE_ADMIN_URL` in Vercel to the HTTPS URL of the PHP admin panel and redeploy. Keep database and email credentials on the PHP host. Verify that `/backend/api/listings/catalog` on the Vercel address returns RoomEase JSON, then check Browse and sign-in. If you enable Google sign-in, verify its registered callback and return URL for the deployment. [PHP production setup](#going-live)
+
 ### While developing (React with live reload)
 
 ```bash
@@ -271,7 +286,7 @@ src/
 - **Reset a disposable local demo:** reimport `database/roomease.sql`, which replaces the database tables, then import `database/demo-data.sql` for sample records. In offline demo mode (`VITE_USE_API=false`), Settings → *Reset demo data* resets the browser’s demo records.
 - **Maps** use free OpenStreetMap tiles, so they need an internet connection. Pin locations are approximate. If tiles can't load, the pins still show.
 - **Photos:** landlords can upload up to 5 photos per listing. The browser shrinks them first; the API checks each one, re-draws it with PHP's GD extension and saves it in `backend/uploads/listings/`. In demo mode (`VITE_USE_API=false`) they are kept in the browser, which holds roughly 5 MB. Without photos, illustrations are shown.
-- **Serving the site:** this is a single-page app with browser routing. On WAMP, `.htaccess` sends every page address to `index.php`, which serves `dist/index.html` with the right folder filled in. It also keeps the source, `database/` and config files from being opened in the browser. Another host must also serve the page for every app address (e.g. a rewrite rule on Vercel or Netlify).
+- **Serving the site:** on WAMP, `.htaccess` sends app routes to `index.php`, which serves `dist/index.html` with the site folder filled in and keeps source and configuration files private. The [Vercel setup](#vercel-frontend) covers frontend-only hosting.
 
 - **AdminLTE** (MIT licence) is included under `backend/admin/dist` and `backend/admin/plugins`. Only the files the pages load were copied; the rest of the template's plugins can be added from the original AdminLTE download if a page needs one.
 

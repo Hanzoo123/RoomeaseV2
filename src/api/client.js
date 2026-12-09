@@ -1,4 +1,5 @@
 import { API_URL } from '../config/api'
+import { normalizeApiResponse } from './response'
 
 // The CSRF token from the last answer that carried one (GET /auth/me, sign-in, sign-up).
 // It goes back in the X-CSRF-Token header of every request that changes something.
@@ -49,27 +50,20 @@ async function request(path, { method = 'GET', body } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch {
-    return { ok: false, status: 0, error: 'Can’t reach the RoomEase server. Is WAMP running?' }
+    return { ok: false, status: 0, error: 'Can’t reach the RoomEase server. Please try again.' }
   }
 
   let payload = null
   try {
     payload = await response.json()
   } catch {
-    // Not JSON: usually a WAMP error page.
+    // A web host may answer an unavailable API route with an HTML error page.
   }
-  if (!payload) {
-    return {
-      ok: false,
-      status: response.status,
-      error: response.status === 404 ? 'The RoomEase API wasn’t found. Is the project inside C:\\wamp64\\www?' : 'The server sent an unexpected answer. Please try again.',
-    }
-  }
+  const result = normalizeApiResponse(payload, response.status)
   // A session check started before sign-in can finish after the token rotated.
-  if (payload.data?.csrfToken && (path !== '/auth/me' || csrfToken === previousToken)) {
-    csrfToken = payload.data.csrfToken
+  const token = result.ok ? result.data?.csrfToken : null
+  if (typeof token === 'string' && token && (path !== '/auth/me' || csrfToken === previousToken)) {
+    csrfToken = token
   }
-  return payload.ok
-    ? { ok: true, status: response.status, data: payload.data }
-    : { ok: false, status: response.status, error: payload.error, fields: payload.fields, code: payload.code }
+  return result
 }
