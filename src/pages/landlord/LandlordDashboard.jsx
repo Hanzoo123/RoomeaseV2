@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, CalendarDays, Plus } from 'lucide-react'
+import { Building2, CalendarDays } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
 import { dayCount, landlordKpis, landlordQueue } from '../../data/insights'
-import HouseArt from '../../components/illustrations/HouseArt'
 import { Kpi } from '../../components/dashboard/Kpi'
 import { NeedsYou } from '../../components/dashboard/NeedsYou'
 import { PropertyCard } from '../../components/dashboard/PropertyCard'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
-import { photo } from '../../components/site/SiteParts'
 import { EmptyState, SectionHeader, WelcomeBanner } from '../../components/ui'
 
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
@@ -45,7 +43,12 @@ export default function LandlordDashboard() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle={bannerLine(kpis)} art={<HouseArt variant={0} />} image={photo('pages/contact-header')} />
+      <WelcomeBanner
+        title={`Welcome back, ${user.firstName}!`}
+        subtitle={bannerLine(kpis)}
+        actionLabel="Add listing"
+        actionTo="/landlord/add-listing"
+      />
 
       <div className="row g-3">
         <div className="col-6 col-lg-3">
@@ -105,21 +108,7 @@ export default function LandlordDashboard() {
       </section>
 
       <section>
-        <SectionHeader
-          title="My Boarding Houses"
-          action={
-            <div className="d-flex align-items-center gap-3">
-              <Link to="/landlord/add-listing" className="btn btn-sm btn-outline-secondary text-nowrap">
-                <Plus size={14} aria-hidden="true" />
-                Add listing
-              </Link>
-              <Link to="/landlord/listings" className="arrow-link">
-                View All
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          }
-        />
+        <SectionHeader title="My Boarding Houses" actionTo="/landlord/listings" />
         {!myListingsReady ? (
           <div className="placeholder-glow" aria-busy="true" aria-label="Loading your listings">
             <span className="placeholder rounded-4 w-100" style={{ height: '8rem' }} />

@@ -6,12 +6,10 @@ import { useData } from '../../context/DataContext'
 import { AREAS, formatPeso, LOCATIONS, ROOM_TYPES } from '../../data/mockData'
 import { boarderSteps, recommendRooms } from '../../data/insights'
 import { NextSteps } from '../../components/dashboard/NextSteps'
-import RoomArt from '../../components/illustrations/RoomArt'
 import StreetArt from '../../components/illustrations/StreetArt'
 import { ListingsLoading } from '../../components/listings/ListingsStatus'
 import RoomCard from '../../components/listings/RoomCard'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
-import { photo } from '../../components/site/SiteParts'
 import { SectionHeader, WelcomeBanner } from '../../components/ui'
 
 const DEFAULT_FILTERS = { location: '', min: '1000', max: '10000', roomType: '' }
@@ -106,12 +104,19 @@ export default function BoarderDashboard() {
 
   return (
     <div className="d-flex flex-column gap-4">
-      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle={bannerLine(steps, myReservations.length > 0)} art={<RoomArt variant="single" />} image={photo('pages/about-cta')} />
+      <WelcomeBanner
+        title={`Welcome back, ${user.firstName}!`}
+        subtitle={bannerLine(steps, myReservations.length > 0)}
+        actionLabel="Browse rooms"
+        actionTo="/boarder/browse"
+      />
 
       <section>
         <SectionHeader title="Your move" subtitle="Replies, messages and requests that still need something from you." actionLabel="All requests" actionTo="/boarder/reservations" />
         <NextSteps steps={steps} hasRequests={myReservations.length > 0} />
       </section>
+
+      <SearchPanel />
 
       <section>
         <SectionHeader
@@ -139,8 +144,6 @@ export default function BoarderDashboard() {
           <ListingsLoading />
         )}
       </section>
-
-      <SearchPanel />
 
       <section>
         <SectionHeader title="Popular Locations" actionTo="/boarder/browse" />

@@ -11,8 +11,8 @@ ChartJS.defaults.font.family = '"Inter Variable", system-ui, sans-serif'
 
 // Chart chrome per theme: recessive hairline grid, secondary-ink text, card surface for gaps.
 const THEMES = {
-  light: { text: '#66728a', grid: '#e4e8f1', surface: '#ffffff', accent: '#16703f', tooltipBg: '#0f1b33' },
-  dark: { text: '#9aa4b5', grid: '#2b3445', surface: '#161d28', accent: '#6fd39b', tooltipBg: '#000000' },
+  light: { text: '#78716c', grid: '#e7e5e4', surface: '#ffffff', accent: '#0284c7', tooltipBg: '#1c1917' },
+  dark: { text: '#a8a29e', grid: '#292524', surface: '#1c1917', accent: '#38bdf8', tooltipBg: '#0c0a09' },
 }
 
 function useChartTheme() {

@@ -42,27 +42,17 @@ export function StatCard({ icon: Icon, value, label, iconClassName, filled = fal
   )
 }
 
-// Photo banner at the top of a dashboard (falls back to the illustration when there is no photo).
-export function WelcomeBanner({ title, subtitle, art, image }) {
-  if (image) {
-    return (
-      <section className="welcome-hero">
-        <img src={image} alt="" />
-        <div className="shade" />
-        <div className="welcome-body">
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </div>
-      </section>
-    )
-  }
+export function WelcomeBanner({ title, subtitle, actionLabel, actionTo }) {
   return (
-    <section className="card welcome-banner">
-      <div className="welcome-art">{art}</div>
-      <div className="welcome-text position-relative px-4 pb-4 pt-1 p-sm-5">
-        <h1 className="h3 fw-bold tracking-tight mb-2">{title}</h1>
+    <section className="card dashboard-welcome">
+      <div>
+        <h1 className="mb-2">{title}</h1>
         <p className="text-body-secondary mb-0">{subtitle}</p>
       </div>
+      <Link to={actionTo} className="btn btn-primary">
+        {actionLabel}
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </section>
   )
 }

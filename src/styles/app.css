@@ -1,12 +1,66 @@
 /*
- * The signed-in pages (boarder and landlord dashboards) and the sign-in pages, in the same
- * template look as the public site (see site.css): serif headings, pill buttons, big rounded
- * cards, photo banners and dark navy bands. Each role keeps its own colors through the
- * --accent / --sidebar variables (blue for boarders, green for landlords).
- * The .site class on their wrappers also switches on the shared skin in site-pages.css.
+ * Signed-in dashboard surfaces and controls, plus the separate sign-in page styles.
+ * Dashboard tokens adapt shadcn preset b5LCPLkH2 (Rhea, Stone, Blue, Sky, Inter)
+ * to the existing Bootstrap components.
  */
 
 /* ---------- Shell ---------- */
+.site.app-site {
+  --f-body: "Inter Variable", system-ui, sans-serif;
+  --f-display: var(--f-body);
+  --ink: oklch(0.147 0.004 49.25);
+  --muted: oklch(0.553 0.013 58.071);
+  --line: oklch(0.923 0.003 48.717);
+  --dashboard-input: var(--line);
+  --dashboard-hover: oklch(0.97 0.001 106.424);
+  --sidebar: oklch(0.985 0.001 106.423);
+  --accent: oklch(0.488 0.243 264.376);
+  --accent-rgb: 29, 78, 216;
+  --accent-hover: oklch(0.424 0.199 265.638);
+  --accent-soft: oklch(0.97 0.014 254.604);
+  --accent-light: oklch(0.707 0.165 254.624);
+  --accent-end: oklch(0.546 0.245 262.881);
+  --page: var(--sidebar);
+  --site-bg: white;
+  --site-surface: white;
+  --site-frame: var(--site-surface);
+  --site-dark: oklch(0.147 0.004 49.25);
+  --site-dark-2: oklch(0.268 0.007 34.298);
+  --site-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --dashboard-radius: 0.625rem;
+  --r-card: min(24px, calc(var(--dashboard-radius) + 1rem));
+  --r-box: calc(var(--dashboard-radius) + 0.25rem);
+  --r-btn: calc(var(--dashboard-radius) + 0.5rem);
+  --r-field: var(--r-btn);
+  --r-area: var(--r-btn);
+  --bs-body-bg: var(--site-bg);
+  --bs-body-color: var(--ink);
+  --bs-body-color-rgb: 12, 10, 9;
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--muted);
+  --bs-secondary-bg: var(--dashboard-hover);
+  --bs-tertiary-bg: var(--sidebar);
+}
+
+[data-bs-theme="dark"] .site.app-site {
+  --ink: oklch(0.985 0.001 106.423);
+  --muted: oklch(0.709 0.01 56.259);
+  --line: rgb(255 255 255 / 10%);
+  --dashboard-input: rgb(255 255 255 / 15%);
+  --dashboard-hover: oklch(0.268 0.007 34.298);
+  --sidebar: oklch(0.216 0.006 56.043);
+  --accent: oklch(0.424 0.199 265.638);
+  --accent-rgb: 144, 193, 255;
+  --accent-hover: oklch(0.488 0.243 264.376);
+  --accent-soft: oklch(0.25 0.07 264);
+  --site-bg: oklch(0.147 0.004 49.25);
+  --site-surface: var(--sidebar);
+  --bs-body-color-rgb: 250, 250, 249;
+  --bs-link-color: var(--accent-light);
+  --bs-link-hover-color: var(--ink);
+  --bs-primary-text-emphasis: var(--accent-light);
+}
+
 .app-site .app-shell {
   background: var(--site-bg);
 }
@@ -19,75 +73,83 @@
   max-width: 76rem;
 }
 
+.app-site :is(h1, h2) {
+  font-weight: 600 !important;
+  letter-spacing: -0.025em;
+}
+
 /* Sidebar */
-.sidebar-brand .site-logo .brand-logo {
-  --logo-h: 40px;
+.app-site .sidebar-panel {
+  color: var(--ink);
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+}
+
+.sidebar-header {
+  padding: 1.5rem 1.5rem 1.25rem;
 }
 
 .sidebar-brand small {
   display: block;
-  margin-top: 0.5rem;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.62);
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .app-site .sidebar-link {
-  padding: 0.75rem 1.15rem;
+  padding: 0.55rem 0.75rem;
   border-radius: var(--r-box);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-site .sidebar-link:hover,
+.app-site .sidebar-link.active {
+  color: var(--ink);
+  background-color: var(--dashboard-hover);
+  box-shadow: none;
 }
 
 .app-site .sidebar-link.active {
-  background-color: var(--sidebar-active);
+  font-weight: 650;
 }
 
 /* Top bar */
 .app-site .topbar {
   background-color: var(--site-surface);
   border-bottom: 1px solid var(--line) !important;
-  box-shadow: 0 8px 26px rgba(15, 27, 51, 0.04);
-  /* Already a solid colour here, so the blur from the base rule would only cost paint time. */
   backdrop-filter: none;
 }
 
+.app-site :is(.form-control, .form-select):not(.is-invalid),
 .app-site .topbar-search .form-control {
   border-color: transparent;
-  background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
+  background-color: color-mix(in oklch, var(--dashboard-input) 50%, transparent);
+}
+
+.app-site .topbar-search .form-control {
   padding-left: 2.75rem;
 }
 
-[data-bs-theme="dark"] .site .topbar-search .form-control {
-  background-color: var(--bs-secondary-bg);
-}
-
-.app-site .topbar-search .form-control:focus {
-  border-color: var(--accent);
+.app-site :is(.form-control, .form-select):not(.is-invalid):focus {
+  border-color: rgba(var(--accent-rgb), 0.65);
   background-color: var(--site-surface);
 }
 
-/* Footer: the template's dark band */
 .app-footer {
-  background: var(--site-dark);
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .app-footer a {
-  color: rgba(255, 255, 255, 0.78);
+  color: inherit;
   text-decoration: none;
 }
 
 .app-footer a:hover {
-  color: #fff;
+  color: var(--ink);
   text-decoration: underline;
 }
 
@@ -129,6 +191,12 @@
 .section-head .arrow-link {
   flex: none;
   white-space: nowrap;
+}
+
+.app-site .section-head .arrow-link {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .section-head h2 {
@@ -182,56 +250,20 @@
   font-size: 0.9rem;
 }
 
-.welcome-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-card);
-  background: var(--site-dark);
-  color: #fff;
-  box-shadow: var(--site-shadow);
+.dashboard-welcome {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
 }
 
-.welcome-hero > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.dashboard-welcome h1 {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
 }
 
-.welcome-hero .shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--site-dark) 94%, transparent) 0%,
-    color-mix(in srgb, var(--site-dark) 72%, transparent) 50%,
-    color-mix(in srgb, var(--site-dark) 28%, transparent) 100%
-  );
-}
-
-.welcome-body {
-  position: relative;
-  padding: 3.25rem 2.5rem;
-}
-
-.welcome-hero h1 {
-  margin: 0 0 0.75rem;
-  color: #fff;
-  font-size: clamp(2rem, 1.2rem + 2.6vw, 3.1rem);
-}
-
-.welcome-hero p {
-  max-width: 30rem;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.88);
-  line-height: 1.7;
-}
-
-@media (max-width: 575.98px) {
-  .welcome-body {
-    padding: 2.25rem 1.5rem;
-  }
+.dashboard-welcome .btn {
+  min-height: 2.75rem;
 }
 
 .app-site .cta-accent {
@@ -248,7 +280,7 @@
   font-weight: 400 !important;
 }
 
-/* Form boxes in the dashboards: soft pills like the contact form */
+/* Dashboard fields use the Rhea control radius. */
 .app-site .form-control,
 .app-site .form-select {
   border-radius: var(--r-field);
@@ -475,25 +507,16 @@
 }
 
 .step-card {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.5rem;
   height: 100%;
-  padding: 1.35rem 1.5rem 1.35rem 1.75rem;
-  overflow: hidden;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
-}
-
-.step-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 6px;
-  background: var(--tone);
 }
 
 .step-title {
@@ -533,6 +556,7 @@
   align-items: flex-start;
   gap: 1rem;
   padding: 1.1rem 1.35rem;
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
@@ -582,6 +606,7 @@
   height: 100%;
   padding: 1.35rem 1.5rem;
   border-radius: var(--r-card);
+  border: 1px solid var(--line);
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
   color: inherit;
@@ -600,16 +625,16 @@ a.kpi:hover {
 .kpi-label {
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .kpi-value {
   margin: 0.7rem 0 0.5rem;
   font-family: var(--f-display);
   font-size: 2.3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
@@ -751,10 +776,7 @@ a.kpi:hover {
   }
 }
 
-/* ---------- Dashboards: minimal corners ----------
-   The dashboards use a small, square-ish corner scale; the public site and the sign-in pages
-   keep the softer template look (site.css, site-pages.css). To change the dashboards, edit
-   the tokens below. Circles (avatars, heart buttons) stay round. */
+/* Corner fallbacks for content outside the dashboard preset. */
 :root {
   --r-card: 8px; /* cards, panels, modals, banners */
   --r-box: 6px; /* buttons, fields, tabs, inner boxes, thumbnails */
@@ -776,6 +798,7 @@ a.kpi:hover {
 .app-site .card {
   --bs-card-border-radius: var(--r-card);
   --bs-card-inner-border-radius: calc(var(--r-card) - 1px);
+  border: 1px solid var(--line);
 }
 
 .app-site .badge {
@@ -835,6 +858,33 @@ a.kpi:hover {
 
 .app-site .btn {
   --bs-btn-border-radius: var(--r-btn);
+  --bs-btn-font-size: 0.875rem;
+  --bs-btn-font-weight: 500;
+  --bs-btn-padding-x: 0.875rem;
+  --bs-btn-padding-y: 0.5rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.app-site .btn-sm {
+  --bs-btn-font-size: 0.8125rem;
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-padding-y: 0.3rem;
+}
+
+.app-site .btn-primary {
+  --bs-btn-color: oklch(0.97 0.014 254.604);
+  --bs-btn-hover-color: white;
+  --bs-btn-active-color: white;
+}
+
+[data-bs-theme="dark"] .app-site .avatar-soft {
+  color: var(--bs-primary-text-emphasis);
+}
+
+.app-site :is(.icon-btn, .sidebar-link, .kpi):focus-visible {
+  outline: 2px solid var(--bs-primary-text-emphasis);
+  outline-offset: 2px;
 }
 
 .app-site .filter-box,

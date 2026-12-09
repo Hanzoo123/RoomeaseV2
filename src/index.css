@@ -331,50 +331,7 @@ body {
   background-color: var(--page);
 }
 
-.sidebar-art {
-  width: 10rem;
-}
-
 /* Brand surfaces */
-
-.welcome-banner {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(to right, var(--accent-soft), var(--bs-body-bg) 60%);
-}
-
-.welcome-art {
-  height: 9rem;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
-}
-
-.welcome-art > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-@media (min-width: 576px) {
-  .welcome-banner {
-    flex-direction: row;
-    align-items: center;
-    min-height: 210px;
-  }
-
-  .welcome-art {
-    position: absolute;
-    inset: 0 0 0 auto;
-    height: auto;
-    aspect-ratio: 2 / 1;
-    max-width: 58%;
-    mask-image: linear-gradient(to right, transparent, #000 35%);
-  }
-
-  .welcome-text {
-    max-width: 55%;
-  }
-}
-
 .cta-soft {
   background: linear-gradient(to right, var(--accent-soft), var(--bs-body-bg));
   border: 1px solid rgba(var(--accent-rgb), 0.15);

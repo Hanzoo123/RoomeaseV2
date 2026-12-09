@@ -2,8 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
-import { SidebarArt } from '../illustrations/BrandArt'
-import Logo, { LogoMark } from '../ui/Logo'
+import Logo from '../ui/Logo'
 
 function SidebarContent({ role, onNavigate, onClose }) {
   const { counts } = useData()
@@ -11,14 +10,12 @@ function SidebarContent({ role, onNavigate, onClose }) {
 
   return (
     <div className="sidebar-panel">
-      <div className="d-flex align-items-center justify-content-between px-4 py-4">
+      <div className="sidebar-header d-flex align-items-center justify-content-between gap-3">
         <div className="sidebar-brand">
-          <span className="site-logo">
-            <Logo tone="light" />
-          </span>
-          <small>{meta.tagline}</small>
+          <Logo tone="brand" height={30} />
+          <small>{meta.label} workspace</small>
         </div>
-        {onClose && <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Close menu" />}
+        {onClose && <button type="button" className="btn-close" onClick={onClose} aria-label="Close menu" />}
       </div>
 
       <nav aria-label="Main" className="flex-grow-1 overflow-y-auto px-3 d-flex flex-column gap-1">
@@ -38,20 +35,6 @@ function SidebarContent({ role, onNavigate, onClose }) {
           )
         })}
       </nav>
-
-      <div className="px-4 pt-4 pb-3 text-center">
-        <SidebarArt className="sidebar-art mx-auto d-block" />
-        <p className="small text-white text-opacity-75 lh-sm mt-3 mb-0">
-          {meta.sidebarCaption[0]}
-          <br />
-          {meta.sidebarCaption[1]}
-        </p>
-      </div>
-
-      <div className="d-flex align-items-center gap-2 border-top border-white border-opacity-10 px-4 py-3 small fw-semibold">
-        <LogoMark size={20} />
-        RoomEase
-      </div>
     </div>
   )
 }

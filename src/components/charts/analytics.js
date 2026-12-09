@@ -5,8 +5,8 @@ export const STATUS_ORDER = ['Approved', 'Pending', 'Declined', 'Cancelled']
 
 // Fixed status colors (never reused for other series). Always shown with labels.
 export const STATUS_COLORS = {
-  light: { Approved: '#0ca30c', Pending: '#fab219', Declined: '#d03b3b', Cancelled: '#8a94a6' },
-  dark: { Approved: '#0ca30c', Pending: '#fab219', Declined: '#d03b3b', Cancelled: '#7c8597' },
+  light: { Approved: '#0284c7', Pending: '#7dd3fc', Declined: '#075985', Cancelled: '#a8a29e' },
+  dark: { Approved: '#38bdf8', Pending: '#7dd3fc', Declined: '#0369a1', Cancelled: '#a8a29e' },
 }
 
 const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'short' })

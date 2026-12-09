@@ -33,10 +33,13 @@ export function NextSteps({ steps, hasRequests }) {
       </div>
     )
   }
+  let columnClass = 'col-lg-6'
+  if (steps.length === 1) columnClass = 'col-12'
+  if (steps.length === 3) columnClass = 'col-lg-6 col-xl-4'
   return (
     <div className="row g-3">
       {steps.map((step) => (
-        <div key={step.key} className={steps.length === 1 ? 'col-12' : 'col-lg-6'}>
+        <div key={step.key} className={columnClass}>
           <article className="step-card" data-tone={step.tone}>
             <span className="tone-chip">{step.label}</span>
             <h3 className="step-title">{step.title}</h3>
