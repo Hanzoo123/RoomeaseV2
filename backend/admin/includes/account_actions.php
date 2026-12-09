@@ -16,21 +16,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['account_action'])) {
     // Admin accounts are managed under User Management, by super admins.
     flash('That account can’t be changed here.', 'error');
   } elseif ($_POST['account_action'] === 'deactivate') {
-    if (mb_strlen($reason) < 10) {
+    if (!$account['is_active']) {
+      // A stale page or a double click: keep the first reason and don't log it twice.
+      flash(full_name($account) . ' is already deactivated, so nothing was changed.', 'warning');
+    } elseif (mb_strlen($reason) < 10) {
       flash('Write at least a short sentence explaining why.', 'error');
     } else {
-      $pdo->prepare('UPDATE users SET is_active = 0, deactivation_reason = ?, updated_by = ? WHERE user_id = ?')
-        ->execute([mb_substr($reason, 0, 500), current_admin_id(), $id]);
-      // Signs them out of the React app on every device.
-      $pdo->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([$id]);
-      audit($pdo, 'user.deactivated', 'user', $id, full_name($account), $reason);
-      flash(full_name($account) . ' was deactivated and can no longer sign in.', 'info');
+      $reason = mb_substr($reason, 0, 500);
+      $update = $pdo->prepare('UPDATE users SET is_active = 0, deactivation_reason = ?, updated_by = ? WHERE user_id = ? AND is_active = 1');
+      $update->execute([$reason, current_admin_id(), $id]);
+      if ($update->rowCount()) {
+        // Signs them out of the React app on every device.
+        $pdo->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([$id]);
+        audit($pdo, 'user.deactivated', 'user', $id, full_name($account), $reason);
+        flash(full_name($account) . ' was deactivated and can no longer sign in.', 'info');
+      } else {
+        flash(full_name($account) . ' was just changed by someone else, so nothing was changed here.', 'warning');
+      }
     }
   } elseif ($_POST['account_action'] === 'activate') {
-    $pdo->prepare('UPDATE users SET is_active = 1, deactivation_reason = NULL, updated_by = ? WHERE user_id = ?')
-      ->execute([current_admin_id(), $id]);
-    audit($pdo, 'user.activated', 'user', $id, full_name($account));
-    flash(full_name($account) . ' can sign in again.');
+    if ($account['is_active']) {
+      flash(full_name($account) . ' is already active, so nothing was changed.', 'warning');
+    } else {
+      $update = $pdo->prepare('UPDATE users SET is_active = 1, deactivation_reason = NULL, updated_by = ? WHERE user_id = ? AND is_active = 0');
+      $update->execute([current_admin_id(), $id]);
+      if ($update->rowCount()) {
+        audit($pdo, 'user.activated', 'user', $id, full_name($account));
+        flash(full_name($account) . ' can sign in again.');
+      } else {
+        flash(full_name($account) . ' was just changed by someone else, so nothing was changed here.', 'warning');
+      }
+    }
+  } else {
+    flash('Unknown action.', 'error');
   }
   go($back['page'], $back['params']);
 }

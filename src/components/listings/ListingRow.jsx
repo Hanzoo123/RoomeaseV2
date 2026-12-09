@@ -21,7 +21,7 @@ export default function ListingRow({ listing, children }) {
           </div>
           {listing.approval === 'Rejected' && !listing.removed && listing.rejectionReason && (
             <p className="small text-danger-emphasis mt-1 mb-0">
-              <strong>Needs changes:</strong> {listing.rejectionReason}
+              <strong>Admin feedback</strong><br /> {listing.rejectionReason}
             </p>
           )}
           <p className="small text-body-secondary mt-1 mb-1">
@@ -34,12 +34,12 @@ export default function ListingRow({ listing, children }) {
             Available: {listing.availableRooms} of {listing.totalRooms} rooms
           </span>
         </div>
-        <div className="d-flex gap-3 align-self-end small fw-medium">
+        <div className="d-flex flex-wrap justify-content-end gap-3 align-self-end small fw-medium">
           {children}
           {!listing.removed && (
             <Link to={`/landlord/listings/${listing.id}/edit`} className="d-inline-flex align-items-center gap-1 text-reset-link">
               <SquarePen size={16} aria-hidden="true" />
-              Edit
+              {listing.approval === 'Rejected' ? 'Edit and resubmit' : 'Edit'}
             </Link>
           )}
           <Link to={`/landlord/listings/${listing.id}`} className="d-inline-flex align-items-center gap-1 text-reset-link">

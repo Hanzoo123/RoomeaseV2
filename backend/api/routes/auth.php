@@ -33,6 +33,7 @@ function validate_person($requirePhone)
     $fields['name'] = 'Enter your first and last name.';
   }
   if (!valid_email($email)) $fields['email'] = 'Enter a valid email address.';
+  elseif (production_demo_account(['email' => $email])) $fields['email'] = 'Use your own email address.';
   if (($requirePhone || $phoneInput !== '') && !$phone) $fields['phone'] = 'Enter an 11-digit mobile number starting with 09, e.g. 0917 123 4567.';
   // First word is the first name, the rest the last name ("Juan Dela Cruz" → Juan / Dela Cruz).
   return [$fields, ['first' => $parts[0], 'last' => implode(' ', array_slice($parts, 1)), 'email' => $email, 'phone' => $phone]];
@@ -94,7 +95,7 @@ function route_login()
   $account = $stmt->fetch();
   // Check a password even when there's no account, so the answer takes as long either way.
   $hash = $account['password_hash'] ?? '$2y$10$ATdeEpZfCcYF0BEoYT3V.eeFluE/DF55SncJjt9OB2STt5WRZagge';
-  if (!password_verify($password, $hash) || !$account) {
+  if (!password_verify($password, $hash) || !$account || production_demo_account($account)) {
     record_try('login', $email, $account['user_id'] ?? null);
     fail(401, 'Incorrect email or password.');
   }
@@ -111,7 +112,18 @@ function route_login()
 
   clear_tries('login', $email);
   if (password_needs_rehash($account['password_hash'], PASSWORD_DEFAULT)) {
-    db()->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $account['user_id']]);
+    $newHash = password_hash($password, PASSWORD_DEFAULT);
+    $update = db()->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND password_hash = ?');
+    $update->execute([$newHash, $account['user_id'], $account['password_hash']]);
+    if (!$update->rowCount()) {
+      // Another login or password change won the update. Verify the current credential.
+      $account = load_account($account['user_id']);
+      if (!account_can_sign_in($account) || !password_verify($password, $account['password_hash'])) {
+        fail(401, 'Your account changed. Please sign in again.');
+      }
+    } else {
+      $account['password_hash'] = $newHash;
+    }
   }
   start_signed_in_session($account);
   if (!empty(body()['remember'])) issue_remember_cookie($account['user_id']);
@@ -131,15 +143,7 @@ function route_logout()
 
 // ---------- Forgot password: email → 6-digit code → new password ----------
 
-// When the code can't be emailed, it can be shown on screen, but only to this computer
-// (config/app.php, ROOMEASE_SHOW_RESET_CODES).
-function reset_codes_on_screen()
-{
-  $config = require __DIR__ . '/../../config/app.php';
-  return !empty($config['show_reset_codes_on_screen']) && in_array(client_ip(), ['127.0.0.1', '::1'], true);
-}
-
-// POST /auth/forgot { email }. Answers the same whether or not the email has an account.
+// POST /auth/forgot { email }. Codes go only to the account's email address.
 function route_forgot()
 {
   $email = input('email');
@@ -151,28 +155,19 @@ function route_forgot()
   $stmt = db()->prepare("SELECT * FROM users WHERE email = ? AND is_active = 1 AND deleted_at IS NULL AND role IN ('boarder', 'landlord')");
   $stmt->execute([$email]);
   $account = $stmt->fetch();
-  $code = null;
-  $emailed = null;
-  if ($account) {
+  if (account_can_sign_in($account)) {
     // An earlier code stops working once a new one is asked for.
     db()->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$account['user_id']]);
     $code = (string) random_int(100000, 999999);
     db()->prepare('INSERT INTO password_resets (user_id, token_hash, code_hash, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL ' . RESET_CODE_MINUTES . ' MINUTE)')
       ->execute([$account['user_id'], hash('sha256', random_bytes(32)), password_hash($code, PASSWORD_DEFAULT)]);
-    $emailed = email_reset_code($account, $code);
+    email_reset_code($account, $code);
   }
-  // The answer is the same whether or not the email has an account. Only this computer
-  // sees the code (or that there is no account), and only when it wasn't emailed.
-  $onScreen = reset_codes_on_screen() && $emailed !== true;
-  ok([
-    'codeOnScreen' => $onScreen,
-    'code' => $onScreen ? $code : null,
-    // Why it wasn't emailed, e.g. "AUTH password: 535 …" (never contains the password).
-    'emailProblem' => $onScreen && is_string($emailed) ? $emailed : null,
-  ]);
+  // Keep the same response for unknown addresses and mail delivery failures.
+  ok(null);
 }
 
-// Emails a reset code. True if the mail server took it, or why not.
+// The mailer logs delivery failures for the operator.
 function email_reset_code($account, $code)
 {
   $name = $account['first_name'];
@@ -197,13 +192,13 @@ function email_reset_code($account, $code)
     . '<p style="margin:0 0 16px;">It expires in ' . $minutes . ' minutes. Never share it; RoomEase will not ask you for it.</p>'
     . '<p style="margin:0;color:#5c6b66;font-size:13.5px;">If you didn\'t ask for this, ignore this email. Your password stays the same.</p>'
     . '</div></body></html>';
-  return send_mail($account['email'], 'Your RoomEase password code', $text, $html);
+  send_mail($account['email'], 'Your RoomEase password code', $text, $html);
 }
 
 // The newest unused reset request for an email, with "live" = not expired.
 function latest_reset($email)
 {
-  $stmt = db()->prepare('SELECT r.*, r.expires_at > NOW() AS live FROM password_resets r JOIN users u ON u.user_id = r.user_id
+  $stmt = db()->prepare('SELECT u.*, r.*, r.expires_at > NOW() AS live FROM password_resets r JOIN users u ON u.user_id = r.user_id
     WHERE u.email = ? AND r.used_at IS NULL ORDER BY r.reset_id DESC LIMIT 1');
   $stmt->execute([$email]);
   return $stmt->fetch() ?: null;
@@ -216,7 +211,7 @@ function route_verify_code()
   $code = input('code');
   if (!preg_match('/^\d{6}$/', $code)) fail(422, 'Enter the 6-digit code.');
   $reset = latest_reset($email);
-  if (!$reset || !$reset['live']) fail(422, 'This code has expired. Request a new one.');
+  if (!account_can_sign_in($reset) || !$reset['live']) fail(422, 'This code has expired. Request a new one.');
   if ($reset['attempts'] >= RESET_MAX_TRIES) fail(429, 'Too many wrong tries. Request a new code.');
   if (!password_verify($code, $reset['code_hash'])) {
     db()->prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE reset_id = ?')->execute([$reset['reset_id']]);
@@ -243,7 +238,7 @@ function route_reset()
     WHERE r.token_hash = ? AND u.email = ? AND r.verified_at IS NOT NULL AND r.used_at IS NULL AND r.expires_at > NOW()');
   $stmt->execute([hash('sha256', $token), $email]);
   $row = $stmt->fetch();
-  if (!$row) fail(422, 'Your reset session expired. Start again.');
+  if (!account_can_sign_in($row)) fail(422, 'Your reset session expired. Start again.');
 
   db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = user_id WHERE user_id = ?')
     ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);

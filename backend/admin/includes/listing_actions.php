@@ -1,8 +1,14 @@
 <?php
 // Approve, send back (with a reason), remove (with a reason) or restore a listing.
 // Included by the listings table and the listing page; runs only on POST.
-// The landlord gets a notification on the website, and an email if they want one.
+//
+// Each action only works from the states its button is shown in (see listing_buttons.php).
+// A page left open, a double click or a second admin can send an action for a listing that
+// has changed since, so the state is checked again here, and the UPDATE itself repeats the
+// check. Without it a stale "Approve" would tell the landlord a removed listing is live, and
+// a stale "Send back" would pull a live listing off the site.
 require_once __DIR__ . '/../../lib/emails.php';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['listing_action'])) {
   $back = return_to('listings');
   if (!csrf_ok()) {
@@ -17,52 +23,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['listing_action'])) {
   $stmt->execute([$id]);
   $listing = $stmt->fetch();
 
+  // The states (review, live, changes, removed) each action may start from.
+  $startsFrom = [
+    'approve' => ['review', 'changes'],
+    'reject' => ['review'],
+    'remove' => ['review', 'live', 'changes'],
+    'restore' => ['removed'],
+  ];
+  $state = $listing ? listing_status($listing) : null;
+
   if (!$listing) {
     flash('That listing no longer exists.', 'error');
+  } elseif (!isset($startsFrom[$action])) {
+    flash('Unknown action.', 'error');
+  } elseif (!in_array($state['key'], $startsFrom[$action], true)) {
+    flash($listing['name'] . ' is now “' . $state['label'] . '”, so nothing was changed. The page may have been out of date.', 'warning');
   } elseif (in_array($action, ['reject', 'remove'], true) && mb_strlen($reason) < 10) {
     flash('Write at least a short sentence, so the landlord knows what to fix.', 'error');
   } else {
     $admin = current_admin_id();
     $name = $listing['name'];
     $link = '/landlord/listings/' . $id;
-    switch ($action) {
-      case 'approve':
-        $pdo->prepare("UPDATE boarding_houses SET moderation_status = 'approved', rejection_reason = NULL, moderated_at = NOW(), moderated_by = ?, updated_by = ? WHERE boarding_house_id = ?")
-          ->execute([$admin, $admin, $id]);
-        audit($pdo, 'listing.approved', 'listing', $id, $name);
-        notify($pdo, $listing['landlord_id'], 'Listing approved', "$name is now live. Boarders can find it, save it and request a room.", $link);
-        flash("$name is now live." . emailed_note(email_listing_decision($pdo, $id, 'approve')));
-        break;
-      case 'reject':
-        $pdo->prepare("UPDATE boarding_houses SET moderation_status = 'rejected', rejection_reason = ?, moderated_at = NOW(), moderated_by = ?, updated_by = ? WHERE boarding_house_id = ?")
-          ->execute([mb_substr($reason, 0, 500), $admin, $admin, $id]);
-        audit($pdo, 'listing.rejected', 'listing', $id, $name, $reason);
-        notify($pdo, $listing['landlord_id'], 'Listing needs changes', "$name: $reason", $link);
-        flash("$name was sent back to the landlord." . emailed_note(email_listing_decision($pdo, $id, 'reject', $reason)), 'info');
-        break;
-      case 'remove':
-        $pdo->prepare("UPDATE boarding_houses SET deleted_at = NOW(), deleted_by = ?, removal_reason = ? WHERE boarding_house_id = ? AND deleted_at IS NULL")
-          ->execute([$admin, mb_substr($reason, 0, 500), $id]);
-        audit($pdo, 'listing.removed', 'listing', $id, $name, $reason);
-        notify($pdo, $listing['landlord_id'], 'Listing removed', "$name was removed by an administrator: $reason", $link);
-        flash("$name was removed from the site. It can be restored later." . emailed_note(email_listing_decision($pdo, $id, 'remove', $reason)), 'info');
-        break;
-      case 'restore':
-        $pdo->prepare("UPDATE boarding_houses SET deleted_at = NULL, deleted_by = NULL, removal_reason = NULL WHERE boarding_house_id = ?")
-          ->execute([$id]);
-        audit($pdo, 'listing.restored', 'listing', $id, $name);
-        notify($pdo, $listing['landlord_id'], 'Listing restored', "$name is back on RoomEase.", $link);
-        flash("$name was restored." . emailed_note(email_listing_decision($pdo, $id, 'restore')));
-        break;
-      default:
-        flash('Unknown action.', 'error');
+    $reason = mb_substr($reason, 0, 500);
+    $message = null;
+
+    // Update, log and notify together: either all of it happens or none of it.
+    try {
+      $pdo->beginTransaction();
+      switch ($action) {
+        case 'approve':
+          $update = $pdo->prepare("UPDATE boarding_houses SET moderation_status = 'approved', rejection_reason = NULL, moderated_at = NOW(), moderated_by = ?, updated_by = ?
+            WHERE boarding_house_id = ? AND deleted_at IS NULL AND moderation_status <> 'approved'");
+          $update->execute([$admin, $admin, $id]);
+          if ($update->rowCount()) {
+            audit($pdo, 'listing.approved', 'listing', $id, $name);
+            notify($pdo, $listing['landlord_id'], 'Listing approved', "$name is now live. Boarders can find it, save it and request a room.", $link);
+            $message = ["$name is now live.", 'success'];
+          }
+          break;
+        case 'reject':
+          $update = $pdo->prepare("UPDATE boarding_houses SET moderation_status = 'rejected', rejection_reason = ?, moderated_at = NOW(), moderated_by = ?, updated_by = ?
+            WHERE boarding_house_id = ? AND deleted_at IS NULL AND moderation_status = 'pending'");
+          $update->execute([$reason, $admin, $admin, $id]);
+          if ($update->rowCount()) {
+            audit($pdo, 'listing.rejected', 'listing', $id, $name, $reason);
+            notify($pdo, $listing['landlord_id'], 'Listing needs changes', "$name: $reason", $link);
+            $message = ["$name was sent back to the landlord.", 'info'];
+          }
+          break;
+        case 'remove':
+          $update = $pdo->prepare('UPDATE boarding_houses SET deleted_at = NOW(), deleted_by = ?, removal_reason = ?, updated_by = ? WHERE boarding_house_id = ? AND deleted_at IS NULL');
+          $update->execute([$admin, $reason, $admin, $id]);
+          if ($update->rowCount()) {
+            audit($pdo, 'listing.removed', 'listing', $id, $name, $reason);
+            notify($pdo, $listing['landlord_id'], 'Listing removed', "$name was removed by an administrator: $reason", $link);
+            $message = ["$name was removed from the site. It can be restored later.", 'info'];
+          }
+          break;
+        case 'restore':
+          $update = $pdo->prepare('UPDATE boarding_houses SET deleted_at = NULL, deleted_by = NULL, removal_reason = NULL, updated_by = ? WHERE boarding_house_id = ? AND deleted_at IS NOT NULL');
+          $update->execute([$admin, $id]);
+          if ($update->rowCount()) {
+            audit($pdo, 'listing.restored', 'listing', $id, $name);
+            notify($pdo, $listing['landlord_id'], 'Listing restored', "$name is back on RoomEase.", $link);
+            $message = ["$name was restored.", 'success'];
+          }
+          break;
+      }
+      $pdo->commit();
+    } catch (Throwable $e) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      error_log('Listing action failed: ' . $e->getMessage());
+      flash('Something went wrong, so nothing was changed. Please try again.', 'error');
+      go($back['page'], $back['params']);
+    }
+
+    if ($message === null) {
+      flash("$name was just changed by someone else, so nothing was changed here.", 'warning');
+    } else {
+      // Email once the decision is committed, so delivery failures leave it intact.
+      try {
+        if (email_listing_decision($pdo, $id, $action, $reason) === true) $message[0] .= ' The landlord was emailed.';
+      } catch (Throwable $e) {
+        error_log('Listing decision email failed: ' . $e->getMessage());
+      }
+      flash($message[0], $message[1]);
     }
   }
   go($back['page'], $back['params']);
-}
-
-// " The landlord was emailed." after a decision, when the email went out.
-function emailed_note($sent)
-{
-  return $sent === true ? ' The landlord was emailed.' : '';
 }

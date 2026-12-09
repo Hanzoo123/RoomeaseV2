@@ -1,10 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, Info } from 'lucide-react'
 import { newId } from '../data/storage'
+import { exitMs, prefersReducedMotion } from '../hooks/useMotion'
+import DrawCheck from '../components/ui/DrawCheck'
 
 // Short confirmation messages using Bootstrap toasts, shown top-right and auto-dismissed.
 const ToastContext = createContext(null)
-const DURATION = 3500
+// How long a toast stays: errors longer, since they usually need reading twice.
+const DURATION = { success: 3500, info: 3500, error: 6000 }
 
 const TONES = {
   success: { icon: CircleCheck, className: 'text-success' },
@@ -12,18 +15,63 @@ const TONES = {
   info: { icon: Info, className: 'text-primary' },
 }
 
+// One toast. It dismisses itself when its time is up; a thin bar along the bottom shows how much is
+// left. While `paused` (the pointer or keyboard focus is anywhere in the stack) both the timer and
+// the bar stop, and they carry on from where they stopped.
+function ToastItem({ id, message, tone, paused, leaving, onDismiss }) {
+  const duration = DURATION[tone] ?? DURATION.info
+  const remaining = useRef(duration)
+  const { icon: Icon, className } = TONES[tone] ?? TONES.info
+
+  useEffect(() => {
+    if (paused || leaving) return undefined
+    const startedAt = performance.now()
+    const timer = setTimeout(() => onDismiss(id), remaining.current)
+    return () => {
+      clearTimeout(timer)
+      remaining.current -= performance.now() - startedAt
+    }
+  }, [paused, leaving, id, onDismiss])
+
+  return (
+    <div
+      className="toast show toast-enter border-0 shadow"
+      data-leaving={leaving || undefined}
+      role={tone === 'error' ? 'alert' : 'status'}
+      aria-live={tone === 'error' ? 'assertive' : 'polite'}
+    >
+      <div className="d-flex align-items-start">
+        <div className="toast-body d-flex align-items-start gap-2 small">
+          {tone === 'success' ? <DrawCheck ring size={18} className={`flex-shrink-0 ${className}`} /> : <Icon size={18} className={`flex-shrink-0 ${className}`} aria-hidden="true" />}
+          <span>{message}</span>
+        </div>
+        <button type="button" className="btn-close me-2 mt-2 flex-shrink-0" onClick={() => onDismiss(id)} aria-label="Close" />
+      </div>
+      <span className={`toast-progress ${className}`} style={{ '--toast-ms': `${duration}ms`, animationPlayState: paused ? 'paused' : 'running' }} aria-hidden="true" />
+    </div>
+  )
+}
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
+  // The whole stack waits while it is being read, so toasts above the one under the pointer can't
+  // expire and slide it away from the cursor.
+  const [holding, setHolding] = useState(false)
 
-  const dismiss = useCallback((id) => setToasts((current) => current.filter((item) => item.id !== id)), [])
+  // A dismissed toast fades out first (flagged `leaving`), then is removed.
+  const dismiss = useCallback((id) => {
+    const remove = () => setToasts((current) => current.filter((item) => item.id !== id))
+    if (prefersReducedMotion()) return remove()
+    setToasts((current) => current.map((item) => (item.id === id ? { ...item, leaving: true } : item)))
+    setTimeout(remove, exitMs())
+  }, [])
 
   const toast = useCallback(
     (message, tone = 'success') => {
       const id = newId('t')
       setToasts((current) => [...current.slice(-2), { id, message, tone }])
-      setTimeout(() => dismiss(id), DURATION)
     },
-    [dismiss],
+    [],
   )
 
   // DataContext dispatches this when localStorage refuses a save (usually too many photos).
@@ -36,21 +84,16 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="toast-container position-fixed toast-stack p-3">
-        {toasts.map(({ id, message, tone }) => {
-          const { icon: Icon, className } = TONES[tone] ?? TONES.info
-          return (
-            <div key={id} className="toast show toast-enter border-0 shadow" role={tone === 'error' ? 'alert' : 'status'} aria-live={tone === 'error' ? 'assertive' : 'polite'}>
-              <div className="d-flex align-items-start">
-                <div className="toast-body d-flex align-items-start gap-2 small">
-                  <Icon size={18} className={`flex-shrink-0 ${className}`} aria-hidden="true" />
-                  <span>{message}</span>
-                </div>
-                <button type="button" className="btn-close me-2 mt-2 flex-shrink-0" onClick={() => dismiss(id)} aria-label="Close" />
-              </div>
-            </div>
-          )
-        })}
+      <div
+        className="toast-container position-fixed toast-stack p-3"
+        onMouseEnter={() => setHolding(true)}
+        onMouseLeave={() => setHolding(false)}
+        onFocus={() => setHolding(true)}
+        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHolding(false)}
+      >
+        {toasts.map(({ id, message, tone, leaving }) => (
+          <ToastItem key={id} id={id} message={message} tone={tone} paused={holding} leaving={leaving} onDismiss={dismiss} />
+        ))}
       </div>
     </ToastContext.Provider>
   )

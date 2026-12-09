@@ -1,0 +1,903 @@
+/*
+ * The signed-in pages (boarder and landlord dashboards) and the sign-in pages, in the same
+ * template look as the public site (see site.css): serif headings, pill buttons, big rounded
+ * cards, photo banners and dark navy bands. Each role keeps its own colors through the
+ * --accent / --sidebar variables (blue for boarders, green for landlords).
+ * The .site class on their wrappers also switches on the shared skin in site-pages.css.
+ */
+
+/* ---------- Shell ---------- */
+.app-site .app-shell {
+  background: var(--site-bg);
+}
+
+.app-site main {
+  padding-top: 2rem !important;
+}
+
+.app-site .content-width {
+  max-width: 76rem;
+}
+
+/* Sidebar */
+.sidebar-brand .site-logo .brand-logo {
+  --logo-h: 40px;
+}
+
+.sidebar-brand small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.app-site .sidebar-link {
+  padding: 0.75rem 1.15rem;
+  border-radius: var(--r-box);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.app-site .sidebar-link.active {
+  background-color: var(--sidebar-active);
+}
+
+/* Top bar */
+.app-site .topbar {
+  background-color: var(--site-surface);
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: 0 8px 26px rgba(15, 27, 51, 0.04);
+  /* Already a solid colour here, so the blur from the base rule would only cost paint time. */
+  backdrop-filter: none;
+}
+
+.app-site .topbar-search .form-control {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
+  padding-left: 2.75rem;
+}
+
+[data-bs-theme="dark"] .site .topbar-search .form-control {
+  background-color: var(--bs-secondary-bg);
+}
+
+.app-site .topbar-search .form-control:focus {
+  border-color: var(--accent);
+  background-color: var(--site-surface);
+}
+
+/* Footer: the template's dark band */
+.app-footer {
+  background: var(--site-dark);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app-footer a {
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+}
+
+.app-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* ---------- Page parts ---------- */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+@media (min-width: 576px) {
+  .page-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.page-head h1 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.6rem);
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.section-head .arrow-link {
+  flex: none;
+  white-space: nowrap;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+}
+
+.tabs-wrap {
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.tabs-wrap .nav-link {
+  padding: 0.7rem 1.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stat-card {
+  height: 100%;
+  padding: 1.6rem 1.5rem;
+  border-radius: var(--r-card);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.stat-value {
+  margin: 1.1rem 0 0.3rem;
+  font-family: var(--f-display);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.stat-caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.welcome-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--site-dark);
+  color: #fff;
+  box-shadow: var(--site-shadow);
+}
+
+.welcome-hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.welcome-hero .shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--site-dark) 94%, transparent) 0%,
+    color-mix(in srgb, var(--site-dark) 72%, transparent) 50%,
+    color-mix(in srgb, var(--site-dark) 28%, transparent) 100%
+  );
+}
+
+.welcome-body {
+  position: relative;
+  padding: 3.25rem 2.5rem;
+}
+
+.welcome-hero h1 {
+  margin: 0 0 0.75rem;
+  color: #fff;
+  font-size: clamp(2rem, 1.2rem + 2.6vw, 3.1rem);
+}
+
+.welcome-hero p {
+  max-width: 30rem;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.7;
+}
+
+@media (max-width: 575.98px) {
+  .welcome-body {
+    padding: 2.25rem 1.5rem;
+  }
+}
+
+.app-site .cta-accent {
+  border-radius: var(--r-card) !important;
+}
+
+.app-site .modal-content {
+  border-radius: var(--r-card) !important;
+}
+
+.app-site .modal-title {
+  font-family: var(--f-display);
+  font-size: 1.35rem !important;
+  font-weight: 400 !important;
+}
+
+/* Form boxes in the dashboards: soft pills like the contact form */
+.app-site .form-control,
+.app-site .form-select {
+  border-radius: var(--r-field);
+}
+
+.app-site textarea.form-control {
+  border-radius: var(--r-area);
+}
+
+.app-site .input-icon > .form-control.rounded-3 {
+  border-radius: var(--r-field) !important;
+}
+
+/* ---------- Sign in / sign up ---------- */
+.auth-panel {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: var(--site-dark);
+}
+
+.auth-panel > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.auth-panel .shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--site-dark) 94%, transparent) 0%,
+    color-mix(in srgb, var(--site-dark) 80%, transparent) 55%,
+    color-mix(in srgb, var(--site-dark) 55%, transparent) 100%
+  );
+}
+
+.auth-panel .inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  min-height: 100vh;
+  padding: 3rem 3.5rem;
+}
+
+.auth-panel .eyebrow {
+  color: var(--accent-light);
+}
+
+.auth-panel h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.2rem, 1.4rem + 2.2vw, 3.2rem);
+}
+
+.auth-lede {
+  margin: 1.25rem 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.75;
+}
+
+.auth-points {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-weight: 500;
+}
+
+.auth-points .tick {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  flex: none;
+}
+
+.auth-copy {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.auth-main {
+  background: var(--site-bg);
+}
+
+.back-link {
+  color: var(--accent);
+}
+
+.auth-card {
+  padding: 2.5rem 2.25rem;
+  border-radius: 34px;
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+@media (max-width: 575.98px) {
+  .auth-card {
+    padding: 1.75rem 1.25rem;
+  }
+}
+
+.auth-card h1,
+.auth-card h2 {
+  font-size: 2rem;
+}
+
+.auth-card .form-label {
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.auth-card .form-control,
+.auth-card .form-select {
+  height: 3rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
+}
+
+[data-bs-theme="dark"] .site .auth-card .form-control,
+[data-bs-theme="dark"] .site .auth-card .form-select {
+  background-color: var(--bs-secondary-bg);
+}
+
+.auth-card .form-control:focus,
+.auth-card .form-select:focus {
+  border-color: var(--accent);
+  background-color: var(--site-surface);
+}
+
+.auth-card .input-icon > .form-control {
+  padding-left: 2.9rem;
+}
+
+.auth-card .input-icon > .lead-icon {
+  left: 1.15rem;
+}
+
+.auth-card .btn-primary,
+.auth-card .btn-outline-primary {
+  height: 3rem !important;
+}
+
+.auth-card .dashed-box {
+  border-radius: 24px !important;
+}
+
+.auth-card .tabs-wrap {
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
+  box-shadow: none;
+}
+
+.auth-card .tabs-wrap .nav-link {
+  padding: 0.7rem 1rem;
+}
+
+/* ---------- Dashboards: next steps, queue, rates, property cards ---------- */
+.section-sub {
+  margin: 0.3rem 0 0;
+  max-width: 44rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* A small coloured dot before a label. --tone comes from the data-tone of the element or its card. */
+[data-tone] {
+  --tone: var(--accent);
+}
+[data-tone="good"] {
+  --tone: var(--bs-success);
+}
+[data-tone="warn"] {
+  --tone: var(--bs-warning);
+}
+[data-tone="bad"] {
+  --tone: var(--bs-danger);
+}
+[data-tone="wait"] {
+  --tone: var(--muted);
+}
+
+.tone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.7rem;
+  border-radius: var(--r-tag);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--bs-body-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tone-chip::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1.35rem 1.5rem 1.35rem 1.75rem;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.step-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--tone);
+}
+
+.step-title {
+  margin: 0.15rem 0 0;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.step-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.35rem;
+  border-radius: var(--r-card);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.queue-main {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.queue-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.queue-sub {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.queue-quote {
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.queue-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.queue-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--r-card);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.kpi {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+a.kpi:hover {
+  transform: translateY(-2px);
+  color: inherit;
+}
+
+.kpi-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  margin: 0.7rem 0 0.5rem;
+  font-family: var(--f-display);
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.kpi-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: auto 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.kpi-hint[data-tone]::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.4em;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.property-card .occupancy-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.property-card .occupancy-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.property-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.property-stats strong {
+  color: var(--bs-body-color);
+}
+
+.property-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--r-box);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  font-size: 0.85rem;
+}
+
+/* House rules and cost on the listing cards. */
+.rule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.rule-chips svg {
+  color: var(--accent);
+}
+
+.move-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.move-in svg {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--accent);
+}
+
+.move-in strong {
+  color: var(--bs-body-color);
+}
+
+.reason-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--r-box);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: 0.8rem;
+  list-style: none;
+}
+
+.reason-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.reason-list svg {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--accent);
+}
+
+@media (max-width: 575.98px) {
+  .queue-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .queue-actions .btn {
+    flex: 1;
+  }
+}
+
+/* ---------- Dashboards: minimal corners ----------
+   The dashboards use a small, square-ish corner scale; the public site and the sign-in pages
+   keep the softer template look (site.css, site-pages.css). To change the dashboards, edit
+   the tokens below. Circles (avatars, heart buttons) stay round. */
+:root {
+  --r-card: 8px; /* cards, panels, modals, banners */
+  --r-box: 6px; /* buttons, fields, tabs, inner boxes, thumbnails */
+  --r-tag: 4px; /* chips, tags, badges, small counters */
+  --r-btn: 999px; /* buttons and tabs stay pill-shaped; set to var(--r-box) for square-ish ones */
+  --r-field: 999px; /* text boxes, dropdowns and search boxes */
+  --r-area: 24px; /* multi-line text boxes */
+}
+
+.app-site {
+  --bs-border-radius-sm: var(--r-tag);
+  --bs-border-radius: var(--r-box);
+  --bs-border-radius-lg: var(--r-box);
+  --bs-border-radius-xl: var(--r-card);
+  --bs-border-radius-xxl: var(--r-card);
+  --bs-border-radius-pill: 999px;
+}
+
+.app-site .card {
+  --bs-card-border-radius: var(--r-card);
+  --bs-card-inner-border-radius: calc(var(--r-card) - 1px);
+}
+
+.app-site .badge {
+  --bs-badge-border-radius: var(--r-tag);
+}
+
+.app-site .badge.rounded-pill {
+  border-radius: var(--r-tag) !important;
+}
+
+.app-site .tabs-wrap {
+  border-radius: var(--r-btn);
+}
+
+.app-site .rule-chips li {
+  border-radius: var(--r-tag);
+}
+
+.app-site .sidebar-link,
+.app-site .thumb,
+.app-site .thumb-square,
+.app-site .fact-tile,
+.app-site .choice,
+.app-site .photo-tile,
+.app-site .photo-add,
+.app-site .map-offline,
+.app-site .card .card,
+.app-site .list-card-photo,
+.app-site .drawer-switch {
+  border-radius: var(--r-box);
+}
+
+.app-site .count-badge,
+.app-site .map-pin,
+.app-site .frame img,
+.app-site .frame > svg,
+.app-site .amen-pills li {
+  border-radius: var(--r-tag);
+}
+
+.app-site .icon-tile,
+.app-site .map-shell,
+.app-site .bubble,
+.app-site .frame,
+.app-site .card,
+.app-site .list-card {
+  border-radius: var(--r-card);
+}
+
+.app-site .bubble-mine {
+  border-bottom-right-radius: 2px;
+}
+
+.app-site .bubble-theirs {
+  border-bottom-left-radius: 2px;
+}
+
+.app-site .btn {
+  --bs-btn-border-radius: var(--r-btn);
+}
+
+.app-site .filter-box,
+.app-site .pill-form .form-control,
+.app-site .pill-form .form-select {
+  border-radius: var(--r-field);
+}
+
+.app-site .pill-form textarea.form-control {
+  border-radius: var(--r-area);
+}
+
+.app-site .tabs-wrap[data-slider]::before,
+.app-site .pill-tabs[data-slider]::before,
+.app-site .nav-pills .nav-link {
+  border-radius: var(--r-btn);
+}
+
+.app-site .btn-link {
+  --bs-btn-border-radius: var(--r-box); /* text-only buttons have no shape, just a focus ring */
+}
+
+.app-site .btn.rounded-pill,
+.app-site .icon-btn,
+.app-site .pill {
+  border-radius: var(--r-btn) !important;
+}
+
+/* Listing review */
+.app-site .listing-review {
+  border: 1px solid var(--line);
+}
+
+.listing-review-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: var(--r-box);
+}
+
+.listing-review-copy {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.listing-review-note {
+  border-radius: var(--r-box);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 575.98px) {
+  .listing-review .btn {
+    width: 100%;
+  }
+}
+
+/* A reservation link lands below the dashboard header and identifies the matching receipt. */
+.reservation-record {
+  scroll-margin-top: 5rem;
+}
+
+.reservation-record:target {
+  outline: 2px solid var(--bs-link-color);
+  outline-offset: 3px;
+}

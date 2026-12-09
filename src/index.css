@@ -336,9 +336,6 @@ body {
 }
 
 /* Brand surfaces */
-.bg-sidebar-gradient {
-  background: linear-gradient(135deg, var(--sidebar), var(--sidebar-deep));
-}
 
 .welcome-banner {
   position: relative;
@@ -720,6 +717,554 @@ body {
   box-shadow: 0 12px 28px -12px rgba(15, 27, 51, 0.25);
 }
 
+/* ---------- Micro-interactions ---------- */
+/* Pressing a button, switch or icon dips it slightly. `scale` is its own property, so it adds to the
+   hover lift (transform) instead of replacing it. Dashboards dip less than the public site. */
+.btn {
+  transition:
+    color 0.15s ease-in-out,
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out,
+    scale 0.12s ease-out;
+}
+
+.form-check-input,
+.form-switch .form-check-input {
+  transition:
+    background-color 0.15s ease-in-out,
+    background-position 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out,
+    scale 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, .disabled):active {
+    scale: 0.97;
+  }
+
+  .app-site .btn:not(:disabled, .disabled):active {
+    scale: 0.98;
+  }
+
+  .form-check-input:not(:disabled):active {
+    scale: 0.9;
+  }
+
+  .icon-btn:active {
+    scale: 0.92;
+  }
+
+  .fav-btn:active {
+    scale: 0.9;
+  }
+}
+
+/* A field's label picks up the accent colour while the field has focus. */
+.form-label {
+  transition: color 0.15s ease;
+}
+
+/* The field can sit directly after the label or inside a wrapper (the sign-in fields have an icon wrapper). */
+.form-label:has(~ :is(.form-control, .form-select, .input-icon):focus-within) {
+  color: var(--accent);
+}
+
+[data-bs-theme="dark"] .form-label:has(~ :is(.form-control, .form-select, .input-icon):focus-within) {
+  color: var(--accent-light);
+}
+
+/* Tabs with one pill that slides to the selected tab (see useSlidingIndicator). Until the pill has been
+   measured, the tabs paint their own selected background, so a tab is never left looking unselected. */
+.tabs-wrap,
+.pill-tabs {
+  position: relative;
+}
+
+.tabs-wrap[data-slider]::before,
+.pill-tabs[data-slider]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--slide-w);
+  height: var(--slide-h);
+  transform: translate(var(--slide-x), var(--slide-y));
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.3);
+  pointer-events: none;
+}
+
+.tabs-wrap[data-slider-ready]::before,
+.pill-tabs[data-slider-ready]::before {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+    width 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+    height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.tabs-wrap[data-slider] .nav-link,
+.pill-tabs[data-slider] button {
+  position: relative;
+}
+
+.tabs-wrap[data-slider] .nav-link.active,
+.pill-tabs[data-slider] button.on {
+  background: transparent;
+  box-shadow: none;
+}
+
+.pill-tabs button {
+  transition: color 0.25s ease;
+}
+
+/* Toasts: a thin bar along the bottom empties as the toast runs out of time. */
+.toast {
+  position: relative;
+  overflow: hidden;
+}
+
+.toast-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.55;
+  transform-origin: left;
+  animation: toast-timer var(--toast-ms, 3500ms) linear forwards;
+}
+
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-progress {
+    display: none;
+  }
+}
+
+/* Saving a room: the heart pops and a ring spreads out from it. */
+.fav-btn {
+  position: relative;
+  transition:
+    transform 0.15s,
+    scale 0.12s ease-out;
+}
+
+.fav-btn.is-pop svg {
+  animation: heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.fav-btn.is-pop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--bs-danger);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: heart-ring 0.45s ease-out forwards;
+}
+
+@keyframes heart-pop {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.45;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes heart-ring {
+  from {
+    opacity: 0.7;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
+/* ---------- Overlays and dashboards ----------
+ * Dialogs, drawers, menus and toasts fade and slide in when they open and out when they close.
+ * The closing half works through useLingering (hooks/useMotion.js): the component stays mounted
+ * for --exit-ms with data-leaving set, which switches to the *-out animation. Leaving overlays are
+ * also `inert`, so nothing behind them gets a click while they fade. */
+:root {
+  --exit-ms: 180ms;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+
+/* Modals (Modal in components/ui) */
+.modal-backdrop {
+  animation: overlay-in 0.2s ease-out;
+}
+
+.modal-dialog {
+  animation: dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.modal-backdrop[data-leaving],
+.drawer-backdrop[data-leaving],
+.offcanvas-backdrop[data-leaving] {
+  animation: overlay-out var(--exit-ms) ease-in forwards;
+}
+
+.modal[data-leaving] .modal-dialog {
+  animation: dialog-out var(--exit-ms) ease-in forwards;
+}
+
+/* Filters panel (right) and phone menu (left) */
+.filters-drawer[data-leaving] {
+  animation: drawer-out var(--exit-ms) ease-in forwards;
+}
+
+.app-drawer.offcanvas {
+  animation: drawer-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.app-drawer.offcanvas[data-leaving] {
+  animation: drawer-out-left var(--exit-ms) ease-in forwards;
+}
+
+.offcanvas-backdrop {
+  animation: overlay-in 0.2s ease-out;
+}
+
+/* Account menu: grows from the button it hangs off */
+.dropdown-menu.show {
+  transform-origin: top right;
+  animation: menu-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dropdown-menu[data-leaving] {
+  animation: menu-out var(--exit-ms) ease-in forwards;
+}
+
+.toast[data-leaving] {
+  animation: toast-out var(--exit-ms) ease-in forwards;
+  pointer-events: none;
+}
+
+/* Dismissed notification: the row fades and its height collapses to nothing (grid rows animate
+ * from 1fr to 0fr, so no height has to be measured). A short list, so layout cost is small. */
+.notif-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.22s ease,
+    opacity 0.18s ease;
+}
+
+.notif-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.notif-row[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A new chat message rises out of the corner it was sent from. Messages already in the chat when it
+ * opens stay where they are. */
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+.bubble-in {
+  animation: bubble-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+.bubble-mine.bubble-in {
+  transform-origin: bottom right;
+}
+
+.bubble-theirs.bubble-in {
+  transform-origin: bottom left;
+}
+
+/* Digits keep their width while a stat counts up, so the number doesn't wobble. */
+.stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Delight ----------
+ * Empty states: the icon tile pops in with a ring spreading from it, the icon gives a small wiggle,
+ * the lines follow one after another, and the tile then floats gently. */
+@keyframes empty-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  60% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes empty-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes empty-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  25% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes empty-wiggle {
+  25% {
+    transform: rotate(-12deg);
+  }
+
+  60% {
+    transform: rotate(9deg);
+  }
+
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+
+.empty-state .icon-tile {
+  position: relative;
+  animation:
+    empty-pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards,
+    empty-float 3.8s ease-in-out 1s infinite;
+}
+
+.empty-state .icon-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: empty-ring 0.9s ease-out 0.25s backwards;
+}
+
+.empty-state .icon-tile svg {
+  animation: empty-wiggle 0.7s ease-in-out 0.55s backwards;
+}
+
+.empty-state > :not(.icon-tile) {
+  animation: fade-up 0.4s ease-out backwards;
+}
+
+.empty-state > :nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.empty-state > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.empty-state > :nth-child(4) {
+  animation-delay: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-state .icon-tile {
+    animation: none;
+  }
+
+  .empty-state .icon-tile::after {
+    display: none;
+  }
+}
+
+/* Success check marks (DrawCheck): the ring and the tick draw themselves. pathLength is 1, so the dash
+   is 1 long; starting the offset a little past 1 keeps the round line caps from leaving a dot. */
+@keyframes draw-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.draw-ring,
+.draw-tick {
+  stroke-dasharray: 1 3;
+  stroke-dashoffset: 1.1;
+  animation: draw-stroke 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.draw-ring {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.draw-tick {
+  animation-duration: 0.3s;
+}
+
+.draw-tick.after-ring {
+  animation-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw-ring,
+  .draw-tick {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- Page changes (View Transitions) ---------- */
+/* Links with `viewTransition` cross-fade to the next page; a room's photo flies from its card to
+   the details page. The browser takes a picture of the old page and the new one and animates
+   between them, so nothing here costs the page itself any layout work. */
+::view-transition-group(root) {
+  animation-duration: 0.22s;
+}
+
+::view-transition-group(room-photo) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+::view-transition-old(room-photo),
+::view-transition-new(room-photo) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+/* The public header gets its own layer so it doesn't fade with the page. Its old and new looks
+   differ (scrolled bar vs the full banner header), and fading between them shows two logos at once,
+   so it simply switches to the new look. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+/* Theme switch: the new look grows out of the button as a circle (ThemeContext animates clip-path on
+   the new picture). The old picture stays put underneath, and the header joins the page's picture so
+   it changes with the circle instead of before it. One-time, runs in the browser's compositor layers,
+   not on the page itself. */
+:root[data-theme-switching]::view-transition-old(root),
+:root[data-theme-switching]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-switching] .site-header {
+  view-transition-name: none;
+}
+
+/* The page's own fade-in would play on top of the transition. */
+:root:active-view-transition .page-enter {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -810,14 +1355,158 @@ body {
   outline-offset: 3px;
 }
 
-.lightbox {
-  background-color: rgba(8, 11, 16, 0.96);
+/* Full-screen photo viewer. The stage shrinks so the image and controls fit in the viewport. */
+html:has(.photo-viewer[open]) {
+  overflow: hidden;
 }
 
-.lightbox-frame {
-  width: min(100%, 72rem);
-  aspect-ratio: 16 / 10;
-  max-height: 100%;
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #0c1524;
+  color: #f2f6fd;
+}
+
+.photo-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.photo-viewer::backdrop {
+  background: #0c1524;
+}
+
+.photo-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) clamp(0.75rem, 3vw, 1.75rem) 0.75rem;
+  border-bottom: 1px solid #303e54;
+}
+
+.photo-viewer-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.photo-viewer-title > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photo-viewer-caption {
+  color: #b5c6df;
+}
+
+.photo-viewer-stage {
+  position: relative;
+}
+
+.photo-viewer-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  overflow-anchor: none;
+}
+
+.photo-viewer-viewport[data-zoomed] {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+  cursor: grab;
+}
+
+.photo-viewer-viewport[data-zoomed]:active {
+  cursor: grabbing;
+}
+
+.photo-viewer-image {
+  width: 100%;
+  height: 100%;
+  padding: clamp(0.5rem, 3vw, 3.25rem);
+  user-select: none;
+}
+
+.photo-viewer-viewport[data-zoomed] .photo-viewer-image {
+  width: 200%;
+  height: 200%;
+}
+
+.photo-viewer-control {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid #53637e;
+  border-radius: 999px;
+  background: #15233a;
+  color: inherit;
+}
+
+.photo-viewer-control:hover {
+  background: #233a5d;
+}
+
+.photo-viewer :focus-visible {
+  outline: 2px solid #a4c3ff;
+  outline-offset: 2px;
+}
+
+.photo-viewer-viewport:focus-visible {
+  outline-offset: -3px;
+}
+
+.photo-viewer-prev,
+.photo-viewer-next {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.photo-viewer-prev {
+  left: max(0.5rem, env(safe-area-inset-left));
+}
+
+.photo-viewer-next {
+  right: max(0.5rem, env(safe-area-inset-right));
+}
+
+.photo-viewer-thumbnails {
+  position: relative;
+  justify-self: center;
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.5rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.photo-viewer-thumbnails button {
+  flex-shrink: 0;
+  height: clamp(2.25rem, 7dvh, 3.75rem);
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #53637e;
+  border-radius: 0.5rem;
+  background: #15233a;
+}
+
+.photo-viewer-thumbnails button[aria-current="true"] {
+  border-color: #a4c3ff;
 }
 
 .photo-tile {
@@ -988,8 +1677,21 @@ body {
   bottom: 1rem;
   z-index: 1040;
   width: min(36rem, calc(100vw - 2rem));
-  transform: translateX(-50%);
-  animation: fade-up 0.25s ease-out backwards;
+  --compare-x: -50%;
+  transform: translateX(var(--compare-x));
+  animation: compare-in 0.25s ease-out backwards;
+}
+
+/* fade-up resets transform, which would slide the centered tray sideways while it fades in. */
+@keyframes compare-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--compare-x), 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--compare-x), 0);
+  }
 }
 
 /* On desktop, sit at the bottom-left of the content so it doesn't cover the map column. */
@@ -997,7 +1699,7 @@ body {
   .compare-bar {
     left: calc(17rem + 3rem);
     width: min(34rem, calc(100vw - 17rem - 6rem));
-    transform: none;
+    --compare-x: 0px;
   }
 }
 
@@ -1064,7 +1766,6 @@ body {
   border-radius: 1rem;
   font-size: 0.875rem;
   line-height: 1.45;
-  animation: fade-up 0.2s ease-out backwards;
 }
 
 .bubble-mine {
@@ -1089,129 +1790,6 @@ body {
 /* ---------- Landing page ---------- */
 .landing [id] {
   scroll-margin-top: 5rem;
-}
-
-html:has(.landing) {
-  scroll-behavior: smooth;
-}
-
-.hero {
-  padding-bottom: 4rem;
-}
-
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: auto -10% -40% auto;
-  width: 36rem;
-  height: 36rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.12), transparent 65%);
-  pointer-events: none;
-}
-
-.hero-search {
-  border: 0;
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.45);
-}
-
-@media (min-width: 576px) {
-  .border-start-sm {
-    border-left: 1px solid var(--line);
-  }
-}
-
-.hero-art {
-  max-width: 34rem;
-  padding: 1.5rem 0;
-}
-
-.floating-card {
-  position: absolute;
-  z-index: 2;
-  border: 0;
-  animation: float 6s ease-in-out infinite;
-}
-
-.float-a {
-  top: 0;
-  left: -1rem;
-}
-
-.float-b {
-  right: -1rem;
-  bottom: 18%;
-  animation-delay: -2s;
-}
-
-.float-c {
-  left: 8%;
-  bottom: -0.5rem;
-  animation-delay: -4s;
-}
-
-@media (max-width: 575.98px) {
-  .float-a {
-    left: 0;
-  }
-
-  .float-b {
-    right: 0;
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.stats-strip {
-  margin-top: -3rem;
-  position: relative;
-  z-index: 3;
-}
-
-.stats-strip .row > div + div {
-  border-left: 1px solid var(--line);
-}
-
-@media (max-width: 767.98px) {
-  .stats-strip .row > div:nth-child(3) {
-    border-left: 0;
-  }
-
-  .stats-strip .row > div:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-}
-
-.step-number {
-  display: inline-grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 1.25rem;
-  font-weight: 700;
-  box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.08);
-}
-
-[data-bs-theme="dark"] .step-number {
-  color: var(--accent-light);
-}
-
-.accordion {
-  --bs-accordion-active-bg: var(--accent-soft);
-  --bs-accordion-active-color: var(--ink);
-  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.2rem rgba(var(--accent-rgb), 0.15);
-  --bs-accordion-border-color: var(--line);
 }
 
 main.pb-compare {
@@ -1255,88 +1833,11 @@ main.pb-compare {
   .compare-bar.compare-bar-centered {
     left: 50%;
     width: min(36rem, calc(100vw - 2rem));
-    transform: translateX(-50%);
+    --compare-x: -50%;
   }
 }
 
 /* ---------- Public site ---------- */
-.public-nav-link {
-  position: relative;
-  color: var(--muted);
-}
-
-.public-nav-link:hover {
-  color: var(--ink);
-}
-
-.public-nav-link.active {
-  color: var(--accent);
-  font-weight: 600 !important;
-}
-
-@media (min-width: 992px) {
-  .public-nav-link.active::after {
-    content: "";
-    position: absolute;
-    left: 0.5rem;
-    right: 0.5rem;
-    bottom: -0.15rem;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-  }
-}
-
-[data-bs-theme="dark"] .public-nav-link.active {
-  color: var(--accent-light);
-}
-
-[data-bs-theme="dark"] .public-nav-link.active::after {
-  background: var(--accent-light);
-}
-
-.room-type-tile img {
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.room-type-tile:hover img {
-  transform: scale(1.05);
-}
-
-.review-step {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-/* Full-bleed photo header on About, Contact and the legal pages. */
-.page-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  color: #fff;
-  background: var(--sidebar-deep);
-}
-
-.page-hero > img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.page-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(100deg, rgba(10, 28, 72, 0.92) 20%, rgba(10, 28, 72, 0.55));
-}
-
 .legal-body h2 {
   font-size: 1.125rem;
   font-weight: 600;
@@ -1348,53 +1849,12 @@ main.pb-compare {
   margin-top: 0.4rem;
 }
 
-.photo-stack {
-  position: relative;
-  padding: 0 0 3rem 3rem;
-}
-
-.photo-stack img {
-  width: 100%;
-  border-radius: 1rem;
-  object-fit: cover;
-}
-
-.photo-stack .photo-back {
-  aspect-ratio: 4 / 3;
-}
-
-.photo-stack .photo-front {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 55%;
-  aspect-ratio: 1;
-  border: 6px solid var(--bs-body-bg);
-  box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.35);
-}
-
-.photo-stack .figure-card {
-  position: absolute;
-  right: 1rem;
-  bottom: 1rem;
-  max-width: 14rem;
-}
-
 .honeypot {
   position: absolute;
   left: -10000px;
   width: 1px;
   height: 1px;
   overflow: hidden;
-}
-
-.team-card {
-  width: 11rem;
-}
-
-.activity-list > li:last-child {
-  border-bottom: 0 !important;
-  padding-bottom: 0 !important;
 }
 
 .avatar-photo {

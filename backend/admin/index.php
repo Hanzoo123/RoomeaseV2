@@ -33,7 +33,8 @@ function record_failed_try($pdo, $identifier, $userId)
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $login_id = trim($_POST['login_id'] ?? '');
     $password = $_POST['password'] ?? '';
-    $identifier = mb_strtolower($login_id);
+    // login_attempts.identifier holds 190 characters.
+    $identifier = mb_substr(mb_strtolower($login_id), 0, 190);
 
     if (empty($login_id) || empty($password)) {
         $error = "Please enter both username/email and password.";
@@ -47,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $stmt->execute([':username' => $login_id, ':email' => $login_id]);
         $user = $stmt->fetch();
 
-        if ($user && password_verify($password, $user['password_hash'])) {
+        if ($user && password_verify($password, $user['password_hash']) && !production_demo_account($user)) {
             if (!in_array($user['role'], ADMIN_ROLES, true)) {
                 $error = "This sign-in is for admins and super admins. Landlords and boarders sign in on the RoomEase website.";
             } else {
@@ -59,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $_SESSION['firstname'] = $user['first_name'];
                 $_SESSION['lastname'] = $user['last_name'];
                 $_SESSION['must_change_password'] = (bool) $user['must_change_password'];
+                $_SESSION['last_seen'] = time();
 
                 $pdo->prepare("UPDATE users SET last_login_at = NOW() WHERE user_id = ?")->execute([$user['user_id']]);
                 $pdo->prepare("DELETE FROM login_attempts WHERE kind = 'admin_login' AND identifier = ?")->execute([$identifier]);
@@ -81,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RoomEase Admin | Log in</title>
+  <link rel="icon" type="image/svg+xml" href="dist/img/roomease-favicon.svg">
 
   <!-- Google Font: Source Sans Pro -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
@@ -92,16 +95,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <link rel="stylesheet" href="dist/css/adminlte.min.css">
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
+  <!-- RoomEase: the logo and accent colour -->
+  <link rel="stylesheet" href="dist/css/roomease-admin.css">
 </head>
 <body class="hold-transition login-page">
 <div class="login-box">
   <div class="login-logo">
-    <a href="index.php"><b>Room</b>Ease</a>
+    <a href="index.php" aria-label="RoomEase Admin, sign in"><span class="re-logo re-logo-lg" role="img" aria-label="RoomEase"></span></a>
   </div>
   <!-- /.login-logo -->
   <div class="card">
     <div class="card-body login-card-body">
       <p class="login-box-msg">Sign in to start your session</p>
+      <?php if (isset($_GET['timeout'])): ?>
+      <div class="alert alert-warning py-2 small"><i class="fas fa-clock"></i> You were signed out after a while without activity. Please sign in again.</div>
+      <?php endif; ?>
 
       <form action="" method="post">
         <?php echo csrf_field(); ?>

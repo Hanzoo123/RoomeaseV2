@@ -63,27 +63,67 @@ $(function () {
   var data = JSON.parse(document.getElementById('report-data').textContent);
   var colors = { Approved: '#3d9970', Pending: '#ffc107', Declined: '#dc3545', Cancelled: '#6c757d' };
   var ticks = { beginAtZero: true, precision: 0 };
+  var charts = [];
 
-  new Chart($('#requestsChart'), {
+  function rgba(hex, alpha) {
+    var n = parseInt(hex.replace('#', ''), 16);
+    return 'rgba(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ', ' + alpha + ')';
+  }
+
+  // Text, grid lines and the accent colour follow the admin's theme and colour choice.
+  function look() {
+    var dark = document.body.classList.contains('dark-mode');
+    return {
+      dark: dark,
+      text: dark ? '#c2c7d0' : '#495057',
+      grid: dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+      edge: dark ? '#343a40' : '#ffffff',
+      accent: (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#3d9970').trim()
+    };
+  }
+  function style(chart, l) {
+    var o = chart.options;
+    o.legend = o.legend || {};
+    o.legend.labels = Object.assign(o.legend.labels || {}, { fontColor: l.text });
+    ['xAxes', 'yAxes'].forEach(function (axis) {
+      ((o.scales || {})[axis] || []).forEach(function (a) {
+        a.ticks = Object.assign(a.ticks || {}, { fontColor: l.text });
+        a.gridLines = Object.assign(a.gridLines || {}, { color: l.grid, zeroLineColor: l.grid });
+      });
+    });
+    chart.data.datasets.forEach(function (set) {
+      if (set.accent === 'line') { set.borderColor = set.pointBackgroundColor = l.accent; set.backgroundColor = rgba(l.accent, 0.15); }
+      if (set.accent === 'bar') set.backgroundColor = l.accent;
+      if (set.accent === 'first') { set.backgroundColor[0] = l.accent; set.borderColor = l.edge; }
+    });
+  }
+  function restyle() {
+    var l = look();
+    charts.forEach(function (chart) { style(chart, l); chart.update(0); });
+  }
+
+  charts.push(new Chart($('#requestsChart'), {
     type: 'bar',
     data: { labels: data.months, datasets: data.requests.map(function (set) { return { label: set.label, data: set.data, backgroundColor: colors[set.label] }; }) },
     options: { maintainAspectRatio: false, responsive: true, scales: { xAxes: [{ stacked: true, gridLines: { display: false } }], yAxes: [{ stacked: true, ticks: ticks }] } }
-  });
-  new Chart($('#signupsChart'), {
+  }));
+  charts.push(new Chart($('#signupsChart'), {
     type: 'line',
-    data: { labels: data.months, datasets: [{ label: 'New accounts', data: data.signups, borderColor: '#3d9970', backgroundColor: 'rgba(61, 153, 112, 0.15)', pointBackgroundColor: '#3d9970' }] },
+    data: { labels: data.months, datasets: [{ label: 'New accounts', data: data.signups, accent: 'line' }] },
     options: { maintainAspectRatio: false, responsive: true, legend: { display: false }, scales: { yAxes: [{ ticks: ticks }] } }
-  });
-  new Chart($('#areaChart'), {
+  }));
+  charts.push(new Chart($('#areaChart'), {
     type: 'horizontalBar',
-    data: { labels: data.areas.labels, datasets: [{ label: 'Live listings', data: data.areas.data, backgroundColor: '#3d9970' }] },
+    data: { labels: data.areas.labels, datasets: [{ label: 'Live listings', data: data.areas.data, accent: 'bar' }] },
     options: { maintainAspectRatio: false, responsive: true, legend: { display: false }, scales: { xAxes: [{ ticks: ticks }] } }
-  });
-  new Chart($('#typeChart'), {
+  }));
+  charts.push(new Chart($('#typeChart'), {
     type: 'doughnut',
-    data: { labels: data.types.labels, datasets: [{ data: data.types.data, backgroundColor: ['#3d9970', '#17a2b8', '#ffc107', '#6f42c1', '#fd7e14'] }] },
+    data: { labels: data.types.labels, datasets: [{ data: data.types.data, accent: 'first', backgroundColor: ['#3d9970', '#17a2b8', '#ffc107', '#6f42c1', '#fd7e14'] }] },
     options: { maintainAspectRatio: false, responsive: true }
-  });
+  }));
+  restyle();
+  document.addEventListener('roomease:appearance', restyle);
 });
 JS;
 $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'declined' => 'badge-danger', 'cancelled' => 'badge-secondary'];

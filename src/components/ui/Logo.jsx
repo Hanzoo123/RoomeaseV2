@@ -1,27 +1,21 @@
-export function LogoMark({ className = '', size = 20, tone = 'light' }) {
-  const body = tone === 'light' ? '#ffffff' : 'var(--accent)'
-  const detail = tone === 'light' ? 'var(--sidebar)' : '#ffffff'
-  return (
-    <svg viewBox="0 0 40 40" width={size} height={size} className={className} aria-hidden="true">
-      <rect x="27" y="6" width="4.5" height="9" fill={body} />
-      <path d="M20 3.5 2.5 18.5h4.5V36h26V18.5h4.5L20 3.5Z" fill={body} />
-      <rect x="10.5" y="19.5" width="5.5" height="5.5" rx="0.5" fill={detail} />
-      <rect x="24" y="19.5" width="5.5" height="5.5" rx="0.5" fill={detail} />
-      <path d="M16 36V28a4 4 0 0 1 8 0v8Z" fill={detail} />
-    </svg>
-  )
+// The RoomEase logo (from the "RoomEase — Logo" Figma file): a house, a divider and the name.
+//
+// Both pieces are SVG files used as a mask (see .brand-logo in styles/site.css), so they take the
+// colour of the place they sit in instead of a fixed green:
+//   tone="light"  white, for the dark sidebar, the footer and the banner photo
+//   tone="brand"  the page's accent colour, for light backgrounds
+//
+// The size comes from the CSS (--logo-h, 40px unless a stylesheet says otherwise); pass a number
+// of pixels to override it for one logo.
+
+const sizeStyle = (height) => (height ? { '--logo-h': `${height}px` } : undefined)
+
+// The house on its own, for small spots next to text. Decorative: the words beside it name it.
+export function LogoMark({ size, className = '', tone = 'light' }) {
+  return <span aria-hidden="true" className={`brand-mark tone-${tone} ${className}`} style={sizeStyle(size)} />
 }
 
-export default function Logo({ tagline, tone = 'light' }) {
-  const textColor = tone === 'light' ? 'text-white' : 'text-body'
-  const taglineColor = tone === 'light' ? 'text-white text-opacity-75' : 'text-body-secondary'
-  return (
-    <div className="d-flex align-items-center gap-3">
-      <LogoMark className="flex-shrink-0" size={40} tone={tone} />
-      <div className="lh-sm">
-        <p className={`fs-5 fw-bold tracking-tight mb-0 ${textColor}`}>RoomEase</p>
-        {tagline && <p className={`text-xs mb-0 ${taglineColor}`}>{tagline}</p>}
-      </div>
-    </div>
-  )
+// The full logo: house, divider and "Roomease".
+export default function Logo({ height, tone = 'light', className = '' }) {
+  return <span role="img" aria-label="RoomEase" className={`brand-logo tone-${tone} ${className}`} style={sizeStyle(height)} />
 }

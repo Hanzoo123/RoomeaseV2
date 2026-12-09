@@ -83,7 +83,8 @@ function route_delete_listing($params)
   $pdo->commit();
   audit('listing.deleted', 'listing', $id, $listing['name']);
   foreach ($waiting as $request) {
-    notify_about_reservation($request['boarder_id'], 'Reservation declined', "{$listing['name']} was taken down, so your request for {$request['room']} was declined. You can look for another room.", '/boarder/reservations');
+    $boarderLink = "/boarder/reservations#reservation-{$request['reservation_id']}";
+    notify_about_reservation($request['boarder_id'], 'Reservation declined', "{$listing['name']} was taken down, so your request for {$request['room']} was declined. You can look for another room.", $boarderLink);
     email_reservation_decision($pdo, $request['reservation_id']);
   }
   ok(null);
@@ -93,14 +94,16 @@ function route_delete_listing($params)
 function route_update_room($params)
 {
   $user = require_user('landlord');
-  $stmt = db()->prepare('SELECT r.*, b.landlord_id, b.deleted_at FROM rooms r JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
-    WHERE r.room_id = ? AND b.landlord_id = ?');
+  $pdo = db();
+  $body = body();
+  $pdo->beginTransaction();
+  $stmt = $pdo->prepare('SELECT r.*, b.deleted_at FROM rooms r JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
+    WHERE r.room_id = ? AND b.landlord_id = ? FOR UPDATE');
   $stmt->execute([ctype_digit((string) $params['id']) ? (int) $params['id'] : 0, $user['user_id']]);
   $room = $stmt->fetch();
   if (!$room) fail(404, 'That room wasn’t found. It may have been deleted.');
   if ($room['deleted_at']) fail(409, 'This listing was removed, so its rooms can’t be changed.');
 
-  $body = body();
   $taken = (int) $room['slots_taken'];
   $open = (bool) $room['is_open'];
   if (array_key_exists('slotsTaken', $body)) {
@@ -113,9 +116,24 @@ function route_update_room($params)
     if (!is_bool($body['isOpen'])) fail(422, 'isOpen must be true or false.');
     $open = $body['isOpen'];
   }
-  db()->prepare('UPDATE rooms SET slots_taken = ?, is_open = ?, updated_by = ? WHERE room_id = ?')
+  $pdo->prepare('UPDATE rooms SET slots_taken = ?, is_open = ?, availability_confirmed_at = NOW(), updated_by = ? WHERE room_id = ?')
     ->execute([$taken, (int) $open, $user['user_id'], $room['room_id']]);
+  $pdo->commit();
   ok(['listing' => own_listing($user['user_id'], $room['boarding_house_id'])]);
+}
+
+// POST /landlord/listings/{id}/availability/confirm: confirm the current counts without editing.
+function route_confirm_availability($params)
+{
+  $user = require_user('landlord');
+  $listing = own_listing_row($user['user_id'], $params['id']);
+  if ($listing['deleted_at']) fail(409, 'This listing was removed, so its rooms can’t be confirmed.');
+
+  db()->prepare('UPDATE rooms r JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
+    SET r.availability_confirmed_at = NOW(), r.updated_by = ?
+    WHERE b.boarding_house_id = ? AND b.landlord_id = ? AND b.deleted_at IS NULL')
+    ->execute([$user['user_id'], $listing['boarding_house_id'], $user['user_id']]);
+  ok(['listing' => own_listing($user['user_id'], $listing['boarding_house_id'])]);
 }
 
 // ---------- Loading ----------
@@ -146,10 +164,12 @@ function own_listings($landlordId, $listingId = null)
       'name' => $room['name'],
       'type' => $room['room_type_name'],
       'rent' => (int) round($room['monthly_rent']),
+      'moveInCosts' => public_room_move_in_costs($room),
       'capacity' => (int) $room['capacity'],
       'slotsTaken' => (int) $room['slots_taken'],
       'freeSlots' => $room['is_open'] ? max(0, $room['capacity'] - $room['slots_taken']) : 0,
       'isOpen' => (bool) $room['is_open'],
+      'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
       'description' => $room['description'],
       // Pending or accepted requests: such a room can be closed but not deleted.
       'activeRequests' => (int) $room['active_requests'],
@@ -292,7 +312,7 @@ function read_listing_form($user, $existing)
   return $form;
 }
 
-// rooms: [{ id?, name, type, rent, capacity, slotsTaken, isOpen, description? }]
+// rooms: [{ id?, name, type, rent, moveInCosts?, capacity, slotsTaken, isOpen, description? }]
 function read_rooms($rooms, $existing, &$errors)
 {
   if (!is_array($rooms) || !$rooms) {
@@ -338,6 +358,18 @@ function read_rooms($rooms, $existing, &$errors)
     if (!is_string($type) || !isset($types[$type])) $errors[$key('type')] = 'Choose a room type.';
     $rent = $room['rent'] ?? null;
     if (!is_int($rent) || $rent < 100 || $rent > 100000) $errors[$key('rent')] = 'Enter the monthly rent in pesos (100 to 100,000).';
+    $submittedCosts = $room['moveInCosts'] ?? [];
+    $moveInCosts = [];
+    if (!is_array($submittedCosts) || array_diff_key($submittedCosts, MOVE_IN_COST_COLUMNS)) {
+      $errors[$key('moveInCosts.advance')] = 'Enter the move-in charges for this room.';
+    } else {
+      foreach ($submittedCosts as $charge => $amount) {
+        if ($amount !== null && ((!is_int($amount) && !is_float($amount)) || !is_finite($amount) || $amount < 0 || $amount > 999999.99 || round($amount, 2) != $amount)) {
+          $errors[$key("moveInCosts.$charge")] = 'Enter ₱0 to ₱999,999.99, or leave blank if unknown.';
+        }
+        $moveInCosts[$charge] = $amount;
+      }
+    }
     $capacity = $room['capacity'] ?? null;
     if (!is_int($capacity) || $capacity < 1 || $capacity > 100) $errors[$key('capacity')] = 'Beds must be 1 to 100.';
     $taken = $room['slotsTaken'] ?? 0;
@@ -352,6 +384,7 @@ function read_rooms($rooms, $existing, &$errors)
       'name' => $name,
       'typeId' => $types[$type] ?? null,
       'rent' => $rent,
+      'moveInCosts' => $moveInCosts,
       'capacity' => $capacity,
       'slotsTaken' => $taken,
       'isOpen' => (int) (bool) $open,
@@ -455,14 +488,27 @@ function save_rooms($listingId, $rooms)
     $pdo->prepare("UPDATE rooms SET name = CONCAT('~', room_id) WHERE boarding_house_id = ? AND room_id IN (" . implode(',', array_map('intval', $kept)) . ')')
       ->execute([$listingId]);
   }
-  $update = $pdo->prepare('UPDATE rooms SET name = ?, room_type_id = ?, monthly_rent = ?, capacity = ?, slots_taken = ?, is_open = ?, description = ?, updated_by = ?
+  // A listing edit can change the inventory without reconfirming it. Unchanged fields keep the last confirmation.
+  // A missing price preserves the stored amount and a submitted null clears it.
+  $update = $pdo->prepare('UPDATE rooms SET
+      availability_confirmed_at = IF(capacity <> ? OR slots_taken <> ? OR is_open <> ?, NULL, availability_confirmed_at),
+      name = ?, room_type_id = ?, monthly_rent = ?, capacity = ?, slots_taken = ?, is_open = ?, description = ?,
+      move_in_advance = IF(?, ?, move_in_advance), move_in_deposit = IF(?, ?, move_in_deposit), move_in_fees = IF(?, ?, move_in_fees), updated_by = ?
     WHERE room_id = ? AND boarding_house_id = ?');
-  $insert = $pdo->prepare('INSERT INTO rooms (boarding_house_id, name, room_type_id, monthly_rent, capacity, slots_taken, is_open, description, created_by, updated_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  $insert = $pdo->prepare('INSERT INTO rooms (boarding_house_id, name, room_type_id, monthly_rent, capacity, slots_taken, is_open, description,
+    move_in_advance, move_in_deposit, move_in_fees, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   foreach ($rooms['list'] as $room) {
-    $values = [$room['name'], $room['typeId'], $room['rent'], $room['capacity'], $room['slotsTaken'], $room['isOpen'], $room['description'], $user['user_id']];
-    if ($room['id']) $update->execute([...$values, $room['id'], $listingId]);
-    else $insert->execute([$listingId, ...array_slice($values, 0, 7), $user['user_id'], $user['user_id']]);
+    $values = [$room['name'], $room['typeId'], $room['rent'], $room['capacity'], $room['slotsTaken'], $room['isOpen'], $room['description']];
+    $costs = $room['moveInCosts'];
+    if ($room['id']) {
+      $costChanges = [];
+      foreach (array_keys(MOVE_IN_COST_COLUMNS) as $key) {
+        array_push($costChanges, (int) array_key_exists($key, $costs), $costs[$key] ?? null);
+      }
+      $update->execute([$room['capacity'], $room['slotsTaken'], $room['isOpen'], ...$values, ...$costChanges, $user['user_id'], $room['id'], $listingId]);
+    } else {
+      $insert->execute([$listingId, ...$values, $costs['advance'] ?? null, $costs['deposit'] ?? null, $costs['fees'] ?? null, $user['user_id'], $user['user_id']]);
+    }
   }
 }
 
@@ -532,6 +578,7 @@ function route_decide_reservation($params)
     fail(409, $row['status'] === 'cancelled' ? "$boarder cancelled this request." : "This request was already {$row['status']}.", null, 'decided');
   }
 
+  $boarderLink = "/boarder/reservations#reservation-{$row['reservation_id']}";
   if ($decision === 'accept') {
     if ($row['deleted_at']) fail(409, 'This listing was removed, so requests for it can only be declined.');
     if (!$row['is_open'] || $row['slots_taken'] >= $row['capacity']) {
@@ -548,8 +595,8 @@ function route_decide_reservation($params)
   audit($decision === 'accept' ? 'reservation.accepted' : 'reservation.declined', 'reservation', $row['reservation_id'], "$boarder · {$row['listing_name']}", $note ?: null);
   // The boarder hears about it on the website, and by email if they want that.
   $decision === 'accept'
-    ? notify_about_reservation($row['boarder_id'], 'Reservation approved', "Good news! {$row['listing_name']} approved your request for {$row['room_name']}. Contact the landlord to arrange your move-in.", '/boarder/reservations')
-    : notify_about_reservation($row['boarder_id'], 'Reservation declined', "{$row['listing_name']} declined your request" . ($note ? ": “{$note}”" : '.') . ' You can look for another room.', '/boarder/reservations');
+    ? notify_about_reservation($row['boarder_id'], 'Reservation approved', "Good news! {$row['listing_name']} approved your request for {$row['room_name']}. Contact the landlord to arrange your move-in.", $boarderLink)
+    : notify_about_reservation($row['boarder_id'], 'Reservation declined', "{$row['listing_name']} declined your request" . ($note ? ": “{$note}”" : '.') . ' You can look for another room.', $boarderLink);
   email_reservation_decision($pdo, $row['reservation_id']);
   ok(['reservation' => load_reservations('v.reservation_id = ?', [$row['reservation_id']])[0]]);
 }

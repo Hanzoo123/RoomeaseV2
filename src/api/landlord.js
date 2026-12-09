@@ -51,6 +51,7 @@ function toPayload(fields, existing) {
       name: room.name,
       type: room.type,
       rent: room.rent,
+      moveInCosts: room.moveInCosts,
       capacity: room.capacity,
       slotsTaken: room.slotsTaken,
       isOpen: room.isOpen,
@@ -74,5 +75,10 @@ export function deleteMyListing(listing) {
 // changes: { slotsTaken?, isOpen? }. Resolves to the updated listing.
 export async function updateMyRoom(roomId, changes) {
   const response = await api(`/landlord/rooms/${roomId}`, { method: 'PATCH', body: changes })
+  return response.ok ? { ok: true, listing: toOwnListing(response.data.listing) } : response
+}
+
+export async function confirmMyAvailability(listing) {
+  const response = await api(`/landlord/listings/${listing.dbId}/availability/confirm`, { method: 'POST' })
   return response.ok ? { ok: true, listing: toOwnListing(response.data.listing) } : response
 }

@@ -22,6 +22,7 @@ require __DIR__ . '/../lib/validation.php';
 require __DIR__ . '/../lib/mailer.php';
 require __DIR__ . '/../lib/preferences.php';
 require __DIR__ . '/../lib/emails.php';
+require __DIR__ . '/../lib/room-costs.php';
 require __DIR__ . '/routes/auth.php';
 require __DIR__ . '/routes/google.php';
 require __DIR__ . '/routes/me.php';
@@ -52,6 +53,7 @@ $routes = [
   // Public listings (Find Place to Stay)
   'GET /lookups' => 'route_lookups',
   'GET /listings' => 'route_listings',
+  'GET /listings/catalog' => 'route_listing_catalog',
   'GET /listings/{id}' => 'route_listing',
   'POST /listings/{id}/view' => 'route_listing_view',
   'GET /listings/{id}/reviews' => 'route_listing_reviews',
@@ -71,6 +73,7 @@ $routes = [
   'PUT /landlord/listings/{id}' => 'route_update_listing',
   'DELETE /landlord/listings/{id}' => 'route_delete_listing',
   'PATCH /landlord/rooms/{id}' => 'route_update_room',
+  'POST /landlord/listings/{id}/availability/confirm' => 'route_confirm_availability',
   'GET /landlord/reservations' => 'route_landlord_reservations',
   'POST /landlord/reservations/{id}/decide' => 'route_decide_reservation',
   'POST /landlord/reviews/{id}/reply' => 'route_reply_to_review',

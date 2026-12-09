@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, KeyRound, Lock, Mail } from 'lucide-react'
+import { USE_API } from '../config/api'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { passwordIsStrong, validateEmail } from '../data/validation'
@@ -10,9 +11,7 @@ import { Notice } from '../components/ui'
 
 const STEPS = ['Your email', 'Enter the code', 'New password']
 
-// Same flow as the PHP site: email → 6-digit code (valid 10 minutes) → new password.
-// The code is emailed (Gmail, set up in .env). When it can't be (not set up yet, or sending
-// failed), it is shown on screen instead, on this computer only. The demo always shows it.
+// The PHP flow sends the code by email. Only the offline demo displays a local code.
 export default function ForgotPassword() {
   const { user, requestPasswordReset, verifyResetCode, completePasswordReset } = useAuth()
   const navigate = useNavigate()
@@ -22,8 +21,6 @@ export default function ForgotPassword() {
   const [step, setStep] = useState(0)
   const [email, setEmail] = useState(location.state?.email ?? '')
   const [demoCode, setDemoCode] = useState(null)
-  const [codeOnScreen, setCodeOnScreen] = useState(true)
-  const [emailProblem, setEmailProblem] = useState(null)
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
@@ -48,9 +45,7 @@ export default function ForgotPassword() {
     if (!validateEmail(email)) return setError('Enter the email address on your account.')
     const result = await run(() => requestPasswordReset(email))
     if (!result.ok) return setError(result.error)
-    setDemoCode(result.code)
-    setCodeOnScreen(result.codeOnScreen)
-    setEmailProblem(result.emailProblem ?? null)
+    if (!USE_API) setDemoCode(result.demoCode ?? null)
     setCode('')
     setError('')
     setStep(1)
@@ -85,7 +80,9 @@ export default function ForgotPassword() {
         Back to sign in
       </Link>
       <h2 className="h3 fw-bold tracking-tight mb-1">Reset your password</h2>
-      <p className="small text-body-secondary mb-4">We’ll send a code to the email on your account.</p>
+      <p className="small text-body-secondary mb-4">
+        {USE_API ? 'We’ll send a code to the email on your account.' : 'Enter the email on your demo account.'}
+      </p>
 
       <ol className="reset-steps list-unstyled d-flex gap-2 mb-4" aria-label="Steps">
         {STEPS.map((label, index) => (
@@ -117,24 +114,17 @@ export default function ForgotPassword() {
 
       {step === 1 && (
         <form onSubmit={checkCode} noValidate className="d-flex flex-column gap-3">
-          <p className="small mb-0">
-            If an account uses <strong>{email}</strong>, a 6-digit code is on its way. It works for 10 minutes.
-          </p>
-          {codeOnScreen && (
+          {USE_API ? (
+            <p className="small mb-0">
+              If an account uses <strong>{email}</strong>, check your inbox and spam folder for a 6-digit code. It works for 10 minutes.
+            </p>
+          ) : (
             <div className="dashed-box bg-body rounded-3 p-3 small">
-              <p className="text-xs fw-semibold text-uppercase text-body-secondary mb-1" style={{ letterSpacing: '0.05em' }}>
-                {emailProblem ? 'Shown on this computer only' : 'Demo inbox'}
-              </p>
+              <p className="text-xs fw-semibold text-uppercase text-body-secondary mb-1">Demo inbox</p>
               {demoCode ? (
-                <>
-                  <p className="mb-0">
-                    {emailProblem ? 'The email couldn’t be sent, so here is the code' : 'Email isn’t set up yet, so here is the code'}:{' '}
-                    <strong className="fs-5 font-monospace ms-1">{demoCode}</strong>
-                  </p>
-                  {emailProblem && <p className="text-xs text-body-secondary mt-2 mb-0">Why: {emailProblem}</p>}
-                </>
+                <p className="mb-0">Your demo code is <strong className="fs-5 font-monospace ms-1">{demoCode}</strong>.</p>
               ) : (
-                <p className="mb-0 text-body-secondary">No code was created: no active boarder or landlord account uses this email. Check the address and try again.</p>
+                <p className="mb-0 text-body-secondary">No active demo account uses this email.</p>
               )}
             </div>
           )}

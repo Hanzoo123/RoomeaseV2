@@ -28,6 +28,11 @@ $activity = is_super_admin()
   ? $pdo->query("SELECT a.*, u.first_name, u.last_name FROM audit_logs a LEFT JOIN users u ON u.user_id = a.actor_id ORDER BY a.created_at DESC, a.log_id DESC LIMIT 6")->fetchAll()
   : [];
 require_once __DIR__ . '/../includes/activity_labels.php';
+
+// A listing that has waited longer than this is flagged, so nothing sits unnoticed in the queue.
+$overdueAfter = 2 * 86400;
+$waiting = function ($row) { return time() - strtotime($row['submitted_at'] ?? $row['created_at']); };
+$overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAfter) { return $waiting($row) > $overdueAfter; }));
 ?>
   <!-- Content Wrapper. Contains page content -->
   <div class="content-wrapper">
@@ -37,6 +42,7 @@ require_once __DIR__ . '/../includes/activity_labels.php';
         <h1 class="m-0">Welcome, <?php echo e($_SESSION['firstname'] . ' ' . $_SESSION['lastname']); ?>!</h1>
         <p class="text-muted mb-0">
           <?php echo $stats['pending'] ? e($stats['pending'] . ($stats['pending'] == 1 ? ' listing is' : ' listings are') . ' waiting for review.') : 'Every listing has been reviewed.'; ?>
+          <?php if ($overdue): ?><span class="text-danger"><i class="fas fa-exclamation-circle"></i> <?php echo e($overdue . ($overdue == 1 ? ' has' : ' have') . ' waited more than 2 days.'); ?></span><?php endif; ?>
         </p>
       </div><!-- /.container-fluid -->
     </div>
@@ -97,6 +103,7 @@ require_once __DIR__ . '/../includes/activity_labels.php';
               </div>
               <div class="card-body p-0">
                 <?php if ($queue): ?>
+                <div class="table-responsive">
                 <table class="table table-striped mb-0">
                   <thead>
                   <tr>
@@ -113,7 +120,7 @@ require_once __DIR__ . '/../includes/activity_labels.php';
                     <td><?php echo e($row['name']); ?><br><small class="text-muted"><?php echo e($row['area']); ?></small></td>
                     <td><?php echo e(full_name($row)); ?></td>
                     <td><?php echo $row['rent'] !== null ? peso($row['rent']) : '—'; ?></td>
-                    <td><?php echo e(time_ago($row['submitted_at'] ?? $row['created_at'])); ?></td>
+                    <td class="<?php echo $waiting($row) > $overdueAfter ? 'text-danger font-weight-bold' : ''; ?>"><?php echo e(time_ago($row['submitted_at'] ?? $row['created_at'])); ?></td>
                     <td class="text-right">
                       <a class="btn bg-olive btn-sm" href="dashboard.php?page=view_listing&id=<?php echo (int) $row['boarding_house_id']; ?>"><i class="fas fa-search"></i> Review</a>
                     </td>
@@ -121,6 +128,7 @@ require_once __DIR__ . '/../includes/activity_labels.php';
                   <?php endforeach; ?>
                   </tbody>
                 </table>
+                </div>
                 <?php else: ?>
                 <p class="text-muted p-3 mb-0"><i class="fas fa-check-circle text-success"></i> Nothing to review. New listings show up here as soon as a landlord submits them.</p>
                 <?php endif; ?>

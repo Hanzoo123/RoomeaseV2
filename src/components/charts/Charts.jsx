@@ -3,6 +3,7 @@ import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, Linear
 import { Bar, Doughnut } from 'react-chartjs-2'
 import { Table2 } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
+import { prefersReducedMotion, useInView } from '../../hooks/useMotion'
 import { STATUS_COLORS, STATUS_ORDER } from './analytics'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
@@ -23,7 +24,8 @@ function baseOptions(colors) {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 500 },
+    // Each chart draws itself once, when it scrolls into view (see ChartCard).
+    animation: prefersReducedMotion() ? false : { duration: 800, easing: 'easeOutQuart' },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -40,8 +42,11 @@ function baseOptions(colors) {
 const axisText = (colors) => ({ color: colors.text, font: { size: 11 } })
 
 // Card wrapper with a "Show table" toggle so every chart has a text alternative.
+// The chart itself is only mounted once the card is on screen, so its drawing animation plays where
+// it can be seen instead of out of sight below the fold. The box keeps its height meanwhile.
 export function ChartCard({ title, subtitle, table, height = 260, children, footer }) {
   const [showTable, setShowTable] = useState(false)
+  const [watch, seen] = useInView()
   return (
     <section className="card h-100">
       <div className="card-body p-4 d-flex flex-column">
@@ -60,8 +65,8 @@ export function ChartCard({ title, subtitle, table, height = 260, children, foot
         {showTable ? (
           <div className="table-responsive">{table}</div>
         ) : (
-          <div className="position-relative flex-grow-1" style={{ height, minHeight: height }}>
-            {children}
+          <div ref={watch} className="position-relative flex-grow-1" style={{ height, minHeight: height }}>
+            {seen && children}
           </div>
         )}
         {footer}

@@ -16,7 +16,7 @@ import {
 } from '../data/mockData'
 import { loadJSON, newId, saveJSON } from '../data/storage'
 import { countListingView, fetchPublicListings } from '../api/listings'
-import { deleteMyListing, fetchMyListings, saveMyListing, updateMyRoom } from '../api/landlord'
+import { confirmMyAvailability, deleteMyListing, fetchMyListings, saveMyListing, updateMyRoom } from '../api/landlord'
 import { cancelReservation, decideReservation, fetchFavorites, fetchIncomingReservations, fetchMyReservations, requestRoom, saveFavorite } from '../api/reservations'
 import {
   dismissNotification,
@@ -29,6 +29,7 @@ import {
   sendContact,
 } from '../api/messages'
 import { roomsFromTotals, summarizeRooms } from '../data/rooms'
+import { reservationLink } from '../data/reservations'
 import { USE_API } from '../config/api'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
@@ -233,7 +234,7 @@ export function DataProvider({ children }) {
           reservations: [reservation, ...reservations],
           notifications: [
             notification(listing.ownerId, 'New reservation request', `${boarder.name} wants a ${roomType} at ${listing.name}.`, '/landlord/reservations'),
-            notification(boarder.id, 'Reservation request sent', `Your request for ${listing.name} is waiting for the landlord’s response.`, '/boarder/reservations'),
+            notification(boarder.id, 'Reservation request sent', `Your request for ${listing.name} is waiting for the landlord’s response.`, reservationLink(reservation.id)),
             ...notifications,
           ],
         }
@@ -257,7 +258,7 @@ export function DataProvider({ children }) {
                 status === 'Approved'
                   ? `Good news! ${listingName} approved your request. Contact the landlord to arrange your move-in.`
                   : `${listingName} declined your request${note ? `: “${note}”` : '.'} You can browse other rooms.`,
-                '/boarder/reservations',
+                reservationLink(reservationId),
               )
         return {
           reservations: reservations.map((item) =>
@@ -463,7 +464,7 @@ export function DataProvider({ children }) {
   const { reload: reloadPublic } = publicApi
   const { reload: reloadMine, mutate: mutateMine } = mineApi
   const { reload: reloadIncoming, mutate: mutateIncoming } = incomingApi
-  const { mutate: mutateRequests } = requestsApi
+  const { mutate: mutateRequests, reload: reloadRequests } = requestsApi
   const { reload: reloadFavorites, mutate: mutateFavorites } = favoritesApi
   const { mutate: mutateConversations } = conversationsApi
   const { reload: reloadNotifications, mutate: mutateNotifications } = notificationsApi
@@ -512,7 +513,7 @@ export function DataProvider({ children }) {
   const updateOwnRoom = useCallback(
     async (listing, roomId, changes) => {
       if (!USE_API) {
-        updateRoom(listing.id, roomId, changes)
+        updateRoom(listing.id, roomId, { ...changes, availabilityConfirmedAt: now() })
         return { ok: true }
       }
       mutateMine((listings) => listings.map((item) => (item.dbId === listing.dbId ? withRoomChange(item, roomId, changes) : item)))
@@ -529,6 +530,29 @@ export function DataProvider({ children }) {
       return result
     },
     [updateRoom, mutateMine, putMine, reloadPublic, reloadMine],
+  )
+
+  const confirmAvailability = useCallback(
+    async (listing) => {
+      if (!USE_API) {
+        const confirmedAt = now()
+        update(({ listings }) => ({
+          listings: listings.map((item) => (
+            item.id === listing.id
+              ? { ...item, rooms: item.rooms.map((room) => ({ ...room, availabilityConfirmedAt: confirmedAt })) }
+              : item
+          )),
+        }))
+        return { ok: true }
+      }
+      const result = await confirmMyAvailability(listing)
+      if (result.ok) {
+        putMine(result.listing)
+        reloadPublic()
+      }
+      return result
+    },
+    [update, putMine, reloadPublic],
   )
 
   // A boarder's request for one room. In the demo, the room is noted on the request.
@@ -556,6 +580,7 @@ export function DataProvider({ children }) {
       if (status === 'Cancelled') {
         const result = await cancelReservation(reservation)
         if (result.ok) putReservation(mutateRequests)(result.reservation)
+        else if (result.status === 409) reloadRequests()
         return result
       }
       const result = await decideReservation(reservation, status === 'Approved' ? 'accept' : 'decline', note)
@@ -571,7 +596,7 @@ export function DataProvider({ children }) {
       }
       return result
     },
-    [setReservationStatus, mutateRequests, mutateIncoming, reloadMine, reloadPublic, reloadIncoming],
+    [setReservationStatus, mutateRequests, mutateIncoming, reloadRequests, reloadMine, reloadPublic, reloadIncoming],
   )
 
   // Saved listings are kept by MySQL id; the heart changes at once and is put back if the
@@ -691,6 +716,7 @@ export function DataProvider({ children }) {
       ? (conversationsApi.data ?? []).map((item) => ({
           ...item,
           otherName: user?.role === 'boarder' ? item.landlordName : item.boarderName,
+          otherAvatar: user?.role === 'boarder' ? item.landlordAvatar : item.boarderAvatar,
           listing: listingById(item.listingId),
         }))
       : conversations
@@ -768,6 +794,7 @@ export function DataProvider({ children }) {
       saveListing: (fields, existing) => saveOwnListing(user, fields, existing),
       deleteListing: (listing) => deleteOwnListing(user, listing),
       updateRoom: updateOwnRoom,
+      confirmAvailability,
       // For the moment right after sign-up, before the new account is the signed-in user.
       logEventAs: logEvent,
       // { name, email, topic, message, website }. Resolves to { ok } or { ok: false, error, fields }.
@@ -817,6 +844,7 @@ export function DataProvider({ children }) {
     saveOwnListing,
     deleteOwnListing,
     updateOwnRoom,
+    confirmAvailability,
     logEvent,
     submitContact,
     saveReview,

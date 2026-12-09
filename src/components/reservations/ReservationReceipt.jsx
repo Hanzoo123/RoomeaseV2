@@ -1,0 +1,53 @@
+import { formatDate, formatPeso } from '../../data/mockData'
+import { StatusPill } from '../ui'
+
+export default function ReservationReceipt({ reservation, children, landlordName = reservation.landlordName, listedRent }) {
+  const roomLabel = [reservation.roomName, reservation.roomType].filter(Boolean).join(' · ') || 'See listing for room details'
+  const rent = reservation.rent == null ? listedRent : formatPeso(reservation.rent)
+
+  return (
+    <>
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <div className="text-break">
+          {children}
+          <p className="small text-body-secondary mt-1 mb-0">Request #{reservation.id}</p>
+        </div>
+        <StatusPill status={reservation.status} />
+      </div>
+      <dl className="row row-cols-2 g-2 my-2 small text-break">
+        <div className="col-12">
+          <dt className="text-body-secondary fw-normal">Room</dt>
+          <dd className="fw-medium mb-0">{roomLabel}</dd>
+        </div>
+        <div>
+          <dt className="text-body-secondary fw-normal">Request sent</dt>
+          <dd className="mb-0">{reservation.date ? formatDate(reservation.date) : 'Date unavailable'}</dd>
+        </div>
+        <div>
+          <dt className="text-body-secondary fw-normal">Requested move-in</dt>
+          <dd className="fw-medium mb-0">{reservation.moveIn ? formatDate(reservation.moveIn) : 'To be arranged'}</dd>
+        </div>
+        {rent && (
+          <div className="col-12">
+            <dt className="text-body-secondary fw-normal">Listed monthly rent</dt>
+            <dd className="mb-0">{rent}</dd>
+          </div>
+        )}
+      </dl>
+      {reservation.status === 'Pending' && (
+        <p className="small pt-2 border-top mb-0">The landlord will review your request. We’ll notify you when they reply.</p>
+      )}
+      {reservation.status === 'Approved' && (
+        <p className="small pt-2 border-top mb-0">
+          Contact <strong>{landlordName || 'the landlord'}</strong> to arrange your move-in.
+        </p>
+      )}
+      {reservation.status === 'Declined' && reservation.landlordNote && (
+        <div className="small bg-danger-subtle text-danger-emphasis rounded-3 px-3 py-2 mt-3">
+          <p className="fw-semibold mb-1">Landlord’s reason</p>
+          <p className="mb-0">{reservation.landlordNote}</p>
+        </div>
+      )}
+    </>
+  )
+}

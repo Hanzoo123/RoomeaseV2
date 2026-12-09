@@ -5,6 +5,7 @@ import { USE_API } from '../../config/api'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
+import { useLingering } from '../../hooks/useMotion'
 import { passwordIsStrong } from '../../data/validation'
 import PasswordChecklist from '../../components/auth/PasswordChecklist'
 import { TextField, Toggle } from '../../components/ui/form'
@@ -78,6 +79,7 @@ export default function Settings() {
   const { user, logout } = useAuth()
   const { preferences, setPreferences, resetDemoData } = useData()
   const [confirmReset, setConfirmReset] = useState(false)
+  const [resetDialog, resetLeaving] = useLingering(confirmReset)
   const toast = useToast()
   const copy = TOGGLE_COPY[user.role]
   const save = async (changes) => {
@@ -159,8 +161,9 @@ export default function Settings() {
         </div>
       </section>
 
-      {confirmReset && (
+      {resetDialog && (
         <Modal
+          leaving={resetLeaving}
           title="Reset demo data?"
           onClose={() => setConfirmReset(false)}
           footer={

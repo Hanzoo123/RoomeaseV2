@@ -1,82 +1,137 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarCheck, CircleHelp, DoorOpen, GraduationCap, House, Link2, LoaderCircle, LocateFixed, LogIn, MapPin, MessageCircle, Navigation, Phone, SearchX, Users } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, BedSingle, CalendarCheck, CalendarRange, CircleHelp, DoorOpen, GraduationCap, Link2, LoaderCircle, LocateFixed, LogIn, MapPin, MessageCircle, Navigation, Phone, SearchX, Wallet } from 'lucide-react'
 import { publicUrl } from '../../config/base'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
-import { availabilityOf, BAYBAY_CENTER, distanceKm, formatDate, formatDistance, formatPeso, rentLabel, SHARED_ROOM_TYPES, UTILITIES, VSU_COORDS } from '../../data/mockData'
-import MapView from '../../components/map/MapView'
+import { BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, rentLabel, SHARED_ROOM_TYPES, UTILITIES, VSU_COORDS } from '../../data/mockData'
+import { moveInTotal } from '../../data/moveInCosts'
 import useMyLocation from '../../components/map/useMyLocation'
 import PhotoGallery from '../../components/listings/PhotoGallery'
-import LivingHere from '../../components/listings/LivingHere'
+import LivingHere, { IncludedUtilities } from '../../components/listings/LivingHere'
 import { FavoriteButton, FeatureList } from '../../components/listings/RoomCard'
+import { MoveInCost } from '../../components/listings/RuleChips'
 import ReviewsSection from '../../components/reviews/ReviewsSection'
 import RoomsTable from '../../components/listings/RoomsTable'
 import useListingRooms from '../../components/listings/useListingRooms'
-import { freeSlotsOf } from '../../data/rooms'
+import { freeSlotsOf, lowestAvailableRoom } from '../../data/rooms'
+import { moveInMessage, reservationLink } from '../../data/reservations'
+import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { RatingBadge } from '../../components/reviews/Stars'
+import Avatar from '../../components/ui/Avatar'
 import CopyButton from '../../components/ui/CopyButton'
 import { SelectField, TextArea, TextField } from '../../components/ui/form'
 import { ListingsError } from '../../components/listings/ListingsStatus'
-import { EmptyState, Notice, StatusPill, Tag } from '../../components/ui'
+import { EmptyState, Notice } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+import useListingScroll from './useListingScroll'
+import MobileReservationBar from './MobileReservationBar'
 
-// Shown instead of the reservation form to guests and to landlord or admin accounts.
-function SignInToReserve({ listing }) {
+const MapView = lazy(() => import('../../components/map/MapView'))
+
+const DETAIL_SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'rooms', label: 'Rooms' },
+  { id: 'stay-terms', label: 'Stay terms' },
+  { id: 'location', label: 'Location' },
+  { id: 'reviews', label: 'Reviews' },
+]
+
+function SectionLink({ section, ...props }) {
+  const { pathname, search } = useLocation()
+  return <Link to={{ pathname, search, hash: `#${section}` }} {...props} />
+}
+
+// Shown instead of the reservation form to guests and landlord accounts.
+function SignInToReserve({ isFull }) {
   const { user } = useAuth()
   const location = useLocation()
   const from = location.pathname + location.search
-  const isFull = listing.availableRooms === 0
+
+  if (user) return <Notice tone="info">Sign in with a boarder account to request a room.</Notice>
+  if (isFull) return null
 
   return (
-    <div className="card">
-      <div className="card-body p-4">
-        <p className="small text-body-secondary mb-1">
-          <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
-        </p>
-        <p className="small text-body-secondary mb-0">{isFull ? 'No rooms available right now' : `${listing.availableRooms} of ${listing.totalRooms} rooms available`}</p>
-        {user ? (
-          <div className="mt-4">
-            <Notice tone="info">Reservations are sent from boarder accounts. You’re signed in as a landlord.</Notice>
-          </div>
-        ) : (
-          <div className="d-flex flex-column gap-2 mt-4">
-            <Link to="/login" state={{ from, role: 'boarder' }} className="btn btn-primary w-100" style={{ height: '2.75rem' }}>
-              <LogIn size={16} aria-hidden="true" />
-              Sign in to request a room
-            </Link>
-            <Link to="/signup" state={{ from, role: 'boarder' }} className="btn btn-outline-secondary w-100">
-              Create a free account
-            </Link>
-            <p className="text-xs text-body-secondary text-center mt-1 mb-0">Browsing is free. An account is only needed to save, reserve or message.</p>
-          </div>
-        )}
-      </div>
+    <div className="d-flex flex-column gap-2">
+      <Link to="/login" state={{ from, role: 'boarder' }} className="btn btn-primary w-100">
+        <LogIn size={16} aria-hidden="true" />
+        Sign in to request a room
+      </Link>
+      <Link to="/signup" state={{ from, role: 'boarder' }} className="btn btn-outline-secondary w-100">
+        Create a free account
+      </Link>
     </div>
   )
 }
 
+function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, todayIso, requestedRoomId }) {
+  const { user } = useAuth()
+  const isFull = freeBeds === 0
+  const isBoarder = user?.role === 'boarder'
+  const featured = !isBoarder && (rooms.rooms.find((room) => String(room.id) === requestedRoomId && freeSlotsOf(room) > 0) ?? lowestAvailableRoom(rooms.rooms))
+
+  return (
+    <aside className="room-details-booking">
+      <section className="card room-details-booking-card" id="reservation" aria-labelledby="booking-heading">
+        <div className="card-body">
+          <h2 ref={headingRef} id="booking-heading" className="h5" tabIndex={-1}>{active ? 'Your reservation' : 'Request a room'}</h2>
+          {!active && (
+            <>
+              <p className="small text-body-secondary mb-1">
+                <span className="fs-3 fw-bold text-body">{featured ? formatPeso(featured.rent) : rentLabel(listing)}</span> / month
+              </p>
+              {!isBoarder && !isFull && !rooms.loading && <MoveInCost room={featured} detailed showRoomName className="mb-2" />}
+              <p className="small text-body-secondary mb-3">
+                {isFull ? 'No beds available right now' : <SectionLink section="rooms">View available rooms</SectionLink>}
+              </p>
+            </>
+          )}
+          {isBoarder ? (
+            <ReservePanel key={listing.id} listing={listing} rooms={rooms} active={active} todayIso={todayIso} requestedRoomId={requestedRoomId} />
+          ) : (
+            <SignInToReserve isFull={isFull} />
+          )}
+
+          <div className="border-top mt-3 pt-3">
+            <div className="d-flex align-items-center gap-2 mb-3">
+              <Avatar person={owner} className="avatar-soft flex-shrink-0" />
+              <div className="flex-grow-1">
+                <p className="fw-semibold small mb-0">{owner.name}</p>
+                <p className="text-xs text-body-secondary mb-0">Landlord</p>
+                {owner.phone && <p className="text-xs text-body-secondary mb-0">{owner.phone}</p>}
+              </div>
+              {owner.phone && (
+                <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="small text-nowrap">
+                  <Phone size={14} aria-hidden="true" className="me-1" />
+                  Call
+                </a>
+              )}
+            </div>
+            <button type="button" className={`btn ${active?.status === 'Approved' ? 'btn-primary' : 'btn-outline-secondary'} w-100`} onClick={() => onMessage(active?.status === 'Approved' ? moveInMessage(active) : undefined)}>
+              <MessageCircle size={16} aria-hidden="true" />
+              {active?.status === 'Approved' ? 'Arrange move-in' : 'Message landlord'}
+            </button>
+            {owner.phone && <CopyButton text={owner.phone} copiedMessage="Number copied." className="btn btn-link btn-sm w-100 mt-1">Copy number</CopyButton>}
+          </div>
+        </div>
+      </section>
+    </aside>
+  )
+}
+
 // A boarder's request for one of the rooms with a free bed, or their request in progress.
-function ReservePanel({ listing, rooms }) {
-  const { myReservations, createReservation, setReservationStatus } = useData()
+function ReservePanel({ listing, rooms, active, todayIso, requestedRoomId }) {
+  const { myReservationsReady, createReservation, setReservationStatus } = useData()
   const [roomId, setRoomId] = useState('')
   const [moveIn, setMoveIn] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const toast = useToast()
-  const [todayIso] = useState(() => new Date().toLocaleDateString('en-CA'))
-  // An approved request shows here around move-in; after that the boarder can ask again.
-  const [recentIso] = useState(() => new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA'))
-
-  const active = myReservations.find(
-    (item) => item.listingId === listing.id && (item.status === 'Pending' || (item.status === 'Approved' && (item.moveIn ?? todayIso) >= recentIso)),
-  )
   const openRooms = rooms.rooms.filter((room) => freeSlotsOf(room) > 0)
-  const room = openRooms.find((item) => String(item.id) === roomId) ?? openRooms[0]
-  const isFull = !rooms.loading && !room
+  const room = openRooms.find((item) => String(item.id) === (roomId || requestedRoomId)) ?? openRooms[0]
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -100,78 +155,77 @@ function ReservePanel({ listing, rooms }) {
   }
 
   return (
-    <div className="card">
-      <div className="card-body p-4">
-        <p className="small text-body-secondary mb-1">
-          <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
-        </p>
-        <p className="small text-body-secondary mb-0">{listing.availableRooms === 0 ? 'No rooms available right now' : `${listing.availableRooms} of ${listing.totalRooms} rooms available`}</p>
-
-        {active ? (
-          <div className="d-flex flex-column gap-3 mt-4">
-            <div className="border rounded-3 p-3 small">
-              <div className="d-flex align-items-center justify-content-between">
-                <span className="fw-medium">Your reservation</span>
-                <StatusPill status={active.status} />
-              </div>
-              <p className="text-body-secondary mt-2 mb-0">
-                {active.roomName ? `${active.roomName} · ` : ''}
-                {active.roomType} · move-in {active.moveIn ? formatDate(active.moveIn) : 'to be arranged'}
-              </p>
-            </div>
-            <Link to="/boarder/reservations" className="btn btn-primary w-100">
-              View my reservations
-            </Link>
-            {active.status === 'Pending' && (
-              <button type="button" onClick={cancel} className="btn btn-outline-danger w-100" disabled={busy}>
-                Cancel request
-              </button>
-            )}
+    <>
+      {active ? (
+        <div className="d-flex flex-column gap-3">
+          <div className="border rounded-3 p-3">
+            <ReservationReceipt reservation={active}>
+              <span className="fw-semibold">Reservation details</span>
+            </ReservationReceipt>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3 mt-4">
-            {rooms.loading ? (
-              <div className="placeholder-glow" aria-busy="true" aria-label="Loading rooms">
-                <span className="placeholder col-12 rounded-3" style={{ height: '2.75rem' }} />
-              </div>
-            ) : room ? (
-              <SelectField id="room" label="Room" value={String(room.id)} onChange={(event) => setRoomId(event.target.value)}>
-                {openRooms.map((item) => {
-                  const free = freeSlotsOf(item)
-                  return (
-                    <option key={item.id} value={String(item.id)}>
-                      {item.name} · {item.type} · {formatPeso(item.rent)} · {free} free {free === 1 ? 'bed' : 'beds'}
-                    </option>
-                  )
-                })}
-              </SelectField>
-            ) : null}
-            <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} disabled={isFull} />
-            <TextArea
-              id="message"
-              label="Message to landlord (optional)"
-              placeholder="Introduce yourself, e.g. school, course and how long you plan to stay."
-              maxLength={500}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              disabled={isFull}
-            />
-            {error && <Notice tone="error">{error}</Notice>}
-            <button type="submit" className="btn btn-primary w-100" style={{ height: '2.75rem' }} disabled={isFull || busy || rooms.loading}>
-              {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
-              {isFull ? 'Fully booked' : busy ? 'Sending…' : 'Request reservation'}
+          <Link to={reservationLink(active.id)} className={`btn ${active.status === 'Approved' ? 'btn-outline-secondary' : 'btn-primary'} w-100`}>
+            View my reservations
+          </Link>
+          {active.status === 'Pending' && (
+            <button type="button" onClick={cancel} className="btn btn-outline-danger w-100" disabled={busy}>
+              Cancel request
             </button>
-            <p className="text-xs text-body-secondary text-center mb-0">You won’t be charged. The landlord confirms availability first.</p>
-          </form>
-        )}
-      </div>
-    </div>
+          )}
+        </div>
+      ) : rooms.loading || !myReservationsReady ? (
+        <div className="placeholder-glow" aria-busy="true" aria-label="Loading reservation options">
+          <span className="placeholder col-12 rounded-3" />
+        </div>
+      ) : rooms.error ? (
+        <p className="small text-body-secondary mb-0">{rooms.error}</p>
+      ) : !room ? null : (
+        <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3">
+          <SelectField id="room" label="Room" value={String(room.id)} onChange={(event) => setRoomId(event.target.value)}>
+            {openRooms.map((item) => {
+              const free = freeSlotsOf(item)
+              return (
+                <option key={item.id} value={String(item.id)}>
+                  {item.name} · {item.type} · {formatPeso(item.rent)} · {free} free {free === 1 ? 'bed' : 'beds'}
+                </option>
+              )
+            })}
+          </SelectField>
+          <MoveInCost room={room} detailed />
+          <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} />
+          <TextArea
+            id="message"
+            label="Message to landlord (optional)"
+            placeholder="Introduce yourself, e.g. school, course and how long you plan to stay."
+            maxLength={500}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+          />
+          {error && <Notice tone="error">{error}</Notice>}
+          <button type="submit" className="btn btn-primary w-100" disabled={busy}>
+            {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
+            {busy ? 'Sending…' : 'Request reservation'}
+          </button>
+          <p className="text-xs text-body-secondary text-center mb-0">You won’t be charged. The landlord confirms availability first.</p>
+        </form>
+      )}
+    </>
   )
 }
 
 function LocationCard({ listing }) {
   const { position, locating, locate } = useMyLocation()
   const [showMe, setShowMe] = useState(false)
+  const [mapReady, setMapReady] = useState(() => typeof IntersectionObserver === 'undefined')
+  const mapRegion = useRef(null)
+  useEffect(() => {
+    if (mapReady) return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setMapReady(true)
+    }, { rootMargin: '300px 0px' })
+    observer.observe(mapRegion.current)
+    return () => observer.disconnect()
+  }, [mapReady])
+
   const me = showMe ? position : null
   const markers = useMemo(
     () => [
@@ -188,74 +242,82 @@ function LocationCard({ listing }) {
   const [lat, lng] = listing.coords
 
   return (
-    <section className="card">
-      <div className="card-body p-4">
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-          <h2 className="h5 fw-semibold mb-0">Location</h2>
-          <div className="d-flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={`btn btn-sm ${me ? 'btn-primary' : 'btn-outline-secondary'}`}
-              aria-pressed={Boolean(me)}
-              disabled={locating}
-              onClick={() => (me ? setShowMe(false) : position ? setShowMe(true) : locate(() => setShowMe(true)))}
-            >
-              {locating ? <LoaderCircle size={14} className="spin" aria-hidden="true" /> : <LocateFixed size={14} aria-hidden="true" />}
-              {locating ? 'Finding you…' : me ? 'Hide my location' : 'Show my location'}
-            </button>
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-sm btn-outline-secondary"
-            >
-              <Navigation size={14} aria-hidden="true" />
-              Get directions
-            </a>
-          </div>
+    <section className="room-details-section" id="location">
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 className="h5 fw-semibold mb-0">Location</h2>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`btn btn-sm ${me ? 'btn-primary' : 'btn-outline-secondary'}`}
+            aria-pressed={Boolean(me)}
+            disabled={locating}
+            onClick={() => (me ? setShowMe(false) : position ? setShowMe(true) : locate(() => setShowMe(true)))}
+          >
+            {locating ? <LoaderCircle size={14} className="spin" aria-hidden="true" /> : <LocateFixed size={14} aria-hidden="true" />}
+            {locating ? 'Finding you…' : me ? 'Hide my location' : 'Show my location'}
+          </button>
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-sm btn-outline-secondary"
+          >
+            <Navigation size={14} aria-hidden="true" />
+            Get directions
+          </a>
         </div>
-        <MapView markers={markers} style={{ height: '16rem' }} label={`Map showing ${listing.name}`} />
-        <ul className="list-unstyled row g-2 small mt-2 mb-0">
-          {places.map(({ icon: Icon, label, distance }) => (
-            <li key={label} className={places.length === 3 ? 'col-sm-4' : 'col-sm-6'}>
-              <div className="fact-tile d-flex align-items-center gap-2 h-100">
-                <Icon size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-                <span className="flex-grow-1">{label}</span>
-                <strong className="text-nowrap">{formatDistance(distance)}</strong>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-body-secondary mt-2 mb-0">Straight-line distance. The pin shows the approximate location. Your location stays on this device.</p>
       </div>
+      <div ref={mapRegion}>
+        {mapReady ? (
+          <Suspense fallback={<div className="map-shell" style={{ height: '16rem' }} aria-busy="true" aria-label="Loading map" />}>
+            <MapView markers={markers} style={{ height: '16rem' }} label={`Map showing ${listing.name}`} />
+          </Suspense>
+        ) : (
+          <div className="map-shell" style={{ height: '16rem' }} aria-hidden="true" />
+        )}
+      </div>
+      <ul className="list-unstyled row g-2 small mt-2 mb-0">
+        {places.map(({ icon: Icon, label, distance }) => (
+          <li key={label} className={places.length === 3 ? 'col-sm-4' : 'col-sm-6'}>
+            <div className="fact-tile d-flex align-items-center gap-2 h-100">
+              <Icon size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+              <span className="flex-grow-1">{label}</span>
+              <strong className="text-nowrap">{formatDistance(distance)}</strong>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-body-secondary mt-2 mb-0">Straight-line distance. The pin shows the approximate location. Your location stays on this device.</p>
     </section>
   )
 }
 
 // Each room with its own type, rent and free slots (from MySQL).
-function RoomsList({ listing, rooms: state }) {
-  if (!state.loading && !state.error && state.rooms.length === 0) return null
+function RoomsList({ rooms: state, canRequest }) {
   return (
-    <section className="card">
-      <div className="card-body p-4">
-        <div className="d-flex align-items-baseline justify-content-between gap-2 mb-3">
-          <h2 className="h5 fw-semibold mb-0">Rooms</h2>
-          {!state.loading && !state.error && (
-            <span className="small text-body-secondary">
-              {listing.availableRooms} of {state.rooms.length} with a free slot
-            </span>
-          )}
-        </div>
-        {state.loading ? (
-          <div className="placeholder-glow" aria-busy="true">
-            <span className="placeholder col-12 rounded" style={{ height: '6rem' }} />
-          </div>
-        ) : state.error ? (
-          <p className="small text-body-secondary mb-0">{state.error}</p>
-        ) : (
-          <RoomsTable rooms={state.rooms} />
+    <section className="room-details-section" id="rooms">
+      <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+        <h2 className="h5 fw-semibold mb-0">Rooms</h2>
+        {!state.loading && !state.error && state.rooms.length > 0 && (
+          <span className="small text-body-secondary">
+            {state.rooms.filter((room) => freeSlotsOf(room) > 0).length} of {state.rooms.length} with a free bed
+          </span>
         )}
       </div>
+      {state.loading ? (
+        <div className="placeholder-glow" aria-busy="true">
+          <span className="placeholder col-12 rounded" style={{ height: '6rem' }} />
+        </div>
+      ) : state.error ? (
+        <p className="small text-body-secondary mb-0">{state.error}</p>
+      ) : state.rooms.length === 0 ? (
+        <p className="small text-body-secondary mb-0">The landlord hasn’t listed any rooms yet.</p>
+      ) : (
+        <>
+          <RoomsTable rooms={state.rooms} showMoveIn />
+          {canRequest && <SectionLink section="reservation" className="btn btn-sm btn-outline-secondary mt-3">Reservation options</SectionLink>}
+        </>
+      )}
     </section>
   )
 }
@@ -263,8 +325,9 @@ function RoomsList({ listing, rooms: state }) {
 // Questions for things the listing leaves open, so boarders know what to ask before visiting.
 function questionsFor(listing) {
   const missingBills = UTILITIES.filter((name) => !listing.utilities.some((utility) => utility.name === name))
+  const openRooms = (listing.roomOptions ?? listing.rooms ?? []).filter((room) => (room.freeSlots ?? freeSlotsOf(room)) > 0)
   return [
-    'Is an advance or a deposit needed, and how much?',
+    (!openRooms.length || openRooms.some((room) => moveInTotal(room) === null)) && 'What will I need to pay at move-in?',
     missingBills.length > 0 && `How are ${missingBills.map((name) => name.toLowerCase()).join(', ')} paid for?`,
     !listing.curfew && 'Is there a gate-closing time at night?',
     SHARED_ROOM_TYPES.includes(listing.roomType) && 'How many boarders share each room right now?',
@@ -274,21 +337,19 @@ function questionsFor(listing) {
 
 function WorthAsking({ listing, onAsk }) {
   return (
-    <section className="card">
-      <div className="card-body p-4">
-        <h2 className="d-flex align-items-center gap-2 h5 fw-semibold mb-1">
-          <CircleHelp size={18} className="text-primary" aria-hidden="true" />
-          Worth asking the landlord
-        </h2>
-        <p className="small text-body-secondary mb-3">Things this listing doesn’t say. Tap one to send it as a message.</p>
-        <div className="d-flex flex-column gap-2">
-          {questionsFor(listing).map((question) => (
-            <button key={question} type="button" className="btn btn-outline-secondary text-start justify-content-start fw-normal" onClick={() => onAsk(question)}>
-              <MessageCircle size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-              {question}
-            </button>
-          ))}
-        </div>
+    <section className="room-details-section">
+      <h2 className="d-flex align-items-center gap-2 h5 fw-semibold mb-1">
+        <CircleHelp size={18} className="text-primary" aria-hidden="true" />
+        Worth asking the landlord
+      </h2>
+      <p className="small text-body-secondary mb-3">Things this listing doesn’t say. Tap one to send it as a message.</p>
+      <div className="d-flex flex-column gap-2">
+        {questionsFor(listing).map((question) => (
+          <button key={question} type="button" className="btn btn-outline-secondary text-start justify-content-start fw-normal" onClick={() => onAsk(question)}>
+            <MessageCircle size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+            {question}
+          </button>
+        ))}
       </div>
     </section>
   )
@@ -296,14 +357,20 @@ function WorthAsking({ listing, onAsk }) {
 
 export default function RoomDetails() {
   const { listingId } = useParams()
+  const [params] = useSearchParams()
+  const requestedRoomId = params.get('room')
+  const bookingHeading = useRef(null)
+  const [todayIso] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [recentIso] = useState(() => new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA'))
   const navigate = useNavigate()
   const { user } = useAuth()
   const paths = useSitePaths()
   const requireBoarder = useRequireBoarder()
   const toast = useToast()
-  const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, recordView, ownerOf, ratingOf, startConversation } = useData()
+  const { myReservations, myReservationsReady, publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, recordView, ownerOf, ratingOf, startConversation } = useData()
   const listing = publicListings.find((item) => item.id === listingId)
   const rooms = useListingRooms(listing)
+  const { rootRef, currentSection } = useListingScroll(listingsReady && !listingsError ? listing?.id : null, DETAIL_SECTIONS)
 
   // Once per listing opened (the data reloads every minute, which mustn't count again).
   const viewed = useRef(null)
@@ -331,10 +398,20 @@ export default function RoomDetails() {
   }
 
   const owner = ownerOf(listing)
+  const freeBeds = rooms.loading || rooms.error ? listing.availableSlots : rooms.rooms.reduce((total, room) => total + freeSlotsOf(room), 0)
+  // After an approved stay is more than a month past move-in, a boarder can request again.
+  const active = myReservations.find((item) => item.listingId === listing.id &&
+    (item.status === 'Pending' || (item.status === 'Approved' && (item.moveIn ?? todayIso) >= recentIso)))
+  const availableOptions = (rooms.loading || rooms.error ? listing.roomOptions ?? [] : rooms.rooms)
+    .filter((room) => (room.freeSlots ?? freeSlotsOf(room)) > 0)
+  const preferredRoom = availableOptions.find((room) => String(room.id) === requestedRoomId)
+  const availableRent = preferredRoom?.rent ?? (availableOptions.length ? Math.min(...availableOptions.map((room) => room.rent)) : null)
+  const minimumStay = listing.minimumStayMonths
   const facts = [
-    { icon: House, label: listing.roomTypes?.length > 1 ? 'Room types' : 'Room type', value: listing.roomTypes?.length ? listing.roomTypes.join(', ') : listing.roomType },
-    { icon: DoorOpen, label: 'Rooms available', value: `${listing.availableRooms} of ${listing.totalRooms}` },
-    { icon: Users, label: 'Open slots', value: listing.availableSlots },
+    { icon: Wallet, label: 'Monthly rent', value: rentLabel(listing) },
+    { icon: DoorOpen, label: 'Rooms', value: listing.totalRooms },
+    { icon: BedSingle, label: 'Open beds', value: freeBeds },
+    { icon: CalendarRange, label: 'Minimum stay', value: minimumStay ? `${minimumStay} ${minimumStay === 1 ? 'month' : 'months'}` : 'No minimum' },
   ]
   // The public address of this listing, whichever page it was opened from.
   const shareUrl = new URL(publicUrl(`rooms/${listing.id}`), window.location.origin).href
@@ -347,114 +424,95 @@ export default function RoomDetails() {
   }
 
   return (
-    <div>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <Link to={paths.browse} className="d-inline-flex align-items-center gap-1 small fw-medium link-secondary text-decoration-none">
+    <div ref={rootRef} className="room-details">
+      <header className="room-details-header">
+        <Link to={paths.browse} className="room-details-back d-inline-flex align-items-center gap-1 small fw-medium mb-3">
           <ArrowLeft size={16} aria-hidden="true" />
           {paths.isPublic ? 'Back to all places' : 'Back to browse'}
         </Link>
-        <CopyButton text={shareUrl} icon={Link2} copiedMessage="Link copied. Share it with a friend." className="btn btn-sm btn-outline-secondary">
-          Copy link
-        </CopyButton>
-      </div>
 
-      <div className="row g-4">
-        <div className="col-lg-8 d-flex flex-column gap-4">
-          <PhotoGallery listing={listing} />
+        <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
+          <div>
+            <h1 className="room-details-title mb-2">{listing.name}</h1>
+            <p className="d-flex align-items-start gap-2 small text-body-secondary mb-3">
+              <MapPin size={16} className="flex-shrink-0" aria-hidden="true" />
+              {[listing.address, listing.area, listing.city].filter(Boolean).join(', ')}
+            </p>
+            <div className="d-flex flex-wrap align-items-center gap-3">
+              <span className={`badge rounded-pill ${freeBeds ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'}`}>
+                {freeBeds ? `${freeBeds} ${freeBeds === 1 ? 'bed' : 'beds'} available` : 'No beds available'}
+              </span>
+              <SectionLink section="reviews" className="text-decoration-none">
+                <RatingBadge rating={ratingOf(listing.id)} />
+              </SectionLink>
+            </div>
+          </div>
 
-          <section className="card">
-            <div className="card-body p-4">
-              <div className="d-flex align-items-start justify-content-between gap-3">
-                <div>
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    <h1 className="h4 fw-bold tracking-tight mb-0">{listing.name}</h1>
-                    <Tag>{availabilityOf(listing)}</Tag>
-                  </div>
-                  <p className="d-flex align-items-center gap-1 small text-body-secondary mt-2 mb-0">
-                    <MapPin size={16} className="flex-shrink-0" aria-hidden="true" />
-                    {listing.address ? `${listing.address}, ` : ''}
-                    {listing.area}, {listing.city}
-                  </p>
-                  <a href="#reviews" className="d-inline-block mt-2 text-decoration-none">
-                    <RatingBadge rating={ratingOf(listing.id)} />
-                  </a>
-                </div>
-                <FavoriteButton listing={listing} isFavorite={favorites.includes(listing.id)} onToggle={toggleFavorite} className="border flex-shrink-0" />
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <FavoriteButton listing={listing} isFavorite={favorites.includes(listing.id)} onToggle={toggleFavorite} className="border flex-shrink-0" />
+            <CopyButton text={shareUrl} icon={Link2} copiedMessage="Link copied. Share it with a friend." className="btn btn-sm btn-outline-secondary">
+              Copy link
+            </CopyButton>
+          </div>
+        </div>
+      </header>
+
+      <PhotoGallery key={listing.id} listing={listing} layout="wide" />
+
+      <nav className="room-details-nav" aria-label="Listing sections">
+        {DETAIL_SECTIONS.map(({ id, label }) => (
+          <SectionLink key={id} section={id} aria-current={currentSection === id ? 'location' : undefined}>
+            {label}
+          </SectionLink>
+        ))}
+      </nav>
+
+      <div className="room-details-grid">
+        <div className="room-details-overview" id="overview">
+          <dl className="room-details-facts mb-0" aria-label="Listing at a glance">
+            {facts.map(({ icon: Icon, label, value }) => (
+              <div key={label} className="room-details-stat">
+                <Icon size={16} className="text-primary" aria-hidden="true" />
+                <dt className="text-xs fw-normal text-body-secondary mt-1">{label}</dt>
+                <dd className="room-details-stat-value fw-semibold mb-0">{value}</dd>
               </div>
+            ))}
+          </dl>
 
-              <dl className="row g-3 mt-2 mb-0">
-                {facts.map(({ icon: Icon, label, value }) => (
-                  <div key={label} className="col-4">
-                    <div className="fact-tile h-100">
-                      <Icon size={16} className="text-primary" aria-hidden="true" />
-                      <dt className="text-xs fw-normal text-body-secondary mt-2">{label}</dt>
-                      <dd className="small fw-semibold mb-0">{value}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-
-              <h2 className="fs-6 fw-semibold mt-4 mb-2">About this place</h2>
-              <p className="small mb-0" style={{ lineHeight: 1.7 }}>
-                {listing.description || 'No description yet.'}
-              </p>
-
-              <h2 className="fs-6 fw-semibold mt-4 mb-3">Amenities</h2>
-              <FeatureList features={listing.amenities} className="small" iconSize={16} />
+          <section className="room-details-section">
+            <h2 className="h5 mb-2">About this place</h2>
+            <p className="small mb-3">{listing.description || 'No description yet.'}</p>
+            {listing.amenities.length > 0 && <FeatureList features={listing.amenities} className="small" iconSize={16} />}
+            <div className="mt-4">
+              <h3 className="h6 mb-2">What’s included</h3>
+              <IncludedUtilities listing={listing} tiles />
             </div>
           </section>
-
-          <RoomsList listing={listing} rooms={rooms} />
-
-          <LivingHere listing={listing} />
-
-          <LocationCard listing={listing} />
-
-          <ReviewsSection listing={listing} />
-
-          <section className="card">
-            <div className="card-body p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
-              <div className="d-flex align-items-center gap-3">
-                <span className="avatar avatar-soft">
-                  {owner.name
-                    .split(' ')
-                    .map((part) => part[0])
-                    .slice(0, 2)
-                    .join('')}
-                </span>
-                <div>
-                  <p className="text-xs text-body-secondary mb-0">Landlord</p>
-                  <p className="fw-semibold mb-0">{owner.name}</p>
-                  {owner.phone && <p className="small text-body-secondary mb-0">{owner.phone}</p>}
-                </div>
-              </div>
-              <div className="d-flex flex-wrap gap-2">
-                {owner.phone && (
-                  <>
-                    <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="btn btn-outline-secondary">
-                      <Phone size={16} aria-hidden="true" />
-                      Call
-                    </a>
-                    <CopyButton text={owner.phone} copiedMessage="Number copied.">
-                      Copy number
-                    </CopyButton>
-                  </>
-                )}
-                <button type="button" className="btn btn-primary" onClick={() => messageLandlord()}>
-                  <MessageCircle size={16} aria-hidden="true" />
-                  Message landlord
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <WorthAsking listing={listing} onAsk={messageLandlord} />
         </div>
 
-        <aside className="col-lg-4">
-          <div className="sticky-lg">{user?.role === 'boarder' ? <ReservePanel key={listing.id} listing={listing} rooms={rooms} /> : <SignInToReserve listing={listing} />}</div>
-        </aside>
+        <BookingCard
+          listing={listing}
+          rooms={rooms}
+          freeBeds={freeBeds}
+          owner={owner}
+          onMessage={messageLandlord}
+          headingRef={bookingHeading}
+          active={active}
+          todayIso={todayIso}
+          requestedRoomId={requestedRoomId}
+        />
+
+        <div className="room-details-sections">
+          <RoomsList rooms={rooms} canRequest={freeBeds > 0 && (!user || user.role === 'boarder')} />
+          <LivingHere listing={listing} title="Stay terms" id="stay-terms" showUtilities={false} plain />
+          <LocationCard listing={listing} />
+          <ReviewsSection listing={listing} />
+          <WorthAsking listing={listing} onAsk={messageLandlord} />
+        </div>
       </div>
+      {(!user || (user.role === 'boarder' && myReservationsReady)) && (
+        <MobileReservationBar key={listing.id} headingRef={bookingHeading} availableRent={availableRent} active={active} />
+      )}
     </div>
   )
 }

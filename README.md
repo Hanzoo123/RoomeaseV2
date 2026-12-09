@@ -29,10 +29,10 @@ It follows the PHP version of RoomEase ([Hanzoo123/Roomease](https://github.com/
 ### On WAMP64 (no Node.js needed)
 
 1. Put the project folder in `C:\wamp64\www` (e.g. `C:\wamp64\www\RoomeaseV2`, or `RoomeaseV2-main` from the ZIP download) and start WAMP.
-2. Import the database once. In phpMyAdmin (http://localhost/phpmyadmin, user `root`, no password), click **Import**, choose `database/roomease.sql`, and click **Go**. Both the website's sign-in and the admin panel use it.
+2. In phpMyAdmin (http://localhost/phpmyadmin), import `database/roomease.sql` to initialize a new database. The website and admin panel share it. For a local demo, select the new `roomease` database and import `database/demo-data.sql` afterward.
 3. Open the website at **http://localhost/RoomeaseV2/** (use your folder's name). The built site is already in `dist/`, and `index.php` with `.htaccess` serve it from whatever folder it's in.
 
-Website demo accounts (stored in MySQL; click **Use** on the sign-in page):
+Website accounts in the optional local demo import:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -43,6 +43,8 @@ More landlords for testing: `rosa@roomease.ph` and `ramon@roomease.ph` (password
 
 If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP then shows the new version.
 
+**Updating an existing database?** Run `php backend/tools/upgrade-room-options.php` from the project folder before serving the updated app. On WAMP, use the PHP executable from your WAMP PHP folder if `php` is unavailable on your PATH. This adds nullable room fields for availability confirmation and move-in costs and keeps your data. The tool can be run again safely. A fresh import already includes these fields. Reimporting `database/roomease.sql` replaces existing data.
+
 ### Email (Gmail): reset codes and decisions
 
 Once Gmail is set up, RoomEase emails:
@@ -52,9 +54,9 @@ Once Gmail is set up, RoomEase emails:
 - **boarders**, when a landlord approves their request (with the landlord's number) or declines it (with the reason), including when the landlord deletes the listing;
 - **boarders**, when a landlord messages them (with the message and a Reply link): once until they read the chat, and not while they have it open.
 
-These emails go only to people with **Email updates** on in Settings (it's on by default). Emails about reservations also need **Reservation updates** (boarders) or **New reservation requests** (landlords) on, which also control the reservation notifications on the website. These settings are saved in MySQL. A decision or request always goes through, even if its email can't be sent. Links in emails use the address of the page the decision was made on; set `ROOMEASE_SITE_URL` in `.env` (e.g. your ngrok or real address) if people open emails on other devices.
+The **Email updates** setting controls notification emails. Emails about reservations also use **Reservation updates** for boarders or **New reservation requests** for landlords. The same settings control reservation notifications on the website and are saved in MySQL. If people open email links on other devices, set `ROOMEASE_SITE_URL` in `.env` to the public site address.
 
-"Forgot password" emails a 6-digit code. Until email is set up, the code is shown on the screen instead, but only to someone browsing on the WAMP computer itself.
+“Forgot password” sends a 6-digit code to the account’s email address. The browser confirmation is generic. Use the mail log to diagnose delivery failures.
 
 1. In your Google Account, turn on 2-Step Verification, then create an **App Password** (Security → 2-Step Verification → App passwords). It's 16 letters; your normal Gmail password won't work.
 2. In the project folder, copy `.env.example` to `.env` and set:
@@ -73,9 +75,9 @@ These emails go only to people with **Email updates** on in Settings (it's on by
    ```
 
    It says **Sent**, or what to fix (a wrong App Password, a blocked port, or PHP not trusting Gmail's certificate, which `ROOMEASE_MAIL_CA_BUNDLE` solves). Then try "Forgot password" on the sign-in page.
-4. Before anyone else can reach the site (including through ngrok), add `ROOMEASE_SHOW_RESET_CODES=false` to `.env`.
+For local end-to-end testing, use an account whose inbox you control or a private SMTP test mailbox that supports TLS and `AUTH LOGIN`. Use `ROOMEASE_MAIL_HOST`, `ROOMEASE_MAIL_PORT`, and the mailbox credentials to configure it. `ROOMEASE_MAIL_CA_BUNDLE` can point to its trusted test CA. Keep that mailbox and its mail outside the public site.
 
-Each email is logged in `backend/logs/mail.log` (who, when, and whether it worked; never the code or the password). The database settings can go in `.env` too (`ROOMEASE_DB_HOST`, `_NAME`, `_USER`, `_PASS`; see `.env.example`).
+`backend/logs/mail.log` records the recipient, time, and delivery result. The database settings can go in `.env` too (`ROOMEASE_DB_HOST`, `_NAME`, `_USER`, `_PASS`).
 
 ### Continue with Google
 
@@ -106,16 +108,18 @@ The client secret stays on the server: the browser only ever sees the client ID.
 
 Before other people use RoomEase (on your network, through ngrok, or on a host), run these from a Command Prompt in the project folder. `php` below means WAMP's PHP, e.g. `C:\wamp64\bin\php\php8.2.13\php.exe`.
 
-1. **See what's left:** `php backend/tools/go-live-check.php` lists what to fix and how. Run it again after each step; it ends with **Ready to go live**.
-2. **Production mode:** add `ROOMEASE_ENV=production` to `.env`. PHP errors are then never shown on a page (they're logged to `backend/logs/php-errors.log`), and reset codes are never shown on screen.
-3. **Email:** set up Gmail (above) and test it.
-4. **Your own super admin:** `php backend/tools/create-super-admin.php` asks for a username, email and name, and prints a one-time password. Sign in to the admin panel with it; it asks you to choose your own password straight away.
-5. **Remove the demo data:** `php backend/tools/remove-demo-data.php` shows what it would remove: the demo accounts (their passwords are in this README), with their listings, reservations, reviews, messages and notifications, and the sample Contact Us messages. Add `--yes` to remove it. It makes a backup first, keeps every account that isn't a demo one, and won't run until step 4 is done.
+1. Set `ROOMEASE_ENV=production` in `.env` on the deployed server. PHP writes error details to `backend/logs/php-errors.log`.
+2. For a fresh installation, import `database/roomease.sql` to initialize the database. For an existing installation, retain its database and apply any documented upgrades.
+3. Run `php backend/tools/create-super-admin.php` to provision a unique super admin. Sign in and replace the temporary password when prompted.
+4. For an existing installation with demo data, run `php backend/tools/remove-demo-data.php` to preview what it will remove. Run it with `--yes` after checking the preview. The tool requires a separate super admin and creates a backup before removing demo records.
+5. Configure and test email, then make `php backend/tools/go-live-check.php` a required release step. A nonzero exit blocks the release. The checker requires a unique super admin and a database free of demo accounts.
 6. **Back up every day:** `php backend/tools/backup-database.php` saves the database, and the uploaded photos as a zip, in `backend/backups/` (the newest 30 are kept). To make it daily, open Task Scheduler → Create Basic Task → Daily → Start a program: WAMP's `php.exe`, with the argument `backend\tools\backup-database.php` and "Start in" set to the project folder. Copy the backups to a USB drive or a cloud folder now and then.
    - **Restoring:** phpMyAdmin → Import → choose the `.sql` file; then unzip the photos zip into `backend/`.
 7. **HTTPS:** if people reach it from other devices, serve it over HTTPS (ngrok gives you an `https://` address). Sign-in cookies then become secure-only by themselves.
 
 `.env`, `backend/tools/`, `backend/logs/` and `backend/backups/` can't be opened from a browser, and the site sends basic security headers and shows no folder listings (`.htaccess`).
+
+See the [security checklist](docs/security-checklist.md) for the security review findings and verification steps.
 
 ### While developing (React with live reload)
 
@@ -126,15 +130,15 @@ npm run dev
 
 Open http://localhost:5173. Keep WAMP running: the dev server sends the API (`/backend/…`) to WAMP. It expects the project at `http://localhost/RoomeaseV2/`; if your folder is named differently, copy `.env.example` to `.env.local` and set `ROOMEASE_WAMP_URL`.
 
-Without WAMP, set `VITE_USE_API=false` in `.env.local`. Accounts then stay in the browser like the first prototype, and the demo passwords are `boarder123` and `landlord123`.
+Production builds use the PHP API and the same database as the admin panel. For offline development with `npm run dev`, set `VITE_USE_API=false` in `.env.local`. Accounts then stay in the browser like the first prototype, and the demo passwords are `boarder123` and `landlord123`.
 
 Other scripts: `npm run build` (updates `dist/`, the version WAMP serves) and `npm run lint`.
 
 ### The admin panel (AdminLTE on WAMP64)
 
 1. Clone this repository into `C:\wamp64\www` (so the folder is `C:\wamp64\www\RoomeaseV2`) and start WAMP.
-2. In phpMyAdmin (http://localhost/phpmyadmin, user `root`, no password), click **Import**, choose `database/roomease.sql`, and click **Go**.
-3. Open http://localhost/RoomeaseV2/backend/admin/ and sign in:
+2. Import `database/roomease.sql` and optionally `database/demo-data.sql` for local demo accounts. To provision your own administrator, run `php backend/tools/create-super-admin.php`.
+3. Open http://localhost/RoomeaseV2/backend/admin/. The optional local demo includes these accounts:
 
 | Role | Username (or email) | Password |
 | --- | --- | --- |
@@ -152,7 +156,7 @@ Website accounts and the admin panel share MySQL: someone who signs up on the we
 - **Find Place to Stay**: the full browse page, room pages, map and compare, open to guests. Saving, reserving, reviewing or messaging asks them to sign in, then brings them back to the same room
 - Landing page with search, "lowest rent with a free slot", **room type tiles** (Single Room, Private Room, Double Sharing, Bed Spacer, Dormitory), top-rated rooms, areas, FAQ
 - **Contact form** that goes to the admin's inbox (with a bot trap and a limit of 3 messages an hour per email)
-- **Forgot password** with a 6-digit code (valid 10 minutes, 5 tries). Until email is set up, the code is shown on screen, but only to the computer running WAMP (`backend/config/app.php`)
+- **Forgot password** with an emailed 6-digit code (valid 10 minutes, 5 tries)
 - Password checklist on sign-up, settings and reset (8+ characters, upper and lower case, a number, a symbol), and Philippine mobile number checks
 - Light / dark mode, remembered per browser; toasts, page fade-ins and loading placeholders
 
@@ -193,7 +197,7 @@ Website accounts and the admin panel share MySQL: someone who signs up on the we
 - **Guest to boarder:** signed out, open **Find Place to Stay**, try **Near me**, open a room and tap a question under *Worth asking the landlord*. Sign in as Maria and you land back on that room; tap it again and the question is waiting in Messages.
 - **Listing review (admin panel):** sign in to the AdminLTE panel as `admin`, open **Listings → Review Queue**, and approve *Riverside Dormitory* or send *Mountain View Bedspace* back with a reason. Then sign in as `superadmin` and open **Activity Log** to see it. (The website shows the result once it's connected to the API; see BACKEND_PLAN.md.)
 - **Reservation flow:** as Maria, open a room and send a reservation request. Log out, sign in as Juan, approve or decline it (with a reason) under **Reservation Requests**, then sign back in as Maria to see the result.
-- **Forgot password:** on the sign-in page, tap *Forgot password?*, enter `maria@roomease.ph`, and use the code shown in the demo inbox.
+- **Forgot password:** request a code for an account whose mailbox you control. For a seeded address, use a private SMTP test mailbox that captures the message locally.
 - **Review:** as Maria, open **Green Haven Residences** (she has a past stay there) and rate it.
 - **Live chat in two tabs:** in tab 1 sign in as Maria with **Remember me unchecked**; in tab 2 sign in as Juan the same way. Messages sent in one tab appear in the other right away.
 - **Compare:** tap the scale icon on 2–3 room cards, then **Compare** in the tray at the bottom.
@@ -203,7 +207,6 @@ Website accounts and the admin panel share MySQL: someone who signs up on the we
 ```
 backend/
   config/database.php        MySQL settings for the admin panel and the API (WAMP: root, no password)
-  config/app.php             site settings (e.g. showing reset codes on screen until email is set up)
   lib/validation.php         password, phone and email rules shared by the admin panel and the API
   api/                       JSON API for the website
     index.php                router: every /backend/api/… address and the function that answers it
@@ -219,7 +222,8 @@ backend/
                              profile; super admin: view_users, add_user, update_user, activity
     dist/, plugins/          AdminLTE 3.2 files the pages use
 database/
-  roomease.sql               MySQL schema (the PHP version's, extended) with demo data
+  roomease.sql               MySQL schema and shared reference data
+  demo-data.sql              Optional accounts, listings, and activity for local demos
 src/
   App.jsx                    routes (each page lazy-loaded): public site, auth, and role-protected dashboards
   index.css                  Bootstrap theme overrides, per-role colors, dark mode, app styles
@@ -263,8 +267,8 @@ src/
   - reservations, saved listings, reviews and replies. Another browser sees a change when its tab regains focus, or within a minute;
   - messages, notifications and Contact Us messages.
 
-  The browser only keeps the compare list and recently viewed rooms. Reset codes and decision emails go out once Gmail is set up in `.env`. (If you imported `database/roomease.sql` before this phase, import it again to get the sample notifications; this resets the data to the demo data.)
-- **Start over:** import `database/roomease.sql` again in phpMyAdmin. In demo mode (`VITE_USE_API=false`), Settings → *Reset demo data* restores the original listings, reservations, reviews and messages in the browser.
+  The browser keeps the compare list and recently viewed rooms. Notification settings are saved in MySQL. Password reset codes and notification emails are sent after SMTP is configured.
+- **Reset a disposable local demo:** reimport `database/roomease.sql`, which replaces the database tables, then import `database/demo-data.sql` for sample records. In offline demo mode (`VITE_USE_API=false`), Settings → *Reset demo data* resets the browser’s demo records.
 - **Maps** use free OpenStreetMap tiles, so they need an internet connection. Pin locations are approximate. If tiles can't load, the pins still show.
 - **Photos:** landlords can upload up to 5 photos per listing. The browser shrinks them first; the API checks each one, re-draws it with PHP's GD extension and saves it in `backend/uploads/listings/`. In demo mode (`VITE_USE_API=false`) they are kept in the browser, which holds roughly 5 MB. Without photos, illustrations are shown.
 - **Serving the site:** this is a single-page app with browser routing. On WAMP, `.htaccess` sends every page address to `index.php`, which serves `dist/index.html` with the right folder filled in. It also keeps the source, `database/` and config files from being opened in the browser. Another host must also serve the page for every app address (e.g. a rewrite rule on Vercel or Netlify).

@@ -12,7 +12,23 @@ export default defineConfig(({ command, mode }) => {
     // The build uses relative paths ('./assets/…') so it works from any folder under
     // C:\wamp64\www; index.php fills in the real folder when it serves the page.
     base: command === 'build' ? './' : '/',
-    plugins: [react()],
+    plugins: [
+      react(),
+      // The two fonts the public site paints its first screen with start downloading with the HTML,
+      // instead of after the CSS has been parsed, so the headline doesn't swap fonts a moment later.
+      {
+        name: 'preload-fonts',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html, ctx) {
+            if (!ctx.bundle) return
+            return Object.keys(ctx.bundle)
+              .filter((file) => /(abril-fatface-latin-400|open-sans-latin-wght)-normal.*\.woff2$/.test(file))
+              .map((file) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: './' + file }, injectTo: 'head' }))
+          },
+        },
+      },
+    ],
     // `npm run dev`: the API and uploaded photos (/backend/…) come from WAMP.
     server: {
       proxy: {

@@ -99,6 +99,7 @@ function route_google_start()
 {
   $site = website_url($_GET['return'] ?? '');
   if (!google_enabled()) redirect_to($site . 'login?googleError=not-set-up');
+  start_api_session();
   $verifier = base64url_encode(random_bytes(48));
   $state = bin2hex(random_bytes(24));
   $_SESSION['google_oauth'] = [
@@ -126,6 +127,7 @@ function route_google_start()
 // GET /auth/google/callback?code&state (or ?error when the person cancelled at Google)
 function route_google_callback()
 {
+  start_api_session();
   // The attempt works once: it's taken out of the session before anything else.
   $pending = $_SESSION['google_oauth'] ?? null;
   unset($_SESSION['google_oauth']);
@@ -205,9 +207,14 @@ function route_google_finish()
 
 function google_signup_or_fail()
 {
+  start_api_session();
   $signup = $_SESSION['google_signup'] ?? null;
   if (!is_array($signup) || time() - $signup['started_at'] > GOOGLE_SIGNUP_TTL) {
     fail(410, 'That Google sign-up expired. Please continue with Google again.', null, 'google-expired');
+  }
+  if (production_demo_account(['email' => $signup['email']])) {
+    unset($_SESSION['google_signup']);
+    fail(403, 'Use your own email address to continue with Google.');
   }
   return $signup;
 }
@@ -301,6 +308,7 @@ function google_profile_from_claims(array $claims)
 // Returns [account or null, error code or null, linked now?].
 function google_find_account($googleId, $email)
 {
+  if (production_demo_account(['email' => $email])) return [null, 'failed', false];
   $stmt = db()->prepare('SELECT * FROM users WHERE google_id = ? LIMIT 1');
   $stmt->execute([$googleId]);
   $account = $stmt->fetch();
@@ -310,6 +318,7 @@ function google_find_account($googleId, $email)
     $account = $stmt->fetch();
   }
   if (!$account) return [null, null, false];
+  if (production_demo_account($account)) return [null, 'failed', false];
   // Admins sign in to the admin panel, with their username or email and password.
   if (!in_array($account['role'], API_ROLES, true)) return [null, 'admin', false];
   if ($account['google_id'] === $googleId) return [$account, null, false];

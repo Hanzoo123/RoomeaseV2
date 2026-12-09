@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | React app (`src/`) | Guests, boarders, landlords | Works, but keeps its data in the browser (localStorage) |
 | AdminLTE admin panel (`backend/admin/`) | Admins and super admins | **Done**: PHP + MySQL, runs on WAMP now |
-| Database (`database/roomease.sql`) | Both | **Done**: schema plus demo data |
+| Database (`database/roomease.sql`) | Both | **Done**. Import `database/demo-data.sql` separately for a local demo. |
 | JSON API (`backend/api/`) | React app | **Phases 1–2 done** (accounts, public listings). Landlord listings and the rest: phases 3–5 below |
 
 The admin panel already reads and writes MySQL directly. What's missing is a PHP API so that the React app uses the same database instead of localStorage. Once that exists:
@@ -31,7 +31,7 @@ Browser
    cd C:\wamp64\www
    git clone https://github.com/Hanzoo123/RoomeaseV2.git
    ```
-3. Create the database: open http://localhost/phpmyadmin (user `root`, no password), then **Import**, choose `database/roomease.sql`, and click **Go**. It creates the `roomease` database with all tables and demo data.
+3. In phpMyAdmin, import `database/roomease.sql` to create the `roomease` database. For a local demo, select that database and import `database/demo-data.sql` afterward.
    - If you imported into WAMP's **MariaDB** instead of MySQL, MariaDB uses port 3307. Change `$host` in `backend/config/database.php` to `'localhost;port=3307'` (the admin panel and the API both read it).
 4. Open the admin panel at **http://localhost/RoomeaseV2/backend/admin/** and sign in.
 
@@ -177,7 +177,7 @@ The CSRF check runs on every non-GET request before your function.
 | `POST /auth/login` | Guest | Email, password, role and "remember me". Throttled with `login_attempts` |
 | `POST /auth/logout` | Signed in | Ends the session and deletes the remember-me token |
 | `GET /auth/me` | Anyone | Current user (or null) and the CSRF token |
-| `POST /auth/forgot` | Guest | Creates a `password_resets` row with a 6-digit code (only its hash is stored). Answers the same whether or not the email has an account. The code is emailed through Gmail (`backend/lib/mailer.php`). If it can't be (Gmail isn't set up in `.env`, or sending failed), the code and the reason come back in the answer, but only for requests from the WAMP computer itself, and only while `ROOMEASE_SHOW_RESET_CODES` isn't `false` |
+| `POST /auth/forgot` | Guest | For eligible accounts, stores a hashed 6-digit reset code and sends the code through the configured SMTP service. The API answers generically. SMTP delivery details stay in the server mail log. |
 | `POST /auth/verify-code` | Guest | Code check: 10 minutes, 5 tries |
 | `POST /auth/reset` | Guest | New password, after the code was verified |
 | ✅ `GET /auth/google/start?role&remember&next&return` | Guest | "Continue with Google": sends the browser to Google with a single-use `state` and PKCE (`backend/api/routes/google.php`). `return` (the website's address) must be on this same host |

@@ -4,6 +4,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inbox_action'])) {
   $id = (int) ($_POST['id'] ?? 0);
   if (!csrf_ok()) {
     flash('Your session expired. Please try again.', 'error');
+  } elseif ($_POST['inbox_action'] === 'read_all') {
+    $marked = $pdo->exec('UPDATE contact_messages SET is_read = 1 WHERE is_read = 0');
+    flash($marked ? ($marked == 1 ? '1 message marked as read.' : "$marked messages marked as read.") : 'There were no unread messages.', $marked ? 'success' : 'info');
+    go('inbox');
   } elseif ($_POST['inbox_action'] === 'unread') {
     $pdo->prepare('UPDATE contact_messages SET is_read = 0 WHERE contact_message_id = ?')->execute([$id]);
     flash('Marked as unread.', 'info');
@@ -21,8 +25,13 @@ if (isset($_GET['view'])) {
   $stmt = $pdo->prepare('SELECT * FROM contact_messages WHERE contact_message_id = ?');
   $stmt->execute([(int) $_GET['view']]);
   $open = $stmt->fetch();
+  if (!$open) {
+    flash('That message no longer exists. It may have been deleted.', 'warning');
+    go('inbox');
+  }
 }
-$messages = $pdo->query('SELECT * FROM contact_messages ORDER BY created_at DESC')->fetchAll();
+$show = ($_GET['show'] ?? '') === 'unread' ? 'unread' : 'all';
+$messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' ? 'WHERE is_read = 0 ' : '') . 'ORDER BY created_at DESC')->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
   <div class="content-wrapper">
@@ -80,6 +89,18 @@ $messages = $pdo->query('SELECT * FROM contact_messages ORDER BY created_at DESC
               <div class="card-header bg-olive">
                 <h3 class="card-title">Messages</h3>
               </div>
+              <div class="card-header p-2 d-flex flex-wrap align-items-center">
+                <ul class="nav nav-pills">
+                  <li class="nav-item"><a class="nav-link <?php echo $show === 'all' ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=inbox">All</a></li>
+                  <li class="nav-item"><a class="nav-link <?php echo $show === 'unread' ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=inbox&amp;show=unread">Unread <span class="badge <?php echo $show === 'unread' ? 'badge-light' : 'badge-danger'; ?>"><?php echo (int) $counts['inbox']; ?></span></a></li>
+                </ul>
+                <?php if ($counts['inbox'] > 0): ?>
+                <form method="post" action="" class="ml-auto">
+                  <?php echo csrf_field(); ?>
+                  <button type="submit" name="inbox_action" value="read_all" class="btn btn-default btn-sm"><i class="fas fa-check-double"></i> Mark all as read</button>
+                </form>
+                <?php endif; ?>
+              </div>
               <div class="card-body">
                 <table id="example1" class="table table-bordered table-striped">
                   <thead>
@@ -105,6 +126,9 @@ $messages = $pdo->query('SELECT * FROM contact_messages ORDER BY created_at DESC
                   <?php endforeach; ?>
                   </tbody>
                 </table>
+                <?php if (!$messages): ?>
+                <p class="text-muted text-center mb-0 mt-3"><?php echo $show === 'unread' ? 'No unread messages. You are all caught up.' : 'No messages yet. Anything sent from the Contact Us page shows up here.'; ?></p>
+                <?php endif; ?>
               </div>
             </div>
           </div>

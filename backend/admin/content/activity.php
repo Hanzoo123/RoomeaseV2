@@ -40,6 +40,9 @@ $entries = $stmt->fetchAll();
                 </ul>
               </div>
               <div class="card-body">
+                <?php if (count($entries) >= 1000): ?>
+                <p class="text-muted small">Showing the latest 1,000 entries<?php echo $group ? ' in this group' : ''; ?>. Older ones are still kept in the database.</p>
+                <?php endif; ?>
                 <table id="example1" class="table table-bordered table-striped">
                   <thead>
                   <tr>

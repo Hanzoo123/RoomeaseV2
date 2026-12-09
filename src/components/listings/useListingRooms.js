@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { fetchListingRooms } from '../../api/listings'
 
-// A listing's rooms, for its page: loaded from the API (again whenever its free beds change,
-// e.g. after a landlord approves a request), or the demo listing's own.
+// Load full room details again whenever the catalog's prices or availability change.
 // Returns { loading, rooms, error }.
 export default function useListingRooms(listing) {
   const dbId = listing?.dbId
-  const key = dbId ? `${dbId}:${listing.totalRooms}-${listing.availableRooms}-${listing.availableSlots}` : null
+  const key = dbId ? `${dbId}:${JSON.stringify(listing.roomOptions ?? [listing.totalRooms, listing.availableRooms, listing.availableSlots])}` : null
   const [state, setState] = useState({ key: null, rooms: [], error: '' })
 
   useEffect(() => {

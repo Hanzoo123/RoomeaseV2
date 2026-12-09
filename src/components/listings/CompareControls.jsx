@@ -27,7 +27,7 @@ export function CompareButton({ listing, className = '' }) {
       aria-pressed={selected}
       aria-label={selected ? `Remove ${listing.name} from compare` : `Add ${listing.name} to compare`}
       title={full ? `You can compare up to ${MAX_COMPARE} rooms` : selected ? 'Remove from compare' : 'Add to compare'}
-      className={`btn ${selected ? 'btn-primary' : 'btn-outline-secondary'} ${className}`}
+      className={`btn compare-pick ${selected ? 'btn-primary' : 'btn-outline-secondary'} ${className}`}
     >
       {selected ? <Check size={16} aria-hidden="true" /> : <Scale size={16} aria-hidden="true" />}
     </button>

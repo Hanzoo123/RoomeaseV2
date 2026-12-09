@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { Building2, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
+import { useLingering } from '../../hooks/useMotion'
 import ListingRow from '../../components/listings/ListingRow'
 import { ListingsError } from '../../components/listings/ListingsStatus'
 import { listingStatus } from '../../components/listings/ListingStatus'
-import { EmptyState, Modal, Notice, PageHeader, Tabs } from '../../components/ui'
+import { EmptyState, Modal, PageHeader, Tabs } from '../../components/ui'
 
 // Same states as the admin sees: In review → Live, or Needs changes (with the reason).
 const TAB_KEYS = { All: null, Live: 'live', 'In review': 'review', 'Needs changes': 'changes', Removed: 'removed' }
@@ -16,6 +17,7 @@ export default function MyListings() {
   const { myListings, myListingsReady, myListingsError, reloadMyListings, deleteListing } = useData()
   const [tab, setTab] = useState('All')
   const [deleting, setDeleting] = useState(null)
+  const [deleteDialog, deleteLeaving] = useLingering(deleting)
   const [busy, setBusy] = useState(false)
   const toast = useToast()
 
@@ -35,8 +37,6 @@ export default function MyListings() {
     .map((value) => ({ value, label: value, count: myListings.filter((listing) => inTab(listing, value)).length }))
     .filter((item) => item.value !== 'Removed' || item.count > 0)
   const visible = myListings.filter((listing) => inTab(listing, tab))
-  const pendingCount = myListings.filter((listing) => inTab(listing, 'In review')).length
-  const changesCount = myListings.filter((listing) => inTab(listing, 'Needs changes')).length
 
   return (
     <div>
@@ -50,21 +50,6 @@ export default function MyListings() {
           </Link>
         }
       />
-
-      {changesCount > 0 && (
-        <div className="mb-3">
-          <Notice tone="error">
-            {changesCount} {changesCount === 1 ? 'listing needs' : 'listings need'} changes before boarders can see {changesCount === 1 ? 'it' : 'them'}. The admin’s reason is shown on each one.
-          </Notice>
-        </div>
-      )}
-      {pendingCount > 0 && (
-        <div className="mb-4">
-          <Notice tone="info">
-            {pendingCount} {pendingCount === 1 ? 'listing is' : 'listings are'} in review. Boarders can see a listing once an admin approves it, usually within a few days.
-          </Notice>
-        </div>
-      )}
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter listings by approval status" />
 
@@ -81,27 +66,32 @@ export default function MyListings() {
           <EmptyState
             icon={Building2}
             title={tab === 'All' ? 'No listings yet' : `Nothing under “${tab}”`}
-            body="Add a boarding house so boarders can discover it."
+            body={tab === 'All' ? 'Add a boarding house to submit it for review.' : 'Listings with this status will appear here.'}
             action={
-              <Link to="/landlord/add-listing" className="btn btn-primary">
-                Add New Listing
-              </Link>
+              tab === 'All' ? (
+                <Link to="/landlord/add-listing" className="btn btn-primary">Add New Listing</Link>
+              ) : (
+                <button type="button" className="btn btn-outline-secondary" onClick={() => setTab('All')}>Show all listings</button>
+              )
             }
           />
         ) : (
           visible.map((listing) => (
             <ListingRow key={listing.id} listing={listing}>
-              <button type="button" onClick={() => setDeleting(listing)} className="btn btn-link p-0 small fw-medium link-danger text-decoration-none d-inline-flex align-items-center gap-1">
-                <Trash2 size={16} aria-hidden="true" />
-                Delete
-              </button>
+              {!listing.removed && (
+                <button type="button" onClick={() => setDeleting(listing)} className="btn btn-link p-0 small fw-medium link-danger text-decoration-none d-inline-flex align-items-center gap-1">
+                  <Trash2 size={16} aria-hidden="true" />
+                  Delete
+                </button>
+              )}
             </ListingRow>
           ))
         )}
       </div>
 
-      {deleting && (
+      {deleteDialog && (
         <Modal
+          leaving={deleteLeaving}
           title="Delete this listing?"
           onClose={() => !busy && setDeleting(null)}
           footer={
@@ -117,7 +107,7 @@ export default function MyListings() {
           }
         >
           <p className="small text-body-secondary mb-0">
-            <strong className="text-body">{deleting.name}</strong> will be removed from RoomEase and boarders won’t be able to find it. This can’t be undone.
+            <strong className="text-body">{deleteDialog.name}</strong> will be removed from RoomEase and boarders won’t be able to find it. This can’t be undone.
           </p>
         </Modal>
       )}

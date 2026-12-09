@@ -21,10 +21,6 @@ is_file("$root/.env")
 is_production()
   ? $check('OK', 'Production mode: PHP errors are never shown on a page')
   : $check('FIX', 'Not in production mode: PHP errors can show file paths and database details', 'Add ROOMEASE_ENV=production to .env.');
-$app = require __DIR__ . '/../config/app.php';
-empty($app['show_reset_codes_on_screen'])
-  ? $check('OK', 'Reset codes are never shown on screen')
-  : $check('FIX', 'Reset codes can be shown on screen (to this computer, and through ngrok)', 'Remove ROOMEASE_SHOW_RESET_CODES from .env, or set it to false.');
 mail_enabled()
   ? $check('OK', 'Email is set up (' . mail_config()['username'] . '). Test it: php backend/tools/send-test-email.php you@example.com')
   : $check('FIX', 'Email isn\'t set up, so "Forgot password" can\'t send codes', 'Set ROOMEASE_MAIL_USERNAME and ROOMEASE_MAIL_PASSWORD in .env (README.md, "Email").');
@@ -35,16 +31,17 @@ mail_enabled()
 
 // Accounts
 $pdo = tool_db();
-$in = implode(',', array_map([$pdo, 'quote'], DEMO_EMAILS));
-$demo = $pdo->query("SELECT email, password_hash FROM users WHERE email IN ($in)")->fetchAll();
-$open = array_filter($demo, function ($account) {
-  foreach (DEMO_PASSWORDS as $password) if (password_verify($password, $account['password_hash'])) return true;
-  return false;
-});
-if (!$demo) $check('OK', 'No demo accounts');
-elseif ($open) $check('FIX', count($open) . ' demo accounts still sign in with the passwords printed in README.md', 'php backend/tools/remove-demo-data.php --yes');
-else $check('WARN', count($demo) . ' demo accounts remain (their passwords were changed)', 'php backend/tools/remove-demo-data.php --yes');
-$own = $pdo->query("SELECT username, must_change_password FROM users WHERE role = 'super_admin' AND is_active = 1 AND deleted_at IS NULL AND email NOT IN ($in)")->fetchAll();
+$demoCount = 0;
+$own = [];
+foreach ($pdo->query('SELECT * FROM users') as $account) {
+  if (is_demo_account($account)) {
+    $demoCount++;
+  } elseif ($account['role'] === 'super_admin' && $account['is_active'] && !$account['deleted_at']) {
+    $own[] = ['username' => $account['username'], 'must_change_password' => $account['must_change_password']];
+  }
+}
+if (!$demoCount) $check('OK', 'No demo accounts');
+else $check('FIX', "$demoCount demo accounts remain", 'Preview with php backend/tools/remove-demo-data.php, then run it with --yes to remove the demo records.');
 if (!$own) $check('FIX', 'No super admin of your own', 'php backend/tools/create-super-admin.php');
 elseif (array_filter($own, function ($admin) {
   return $admin['must_change_password'];
@@ -88,5 +85,5 @@ $toFix = count(array_filter($results, function ($result) {
 }));
 say();
 say($toFix ? "$toFix " . ($toFix === 1 ? 'thing' : 'things') . ' to fix before going live.' : 'Ready to go live.');
-say('If people will reach it from other devices, serve it over HTTPS (ngrok does); sign-in cookies then become secure-only by themselves.');
+say('Before opening access, verify HTTPS and Secure session cookies at the public entry point.');
 exit($toFix ? 1 : 0);

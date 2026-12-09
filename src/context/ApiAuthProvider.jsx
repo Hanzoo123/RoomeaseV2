@@ -4,7 +4,7 @@ import { appUserId } from '../api/ids'
 import { API_URL, backendFileUrl } from '../config/api'
 import { BASE_PATH } from '../config/base'
 import { DEMO_USERS } from '../data/mockData'
-import { AuthContext } from './authContext'
+import { AuthContext } from './authStore'
 import { useToast } from './ToastContext'
 
 // How often to ask the server whether this person is still signed in, so an account an
@@ -41,11 +41,13 @@ export default function ApiAuthProvider({ children }) {
   }, [])
 
   const recheck = useCallback(async () => {
+    const previousUser = userRef.current
     const response = await api('/auth/me')
     setReady(true)
     // Offline or a server error: keep things as they are and try again later.
     if (!response.ok) return
     setGoogleSignIn(Boolean(response.data.googleSignIn))
+    if (userRef.current !== previousUser) return
     const next = toAppUser(response.data.user)
     if (userRef.current && !next) {
       toast(
@@ -131,10 +133,8 @@ export default function ApiAuthProvider({ children }) {
 
   const changePassword = useCallback(async (current, next) => result(await api('/me/password', { method: 'POST', body: { current, next } })), [])
 
-  // Until email is set up, the API returns the code so the page can show it (this computer only).
   const requestPasswordReset = useCallback(async (email) => {
-    const response = await api('/auth/forgot', { method: 'POST', body: { email: email.trim() } })
-    return result(response, response.ok ? { code: response.data.code, codeOnScreen: response.data.codeOnScreen, emailProblem: response.data.emailProblem } : {})
+    return result(await api('/auth/forgot', { method: 'POST', body: { email: email.trim() } }))
   }, [])
 
   const verifyResetCode = useCallback(async (email, code) => {

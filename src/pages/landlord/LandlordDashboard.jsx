@@ -1,72 +1,125 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, CalendarDays, Clock, DoorOpen, House, Plus, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Building2, CalendarDays, Plus } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useLingering } from '../../hooks/useMotion'
+import { dayCount, landlordKpis, landlordQueue } from '../../data/insights'
 import HouseArt from '../../components/illustrations/HouseArt'
-import ListingRow from '../../components/listings/ListingRow'
+import { Kpi } from '../../components/dashboard/Kpi'
+import { NeedsYou } from '../../components/dashboard/NeedsYou'
+import { PropertyCard } from '../../components/dashboard/PropertyCard'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
-import { EmptyState, SectionHeader, StatCard, WelcomeBanner } from '../../components/ui'
+import { photo } from '../../components/site/SiteParts'
+import { EmptyState, SectionHeader, WelcomeBanner } from '../../components/ui'
 
-const DashboardInsights = lazy(() => import('./DashboardInsights'))
+const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
-function InsightsPlaceholder() {
-  return (
-    <div className="placeholder-glow" aria-busy="true" aria-label="Loading insights">
-      <span className="placeholder col-12 rounded-4" style={{ height: '20rem' }} />
-    </div>
-  )
+// One sentence for the banner, from what is actually waiting.
+function bannerLine({ waiting }) {
+  if (!waiting.count) return 'No requests are waiting on you.'
+  return `${plural(waiting.count, 'request is', 'requests are')} waiting on you${waiting.oldest >= 1 ? `. The oldest has waited ${dayCount(waiting.oldest)}.` : '.'}`
+}
+
+function replyValue(reply) {
+  if (!reply) return '–'
+  const days = Math.round(reply.days)
+  return days <= 0 ? 'Same day' : plural(days, 'day')
 }
 
 export default function LandlordDashboard() {
   const { user } = useAuth()
-  const { myListings, myListingsReady, incomingReservations, incomingReservationsReady, setReservationStatus, listingById, counts } = useData()
+  const { myListings, myListingsReady, incomingReservations, incomingReservationsReady, setReservationStatus, listingById, conversations, publicListings } = useData()
   const [selectedId, setSelectedId] = useState(null)
 
   const listingName = (id, reservation) => listingById(id)?.name ?? reservation?.listingName ?? 'Removed listing'
-  const availableSlots = myListings.reduce((total, listing) => total + listing.availableSlots, 0)
   const selected = incomingReservations.find((reservation) => reservation.id === selectedId)
+  // Keeps the dialog's content on screen while it fades out.
+  const [dialog, dialogLeaving] = useLingering(selected)
+
+  const live = myListings.filter((listing) => listing.approval === 'Approved' && !listing.removed)
+  const kpis = landlordKpis({ listings: live, reservations: incomingReservations })
+  const queue = landlordQueue({ reservations: incomingReservations, listings: myListings, conversations, listingById })
+  const { waiting, occupancy, reply, approval } = kpis
 
   return (
     <div className="d-flex flex-column gap-4">
-      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle="Manage your boarding house listings and room availability." art={<HouseArt variant={0} />} />
-
-      <section className="cta-accent rounded-4 text-white d-flex flex-column flex-sm-row align-items-sm-center gap-3 p-4">
-        <span className="icon-circle icon-circle-lg bg-white text-primary">
-          <House size={24} aria-hidden="true" />
-        </span>
-        <div className="flex-grow-1">
-          <h2 className="h5 fw-semibold mb-1">Add a Boarding House</h2>
-          <p className="small text-white text-opacity-75 mb-0">Create a listing for boarders to discover.</p>
-        </div>
-        <Link to="/landlord/add-listing" className="btn btn-light text-primary">
-          <Plus size={16} aria-hidden="true" />
-          Add New Listing
-        </Link>
-      </section>
+      <WelcomeBanner title={`Welcome back, ${user.firstName}!`} subtitle={bannerLine(kpis)} art={<HouseArt variant={0} />} image={photo('pages/contact-header')} />
 
       <div className="row g-3">
         <div className="col-6 col-lg-3">
-          <StatCard icon={Building2} value={myListingsReady ? myListings.length : '–'} label="My Listings" iconClassName="text-primary-emphasis" />
+          <Kpi
+            label="Waiting on you"
+            value={waiting.count}
+            hint={waiting.count ? `Oldest has waited ${dayCount(waiting.oldest)}` : 'Every request is answered'}
+            tone={waiting.count ? (waiting.oldest >= 2 ? 'bad' : waiting.oldest >= 1 ? 'warn' : undefined) : 'good'}
+            to="/landlord/reservations"
+          />
         </div>
         <div className="col-6 col-lg-3">
-          <StatCard icon={DoorOpen} value={myListingsReady ? availableSlots : '–'} label="Available Slots" iconClassName="text-success" />
+          <Kpi
+            label="Occupancy"
+            value={occupancy ? occupancy.percent : '–'}
+            suffix="%"
+            hint={occupancy ? `${plural(occupancy.freeRooms, 'room')} open, ${plural(occupancy.freeSlots, 'bed')} free` : myListingsReady ? 'Starts once a listing is live' : 'Loading…'}
+            tone={occupancy && occupancy.percent < 50 ? 'warn' : undefined}
+            to="/landlord/availability"
+          />
         </div>
         <div className="col-6 col-lg-3">
-          <StatCard icon={Clock} value={counts.pendingReservations} label="Pending Approval" iconClassName="text-warning" />
+          <Kpi
+            label="Typical reply time"
+            value={replyValue(reply)}
+            hint={reply ? `Across ${plural(reply.sample, 'answered request')}` : 'Starts once you answer a request'}
+            to="/landlord/analytics"
+          />
         </div>
         <div className="col-6 col-lg-3">
-          <StatCard icon={CalendarDays} value={incomingReservations.length} label="Reservation Requests" iconClassName="text-info" />
+          <Kpi
+            label="Approval rate"
+            value={approval ? approval.percent : '–'}
+            suffix="%"
+            hint={
+              approval
+                ? approval.answered >= 5 && approval.percent < 40
+                  ? 'Most requests are declined. Check the rent and rules.'
+                  : `${approval.approved} of ${plural(approval.answered, 'answered request')} approved`
+                : 'No answered requests yet'
+            }
+            tone={approval && approval.answered >= 5 && approval.percent < 40 ? 'warn' : undefined}
+            to="/landlord/analytics"
+          />
         </div>
       </div>
 
-      <Suspense fallback={<InsightsPlaceholder />}>
-        <DashboardInsights />
-      </Suspense>
+      <section>
+        <SectionHeader title="Needs you" subtitle="Oldest request first. Approve here, or open one to decline or message." actionLabel="All requests" actionTo="/landlord/reservations" />
+        {!incomingReservationsReady ? (
+          <div className="placeholder-glow" aria-busy="true" aria-label="Loading requests">
+            <span className="placeholder rounded-4 w-100" style={{ height: '8rem' }} />
+          </div>
+        ) : (
+          <NeedsYou items={queue} onReview={setSelectedId} onApprove={(reservation) => setReservationStatus(reservation, 'Approved')} />
+        )}
+      </section>
 
       <section>
-        <SectionHeader title="My Boarding Houses" actionTo="/landlord/listings" />
+        <SectionHeader
+          title="My Boarding Houses"
+          action={
+            <div className="d-flex align-items-center gap-3">
+              <Link to="/landlord/add-listing" className="btn btn-sm btn-outline-secondary text-nowrap">
+                <Plus size={14} aria-hidden="true" />
+                Add listing
+              </Link>
+              <Link to="/landlord/listings" className="arrow-link">
+                View All
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          }
+        />
         {!myListingsReady ? (
           <div className="placeholder-glow" aria-busy="true" aria-label="Loading your listings">
             <span className="placeholder rounded-4 w-100" style={{ height: '8rem' }} />
@@ -74,7 +127,7 @@ export default function LandlordDashboard() {
         ) : myListings.length > 0 ? (
           <div className="d-flex flex-column gap-3">
             {myListings.slice(0, 3).map((listing) => (
-              <ListingRow key={listing.id} listing={listing} />
+              <PropertyCard key={listing.id} listing={listing} requests={incomingReservations.filter((item) => item.listingId === listing.id)} peers={publicListings} />
             ))}
           </div>
         ) : (
@@ -92,36 +145,26 @@ export default function LandlordDashboard() {
       </section>
 
       <section>
-        <SectionHeader title="Recent Reservation Requests" actionTo="/landlord/reservations" />
+        <SectionHeader title="Recent requests" subtitle="Every status, newest first. Trends are on the Analytics page." actionLabel="Analytics" actionTo="/landlord/analytics" />
         {!incomingReservationsReady ? (
           <div className="placeholder-glow" aria-busy="true" aria-label="Loading requests">
             <span className="placeholder rounded-4 w-100" style={{ height: '10rem' }} />
           </div>
         ) : incomingReservations.length > 0 ? (
-          <ReservationsTable reservations={incomingReservations.slice(0, 4)} listingName={listingName} onView={setSelectedId} />
+          <ReservationsTable reservations={incomingReservations.slice(0, 5)} listingName={listingName} onView={setSelectedId} />
         ) : (
           <EmptyState icon={CalendarDays} title="No reservation requests yet" body="Requests from boarders will show up here." />
         )}
       </section>
 
-      <section className="alert alert-success rounded-4 d-flex flex-column flex-sm-row align-items-sm-center gap-3 p-4 mb-0">
-        <ShieldCheck size={48} className="flex-shrink-0 text-primary" fill="currentColor" color="white" strokeWidth={1.6} aria-hidden="true" />
-        <div className="flex-grow-1">
-          <h2 className="fs-6 fw-semibold text-body mb-1">Listing Approval Status</h2>
-          <p className="small text-body-secondary mb-0">Your listings are reviewed by our admin team to ensure quality and safety for all boarders.</p>
-        </div>
-        <Link to="/landlord/listings" className="btn btn-primary align-self-start align-self-sm-auto">
-          Learn More
-        </Link>
-      </section>
-
-      {selected && (
+      {dialog && (
         <ReservationDialog
-          reservation={selected}
-          listingName={listingName(selected.listingId, selected)}
+          leaving={dialogLeaving}
+          reservation={dialog}
+          listingName={listingName(dialog.listingId, dialog)}
           onClose={() => setSelectedId(null)}
           onDecide={async (status, note) => {
-            const result = await setReservationStatus(selected, status, note)
+            const result = await setReservationStatus(dialog, status, note)
             if (result.ok) setSelectedId(null)
             return result
           }}
