@@ -18,10 +18,10 @@ if (!isset($_SESSION['user_id'])) reply(401, ['ok' => false, 'error' => 'Please 
 if (!csrf_ok()) reply(403, ['ok' => false, 'error' => 'Your session expired. Reload the page.']);
 
 // Still an active admin? (dashboard.php makes the same check on every page.)
-$me = $pdo->prepare('SELECT role, is_active, deleted_at FROM users WHERE user_id = ?');
+$me = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
 $me->execute([current_admin_id()]);
 $me = $me->fetch();
-if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true)) {
+if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true) || production_demo_account($me)) {
   reply(401, ['ok' => false, 'error' => 'Please sign in again.']);
 }
 

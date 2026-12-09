@@ -4,10 +4,10 @@
 //   ROOMEASE_ENV=production
 //
 // In production, PHP errors are never shown on a page (they would reveal file paths and
-// database details) and reset codes are never shown on screen. In both modes, errors are
-// written to backend/logs/php-errors.log.
+// database details). In both modes, errors are written to backend/logs/php-errors.log.
 
 require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/demo-accounts.php';
 
 const LOGS_DIR = __DIR__ . '/../logs';
 

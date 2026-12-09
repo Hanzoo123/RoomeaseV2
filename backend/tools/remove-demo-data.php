@@ -1,5 +1,5 @@
 <?php
-// Removes the demo accounts that database/roomease.sql adds (their passwords are public in
+// Removes the demo accounts from database/demo-data.sql (their passwords are public in
 // README.md), with everything that belongs to them: their listings, rooms, photos,
 // reservations, reviews, messages and notifications, the sample Contact Us messages, and
 // the activity log about them. Accounts and listings that aren't demo ones stay.
@@ -23,7 +23,9 @@ $count = function ($sql) use ($pdo) {
   return (int) $pdo->query($sql)->fetchColumn();
 };
 
-$users = $column('SELECT user_id FROM users WHERE email IN (' . $in(DEMO_EMAILS) . ')');
+$accounts = $pdo->query('SELECT * FROM users')->fetchAll();
+$demo = array_filter($accounts, 'is_demo_account');
+$users = array_column($demo, 'user_id');
 $u = $in($users);
 $listings = $column("SELECT boarding_house_id FROM boarding_houses WHERE landlord_id IN ($u)");
 $l = $in($listings);
@@ -73,7 +75,8 @@ $pdo->beginTransaction();
 $pdo->exec("DELETE FROM audit_logs WHERE $auditWhere");
 $pdo->exec("DELETE FROM reviews WHERE boarder_id IN ($u)");
 $pdo->exec("DELETE FROM contact_messages WHERE $contactWhere");
-$pdo->exec('DELETE FROM login_attempts WHERE identifier IN (' . $in(array_merge(DEMO_EMAILS, ['superadmin', 'admin'])) . ')');
+$loginIdentifiers = array_merge(DEMO_EMAILS, DEMO_USERNAMES, array_filter(array_column($demo, 'email')), array_filter(array_column($demo, 'username')));
+$pdo->exec('DELETE FROM login_attempts WHERE identifier IN (' . $in($loginIdentifiers) . ')');
 // Their listings (with rooms, photos, reservations and reviews), requests, favorites,
 // conversations, notifications and sign-in tokens go with the accounts.
 $pdo->exec("DELETE FROM users WHERE user_id IN ($u)");

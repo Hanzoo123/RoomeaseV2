@@ -11,17 +11,8 @@ require_once __DIR__ . '/../lib/validation.php';
 const BACKUPS_DIR = __DIR__ . '/../backups';
 const TOOL_UPLOADS_DIR = __DIR__ . '/../uploads';
 
-// The accounts database/roomease.sql adds for the demo (their passwords are in README.md),
-// and the two sample Contact Us messages.
-const DEMO_EMAILS = [
-  'superadmin@roomease.ph', 'admin@roomease.ph', 'maria@roomease.ph', 'juan@roomease.ph', 'rosa@roomease.ph', 'ramon@roomease.ph',
-  'john.reyes@example.com', 'ana.cruz@example.com', 'luis.garcia@example.com', 'carla.m@example.com', 'mark.villanueva@example.com',
-  'joy.santiago@example.com', 'paolo.ramos@example.com', 'grace.lim@example.com', 'kevin.tan@example.com', 'liza.navarro@example.com',
-  'rico.aquino@example.com', 'bea.flores@example.com', 'jun.castillo@example.com', 'ella.ramirez@example.com', 'nina.torres@example.com',
-  'arvin.dizon@example.com', 'mica.reyes@example.com',
-];
+// Sample Contact Us messages from database/demo-data.sql.
 const DEMO_CONTACT_EMAILS = ['paolo.ramos@example.com', 'liza.n@example.com'];
-const DEMO_PASSWORDS = ['Superadmin#2026', 'Admin#2026', 'Landlord#2026', 'Boarder#2026'];
 
 function say($text = '')
 {

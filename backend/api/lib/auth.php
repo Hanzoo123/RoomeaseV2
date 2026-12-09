@@ -57,7 +57,8 @@ function load_account($userId)
 
 function account_can_sign_in($account)
 {
-  return $account && $account['is_active'] && !$account['deleted_at'] && in_array($account['role'], API_ROLES, true);
+  return $account && $account['is_active'] && !$account['deleted_at']
+    && in_array($account['role'], API_ROLES, true) && !production_demo_account($account);
 }
 
 // Why the person was just signed out, if they were ('deactivated'), for GET /auth/me.

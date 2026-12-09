@@ -19,7 +19,7 @@ $taken = function ($column, $value) use ($pdo) {
 $checks = [
   'username' => function ($value) use ($taken) {
     if (!preg_match('/^[A-Za-z0-9._-]{3,30}$/', $value)) return 'Use 3 to 30 letters, numbers, dots, dashes or underscores.';
-    if (in_array(strtolower($value), ['superadmin', 'admin'], true)) return 'Choose a name other than the demo accounts\' ("superadmin", "admin").';
+    if (in_array(strtolower($value), DEMO_USERNAMES, true)) return 'Choose a name other than the demo accounts\' ("superadmin", "admin").';
     return $taken('username', $value) ? 'That username is taken.' : null;
   },
   'email' => function ($value) use ($taken) {

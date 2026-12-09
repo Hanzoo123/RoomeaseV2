@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $stmt->execute([':username' => $login_id, ':email' => $login_id]);
         $user = $stmt->fetch();
 
-        if ($user && password_verify($password, $user['password_hash'])) {
+        if ($user && password_verify($password, $user['password_hash']) && !production_demo_account($user)) {
             if (!in_array($user['role'], ADMIN_ROLES, true)) {
                 $error = "This sign-in is for admins and super admins. Landlords and boarders sign in on the RoomEase website.";
             } else {

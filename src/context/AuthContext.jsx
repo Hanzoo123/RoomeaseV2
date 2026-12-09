@@ -136,10 +136,10 @@ function MockAuthProvider({ children }) {
   const requestPasswordReset = useCallback(
     async (email) => {
       const account = accounts.find((item) => sameEmail(item.email, email))
-      if (!account || account.active === false) return { ok: true, code: null, codeOnScreen: true }
+      if (!account || account.active === false) return { ok: true }
       const code = String(Math.floor(100000 + Math.random() * 900000))
       resets.current[account.email.toLowerCase()] = { code, expires: Date.now() + RESET_CODE_MINUTES * 60000, attempts: 0 }
-      return { ok: true, code, codeOnScreen: true }
+      return { ok: true, demoCode: code }
     },
     [accounts],
   )

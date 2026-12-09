@@ -9,10 +9,10 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Signed out if an admin deactivated or removed this account in the meantime.
-$me = $pdo->prepare("SELECT role, is_active, deleted_at, must_change_password, first_name, last_name, avatar_path FROM users WHERE user_id = ?");
+$me = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
 $me->execute([current_admin_id()]);
 $me = $me->fetch();
-if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true)) {
+if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true) || production_demo_account($me)) {
   session_unset();
   session_destroy();
   header("Location: index.php");
@@ -136,26 +136,45 @@ if (empty($toast_message) && ($flash = take_flash())) {
 <!-- Toastr JS -->
 <script src="plugins/toastr/toastr.min.js"></script>
 <script>
+  toastr.options.escapeHtml = true;
+
   $(function () {
-    // Exports skip the Action column, and a cell starting with = + - @ is prefixed with '
-    // so Excel or Sheets never runs it as a formula.
-    var exportOptions = {
-      columns: ':not(.no-export)',
+    var exportColumns = ':not(.no-export)';
+
+    function cellText(cell) {
+      return cell.textContent.replace(/\s+/g, ' ').trim();
+    }
+
+    var textExportOptions = {
+      columns: exportColumns,
       format: {
-        body: function (data) {
-          var text = $('<div>').html(data).text().replace(/\s+/g, ' ').trim();
+        body: function (_data, _row, _column, cell) {
+          var text = cellText(cell);
+          // Spreadsheet applications may read cells that start with these characters as formulas.
           return /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
         }
       }
     };
+    var printExportOptions = {
+      columns: exportColumns,
+      format: {
+        body: function (_data, _row, _column, cell) {
+          // DataTables Print inserts exported cells as HTML. Serialize the cell as plain text.
+          var text = document.createElement('span');
+          text.textContent = cellText(cell);
+          return text.innerHTML;
+        }
+      }
+    };
+
     $("#example1").DataTable({
       "responsive": true, "lengthChange": false, "autoWidth": false, "order": [],
       "buttons": [
-        { extend: "copy", exportOptions: exportOptions },
-        { extend: "csv", exportOptions: exportOptions },
-        { extend: "excel", exportOptions: exportOptions },
-        { extend: "pdf", exportOptions: exportOptions },
-        { extend: "print", exportOptions: exportOptions },
+        { extend: "copy", exportOptions: textExportOptions },
+        { extend: "csv", exportOptions: textExportOptions },
+        { extend: "excel", exportOptions: textExportOptions },
+        { extend: "pdf", exportOptions: textExportOptions },
+        { extend: "print", exportOptions: printExportOptions },
         "colvis"
       ]
     }).buttons().container().appendTo('#example1_wrapper .col-md-6:eq(0)');
@@ -199,7 +218,7 @@ $(document).ready(function() {
 <?php if (!empty($toast_message)): ?>
 <script>
   $(function() {
-    toastr.<?php echo in_array($toast_type, ['success', 'error', 'warning', 'info'], true) ? $toast_type : 'info'; ?>(<?php echo json_encode($toast_message); ?>, 'System Notification', {
+    toastr.<?php echo in_array($toast_type, ['success', 'error', 'warning', 'info'], true) ? $toast_type : 'info'; ?>(<?php echo json_encode($toast_message, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>, 'System Notification', {
         positionClass: 'toast-top-right',
         timeOut: 5000
     });

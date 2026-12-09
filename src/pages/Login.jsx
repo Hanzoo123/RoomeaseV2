@@ -124,28 +124,30 @@ export default function Login() {
         </a>
       </p>
 
-      <div className="dashed-box bg-body rounded-3 p-3 mt-4">
-        <p className="text-xs fw-semibold text-uppercase text-body-secondary mb-3" style={{ letterSpacing: '0.05em' }}>
-          Demo accounts
-        </p>
-        <ul className="list-unstyled d-flex flex-column gap-3 mb-0">
-          {DEMO_USERS.filter((account) => account.demo).map((account) => (
-            <li key={account.id} className="d-flex align-items-center justify-content-between gap-3 small">
-              <div style={{ minWidth: 0 }}>
-                <p className="fw-medium mb-0">
-                  {account.name} <span className="text-body-secondary">· {ROLE_META[account.role].label}</span>
-                </p>
-                <p className="text-xs text-body-secondary text-truncate mb-0">
-                  {account.email} / {demoPassword(account)}
-                </p>
-              </div>
-              <button type="button" onClick={() => fillDemo(account)} className="btn btn-sm btn-outline-secondary flex-shrink-0">
-                Use
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {import.meta.env.DEV && (
+        <div className="dashed-box bg-body rounded-3 p-3 mt-4">
+          <p className="text-xs fw-semibold text-uppercase text-body-secondary mb-3" style={{ letterSpacing: '0.05em' }}>
+            Demo accounts
+          </p>
+          <ul className="list-unstyled d-flex flex-column gap-3 mb-0">
+            {DEMO_USERS.filter((account) => account.demo).map((account) => (
+              <li key={account.id} className="d-flex align-items-center justify-content-between gap-3 small">
+                <div style={{ minWidth: 0 }}>
+                  <p className="fw-medium mb-0">
+                    {account.name} <span className="text-body-secondary">· {ROLE_META[account.role].label}</span>
+                  </p>
+                  <p className="text-xs text-body-secondary text-truncate mb-0">
+                    {account.email} / {demoPassword(account)}
+                  </p>
+                </div>
+                <button type="button" onClick={() => fillDemo(account)} className="btn btn-sm btn-outline-secondary flex-shrink-0">
+                  Use
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </AuthShell>
   )
 }
