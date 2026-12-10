@@ -38,6 +38,7 @@ const Settings = lazyPage(() => import('./pages/shared/Settings'))
 const BoarderDashboard = lazyPage(() => import('./pages/boarder/BoarderDashboard'))
 const BrowseRooms = lazyPage(() => import('./pages/boarder/BrowseRooms'), true)
 const RoomDetails = lazyPage(() => import('./pages/boarder/RoomDetails'), true)
+const MyRoom = lazyPage(() => import('./pages/boarder/MyRoom'))
 const MyReservations = lazyPage(() => import('./pages/boarder/MyReservations'))
 const MyFavorites = lazyPage(() => import('./pages/boarder/MyFavorites'))
 const CompareRooms = lazyPage(() => import('./pages/boarder/CompareRooms'), true)
@@ -103,6 +104,7 @@ export const routes = createRoutesFromElements(
         <Route index element={<BrowseRooms />} />
         <Route path="compare" element={<CompareRooms />} />
         <Route path=":listingId" element={<RoomDetails />} />
+        <Route path=":listingId/:roomId" element={<RoomDetails />} />
       </Route>
       <Route path="services" element={<Services />} />
       <Route path="about" element={<About />} />
@@ -127,7 +129,9 @@ export const routes = createRoutesFromElements(
       <Route index element={<BoarderDashboard />} />
       <Route path="browse" element={<BrowseRooms />} />
       <Route path="rooms/:listingId" element={<RoomDetails />} />
+      <Route path="rooms/:listingId/:roomId" element={<RoomDetails />} />
       <Route path="compare" element={<CompareRooms />} />
+      <Route path="my-room" element={<MyRoom />} />
       <Route path="reservations" element={<MyReservations />} />
       <Route path="favorites" element={<MyFavorites />} />
       <Route path="messages" element={<Messages role="boarder" />} />

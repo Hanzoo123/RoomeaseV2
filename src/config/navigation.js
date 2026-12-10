@@ -1,4 +1,4 @@
-import { Bell, CalendarCheck, CalendarDays, ChartColumn, CirclePlus, ClipboardList, Heart, House, MessageCircle, Search, Settings, User } from 'lucide-react'
+import { BedSingle, Bell, CalendarCheck, CalendarDays, ChartColumn, CirclePlus, ClipboardList, Heart, House, MessageCircle, Search, Settings, User } from 'lucide-react'
 import { BASE_PATH } from './base'
 
 // `badge` names a key in DataContext `counts[role]`.
@@ -6,6 +6,7 @@ export const NAVIGATION = {
   boarder: [
     { label: 'Dashboard', to: '/boarder', icon: House, end: true },
     { label: 'Browse Rooms', to: '/boarder/browse', icon: Search },
+    { label: 'My Room', to: '/boarder/my-room', icon: BedSingle },
     { label: 'My Reservations', to: '/boarder/reservations', icon: CalendarCheck },
     { label: 'My Favorites', to: '/boarder/favorites', icon: Heart },
     { label: 'Messages', to: '/boarder/messages', icon: MessageCircle, badge: 'messages' },
@@ -17,7 +18,7 @@ export const NAVIGATION = {
     { label: 'Dashboard', to: '/landlord', icon: House, end: true },
     { label: 'My Boarding Houses', to: '/landlord/listings', icon: ClipboardList },
     { label: 'Add New Listing', to: '/landlord/add-listing', icon: CirclePlus },
-    { label: 'Room Availability', to: '/landlord/availability', icon: CalendarDays },
+    { label: 'Manage Rooms', to: '/landlord/availability', icon: CalendarDays },
     { label: 'Reservation Requests', to: '/landlord/reservations', icon: CalendarCheck, badge: 'pendingReservations' },
     { label: 'Analytics', to: '/landlord/analytics', icon: ChartColumn },
     { label: 'Messages', to: '/landlord/messages', icon: MessageCircle, badge: 'messages' },

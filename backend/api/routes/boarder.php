@@ -117,7 +117,7 @@ function route_cancel_reservation($params)
 // Requests with their room, boarding house, landlord and boarder, newest first.
 function load_reservations($where, $args)
 {
-  $stmt = db()->prepare("SELECT v.*, r.name AS room_name, r.monthly_rent, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
+  $stmt = db()->prepare("SELECT v.*, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
       b.landlord_id, b.contact_number, l.first_name AS l_first, l.last_name AS l_last, l.phone_number AS l_phone,
       u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.phone_number AS u_phone
     FROM reservations v
@@ -138,10 +138,12 @@ function load_reservations($where, $args)
       'landlordNote' => $row['landlord_note'],
       'createdAt' => date(DATE_ATOM, strtotime($row['created_at'])),
       'decidedAt' => $row['decided_at'] ? date(DATE_ATOM, strtotime($row['decided_at'])) : null,
-      'room' => ['id' => (int) $row['room_id'], 'name' => $row['room_name'], 'type' => $row['room_type_name'], 'rent' => (int) round($row['monthly_rent'])],
+      'room' => ['id' => (int) $row['room_id'], 'name' => $row['room_name'], 'type' => $row['room_type_name'], 'rent' => (int) round($row['monthly_rent']),
+        'capacity' => (int) $row['capacity'], 'description' => $row['room_description']],
       'listing' => [
         'id' => (int) $row['boarding_house_id'],
         'name' => $row['listing_name'],
+        'address' => $row['address'],
         'landlord' => ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'phone' => $row['contact_number'] ?: ($row['l_phone'] ?: null)],
       ],
       'boarder' => ['id' => (int) $row['boarder_id'], 'name' => trim($row['u_first'] . ' ' . $row['u_last']), 'email' => $row['u_email'], 'phone' => $row['u_phone'] ?: null],

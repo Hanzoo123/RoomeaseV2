@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Ban, CircleAlert, ImagePlus, LoaderCircle, SearchX, Star, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
@@ -65,6 +65,8 @@ function validate(form) {
 
 function ListingForm({ existing }) {
   const navigate = useNavigate()
+  const { hash } = useLocation()
+  const editingRooms = Boolean(existing && (hash === '#edit-rooms' || hash.startsWith('#edit-room-')))
   const { saveListing } = useData()
   const toast = useToast()
 
@@ -206,7 +208,7 @@ function ListingForm({ existing }) {
       return
     }
     toast(result.resubmitted ? 'Changes saved and sent back for review.' : existing ? 'Listing updated.' : 'Listing submitted for review.')
-    navigate(`/landlord/listings/${result.id}`)
+    navigate(editingRooms ? '/landlord/availability' : `/landlord/listings/${result.id}`)
   }
 
   const togglePayment = (method) =>
@@ -320,10 +322,13 @@ function ListingForm({ existing }) {
           </div>
         </section>
 
-        <section className="card">
+        <section className="card" id="edit-rooms">
           <div className="card-body p-4 d-flex flex-column gap-3">
             <h2 className="fs-6 fw-semibold mb-0">Rooms and pricing</h2>
             <RoomsEditor rooms={form.rooms} errors={errors} onChange={setRooms} />
+            {editingRooms && <button type="submit" className="btn btn-primary align-self-start" disabled={saving || processingPhotos}>
+              {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : 'Save room changes'}
+            </button>}
           </div>
         </section>
 

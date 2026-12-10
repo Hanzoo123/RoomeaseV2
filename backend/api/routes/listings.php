@@ -257,7 +257,7 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
     JOIN room_types t ON t.room_type_id = r.room_type_id WHERE r.boarding_house_id IN ($in)
     GROUP BY r.boarding_house_id, t.room_type_id ORDER BY n DESC, t.room_type_id");
   $roomOptions = $grouped("SELECT r.boarding_house_id AS id, r.room_id, r.name, t.room_type_name, r.monthly_rent, r.capacity, r.slots_taken, r.is_open,
-      r.availability_confirmed_at, r.move_in_advance, r.move_in_deposit, r.move_in_fees
+      r.updated_at, r.availability_confirmed_at, r.move_in_advance, r.move_in_deposit, r.move_in_fees
     FROM rooms r JOIN room_types t ON t.room_type_id = r.room_type_id
     WHERE r.boarding_house_id IN ($in) ORDER BY r.monthly_rent, r.room_id");
   $amenities = $grouped("SELECT ba.boarding_house_id AS id, a.amenity_name AS name FROM boarding_house_amenities ba
@@ -295,6 +295,7 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
         'rent' => (int) round($room['monthly_rent']),
         'freeSlots' => $room['is_open'] ? max(0, $room['capacity'] - $room['slots_taken']) : 0,
         'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
+        'updatedAt' => $room['updated_at'],
         'moveInCosts' => public_room_move_in_costs($room),
       ], $roomOptions[$id] ?? []),
       'roomTypes' => array_column($types[$id] ?? [], 'name'),

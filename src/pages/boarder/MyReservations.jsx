@@ -101,6 +101,7 @@ export default function MyReservations() {
                   <div className="d-flex flex-wrap gap-2 mt-3">
                     {reservation.status === 'Approved' && (
                       <>
+                        <Link className="btn btn-outline-primary" to="/boarder/my-room">My Room</Link>
                         {canMessage && (
                           <button type="button" className="btn btn-primary" disabled={messagingId !== null} onClick={() => arrangeMoveIn(reservation, listing, owner, conversation)}>
                             {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}

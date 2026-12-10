@@ -2019,3 +2019,27 @@ main.pb-compare .room-details {
     display: none;
   }
 }
+
+.inventory-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .75rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.inventory-link:hover, .inventory-link:focus-visible { border-color: var(--bs-primary); }
+.inventory-link img, .inventory-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: .55rem;
+  object-fit: cover;
+}
+.inventory-icon { display: grid; place-items: center; background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); }
+.inventory-price { white-space: nowrap; }
+.room-note { white-space: pre-line; overflow-wrap: anywhere; }
+#edit-rooms, [id^="edit-room-"] { scroll-margin-top: 6rem; }

@@ -36,6 +36,10 @@ export function matchListingRooms(listing, { min, max, roomType, availableOnly }
   return { ...listing, searchRoom, matchingOpenRooms: open.length }
 }
 
+export function roomProfilePath(listingPath, roomId) {
+  return `${listingPath}/${encodeURIComponent(roomId)}`
+}
+
 export function listingRoomPath(path, room) {
   return room?.freeSlots > 0 ? `${path}?room=${encodeURIComponent(room.id)}` : path
 }
@@ -99,6 +103,7 @@ export function formRoom(room = {}) {
     key: `room-${nextKey}`,
     id: room.id,
     name: room.name ?? '',
+    description: room.description ?? '',
     type: room.type ?? ROOM_TYPES[0],
     rent: room.rent ? String(room.rent) : '',
     moveInCosts: Object.fromEntries(MOVE_IN_COST_FIELDS.map(({ key }) => [key, String(room.moveInCosts?.[key] ?? '')])),
@@ -118,6 +123,7 @@ const moveInAmount = (room, key) => {
 export const roomValues = (room) => ({
   id: room.id,
   name: room.name.trim(),
+  description: room.description?.trim() ?? '',
   type: room.type,
   rent: Number(room.rent),
   moveInCosts: Object.fromEntries(MOVE_IN_COST_FIELDS.map(({ key }) => [key, moveInAmount(room, key)])),

@@ -33,7 +33,7 @@ function Footer() {
 export default function DashboardLayout({ role }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
-  const isListing = useMatch('/boarder/rooms/:listingId')
+  const isListing = useMatch('/boarder/rooms/:listingId/*')
   const compareBarVisible = useCompareBarVisible() && role === 'boarder'
 
   // New page: top. Back: where you were.

@@ -8,6 +8,9 @@ export default function useListingRooms(listing) {
   const key = dbId ? `${dbId}:${JSON.stringify(listing.roomOptions ?? [listing.totalRooms, listing.availableRooms, listing.availableSlots])}` : null
   const [state, setState] = useState({ key: null, rooms: [], error: '' })
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => setAttempt((value) => value + 1)
+
   useEffect(() => {
     if (!key) return undefined
     let current = true
@@ -17,11 +20,11 @@ export default function useListingRooms(listing) {
     return () => {
       current = false
     }
-  }, [key, dbId])
+  }, [key, dbId, attempt])
 
   if (!listing) return { loading: true, rooms: [], error: '' }
   if (!dbId) return { loading: false, rooms: listing.rooms ?? [], error: '' }
   // While newer numbers reload, the rooms already shown stay.
   const loaded = state.key?.startsWith(`${dbId}:`)
-  return { loading: !loaded, rooms: loaded ? state.rooms : [], error: loaded ? state.error : '' }
+  return { loading: !loaded, retry, rooms: loaded ? state.rooms : [], error: loaded ? state.error : '' }
 }

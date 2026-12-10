@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { formatPeso, ROOM_TYPES } from '../../data/mockData'
 import { formatMoveInAmount, MOVE_IN_COST_FIELDS, moveInTotal } from '../../data/moveInCosts'
 import { formRoom, freeSlotsOf, MAX_ROOMS, roomValues, summarizeRooms, TYPE_BEDS } from '../../data/rooms'
-import { SelectField, TextField } from '../../components/ui/form'
+import { SelectField, TextArea, TextField } from '../../components/ui/form'
 
 function nextName(rooms) {
   const taken = new Set(rooms.map((room) => room.name.trim().toLowerCase()))
@@ -52,7 +52,7 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
           const locked = room.activeRequests > 0
           const dueAtMoveIn = moveInTotal(roomValues(room))
           return (
-            <li key={room.key} className="border rounded-3 p-3">
+            <li key={room.key} id={room.id ? `edit-room-${room.id}` : undefined} className="border rounded-3 p-3">
               <div className="row g-3">
                 <div className="col-sm-6">
                   <TextField id={id('name')} label="Room name" maxLength={60} placeholder="e.g. Room 1" value={room.name} onChange={(event) => change(room.key, 'name', event.target.value)} error={error('name')} />
@@ -73,6 +73,11 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
                 <div className="col-6 col-sm-4">
                   <TextField id={id('slotsTaken')} label="Beds taken" inputMode="numeric" value={room.slotsTaken} onChange={digits(room.key, 'slotsTaken', 3)} error={error('slotsTaken')} />
                 </div>
+              </div>
+              <div className="mt-3">
+                <TextArea id={id('description')} label="About this room" rows={2} maxLength={500}
+                  hint="Describe the layout, furnishings, or features specific to this room."
+                  value={room.description} onChange={(event) => change(room.key, 'description', event.target.value)} error={error('description')} />
               </div>
               <fieldset className="border-top mt-3 pt-3">
                 <legend className="float-none w-auto small fw-semibold mb-1">Move-in charges per boarder</legend>

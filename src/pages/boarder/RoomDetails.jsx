@@ -14,7 +14,8 @@ import LivingHere, { IncludedUtilities } from '../../components/listings/LivingH
 import { FavoriteButton, FeatureList } from '../../components/listings/RoomCard'
 import { MoveInCost } from '../../components/listings/RuleChips'
 import ReviewsSection from '../../components/reviews/ReviewsSection'
-import RoomsTable from '../../components/listings/RoomsTable'
+import RoomDirectory from '../../components/listings/RoomDirectory'
+import RoomProfile from './RoomProfile'
 import useListingRooms from '../../components/listings/useListingRooms'
 import { freeSlotsOf, lowestAvailableRoom } from '../../data/rooms'
 import { moveInMessage, reservationLink } from '../../data/reservations'
@@ -66,25 +67,25 @@ function SignInToReserve({ isFull }) {
   )
 }
 
-function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, todayIso, requestedRoomId }) {
+function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, todayIso, requestedRoomId, fixedRoom }) {
   const { user } = useAuth()
   const isFull = freeBeds === 0
   const isBoarder = user?.role === 'boarder'
-  const featured = !isBoarder && (rooms.rooms.find((room) => String(room.id) === requestedRoomId && freeSlotsOf(room) > 0) ?? lowestAvailableRoom(rooms.rooms))
+  const featured = fixedRoom ?? (!isBoarder && (rooms.rooms.find((room) => String(room.id) === requestedRoomId && freeSlotsOf(room) > 0) ?? lowestAvailableRoom(rooms.rooms)))
 
   return (
     <aside className="room-details-booking">
       <section className="card room-details-booking-card" id="reservation" aria-labelledby="booking-heading">
         <div className="card-body">
-          <h2 ref={headingRef} id="booking-heading" className="h5" tabIndex={-1}>{active ? 'Your reservation' : 'Request a room'}</h2>
+          <h2 ref={headingRef} id="booking-heading" className="h5" tabIndex={-1}>{active ? 'Your reservation at this property' : 'Request a room'}</h2>
           {!active && (
             <>
               <p className="small text-body-secondary mb-1">
                 <span className="fs-3 fw-bold text-body">{featured ? formatPeso(featured.rent) : rentLabel(listing)}</span> / month
               </p>
-              {!isBoarder && !isFull && !rooms.loading && <MoveInCost room={featured} detailed showRoomName className="mb-2" />}
+              {(!isBoarder || isFull) && featured && !rooms.loading && <MoveInCost room={featured} detailed showRoomName className="mb-2" />}
               <p className="small text-body-secondary mb-3">
-                {isFull ? 'No beds available right now' : <SectionLink section="rooms">View available rooms</SectionLink>}
+                {isFull ? 'No beds available right now' : fixedRoom ? fixedRoom.name : <SectionLink section="rooms">View available rooms</SectionLink>}
               </p>
             </>
           )}
@@ -293,7 +294,7 @@ function LocationCard({ listing }) {
 }
 
 // Each room with its own type, rent and free slots (from MySQL).
-function RoomsList({ rooms: state, canRequest }) {
+function RoomsList({ rooms: state, canRequest, listingPath }) {
   return (
     <section className="room-details-section" id="rooms">
       <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
@@ -314,7 +315,7 @@ function RoomsList({ rooms: state, canRequest }) {
         <p className="small text-body-secondary mb-0">The landlord hasn’t listed any rooms yet.</p>
       ) : (
         <>
-          <RoomsTable rooms={state.rooms} showMoveIn />
+          <RoomDirectory rooms={state.rooms} listingPath={listingPath} />
           {canRequest && <SectionLink section="reservation" className="btn btn-sm btn-outline-secondary mt-3">Reservation options</SectionLink>}
         </>
       )}
@@ -356,7 +357,7 @@ function WorthAsking({ listing, onAsk }) {
 }
 
 export default function RoomDetails() {
-  const { listingId } = useParams()
+  const { listingId, roomId } = useParams()
   const [params] = useSearchParams()
   const requestedRoomId = params.get('room')
   const bookingHeading = useRef(null)
@@ -370,7 +371,7 @@ export default function RoomDetails() {
   const { myReservations, myReservationsReady, publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, recordView, ownerOf, ratingOf, startConversation } = useData()
   const listing = publicListings.find((item) => item.id === listingId)
   const rooms = useListingRooms(listing)
-  const { rootRef, currentSection } = useListingScroll(listingsReady && !listingsError ? listing?.id : null, DETAIL_SECTIONS)
+  const { rootRef, currentSection } = useListingScroll(!roomId && listingsReady && !listingsError ? listing?.id : null, DETAIL_SECTIONS)
 
   // Once per listing opened (the data reloads every minute, which mustn't count again).
   const viewed = useRef(null)
@@ -421,6 +422,18 @@ export default function RoomDetails() {
     const result = await startConversation({ listing, boarderId: user.id, boarderName: user.name, landlordName: owner.name })
     if (!result.ok) return toast(result.error, 'error')
     navigate(`/boarder/messages/${result.id}`, { state: draft ? { draft } : undefined })
+  }
+
+  if (roomId) {
+    if (rooms.loading) return <PageSkeleton />
+    if (rooms.error) return <EmptyState icon={SearchX} title="Room details couldn’t be loaded" body={rooms.error} action={<button className="btn btn-primary" onClick={rooms.retry}>Try again</button>} />
+    const room = rooms.rooms.find((item) => String(item.id) === roomId)
+    if (!room) return <EmptyState icon={SearchX} title="Room unavailable" body="Check the other rooms at this boarding house." action={<Link className="btn btn-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
+    return <RoomProfile listing={listing} room={room}>
+      <BookingCard listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room} freeBeds={freeSlotsOf(room)}
+        owner={owner} onMessage={(draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}
+        headingRef={bookingHeading} active={active} todayIso={todayIso} requestedRoomId={roomId} />
+    </RoomProfile>
   }
 
   return (
@@ -503,7 +516,7 @@ export default function RoomDetails() {
         />
 
         <div className="room-details-sections">
-          <RoomsList rooms={rooms} canRequest={freeBeds > 0 && (!user || user.role === 'boarder')} />
+          <RoomsList listingPath={paths.room(listing.id)} rooms={rooms} canRequest={freeBeds > 0 && (!user || user.role === 'boarder')} />
           <LivingHere listing={listing} title="Stay terms" id="stay-terms" showUtilities={false} plain />
           <LocationCard listing={listing} />
           <ReviewsSection listing={listing} />

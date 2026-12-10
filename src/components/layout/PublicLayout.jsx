@@ -17,7 +17,7 @@ const BANNER_PAGES = new Set(['/', '/rooms', '/services', '/about', '/contact', 
 // Pages anyone can open without signing in: home, Find Place to Stay, services, About, Contact, legal.
 export default function PublicLayout() {
   const { pathname } = useLocation()
-  const listingMatch = useMatch('/rooms/:listingId')
+  const listingMatch = useMatch('/rooms/:listingId/*')
   const isListing = listingMatch && listingMatch.params.listingId.toLowerCase() !== 'compare'
   const compareBarVisible = useCompareBarVisible()
   const overlay = BANNER_PAGES.has(pathname.replace(/\/+$/, '') || '/')

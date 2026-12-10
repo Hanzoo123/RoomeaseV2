@@ -49,6 +49,7 @@ function toPayload(fields, existing) {
     rooms: fields.rooms.map((room) => ({
       ...(typeof room.id === 'number' && { id: room.id }),
       name: room.name,
+      description: room.description,
       type: room.type,
       rent: room.rent,
       moveInCosts: room.moveInCosts,

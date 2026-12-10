@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { listingRoomPath, matchListingRooms } from '../src/data/rooms.js'
+import { formRoom, listingRoomPath, matchListingRooms, roomValues } from '../src/data/rooms.js'
 
 const mixedHouse = {
   id: 'baybay',
@@ -41,4 +41,10 @@ test('the offline demo uses the same room model and defaults to a room with a be
   }, {})
   assert.equal(result.searchRoom.id, 'open')
   assert.equal(result.searchRoom.freeSlots, 1)
+})
+
+test('editing a room preserves its description and supports older rooms without a note', () => {
+  const room = { id: 7, name: 'Corner room', type: 'Single Room', rent: 3200, capacity: 1 }
+  assert.equal(roomValues(formRoom({ ...room, description: 'Desk by the window.' })).description, 'Desk by the window.')
+  assert.equal(roomValues(formRoom(room)).description, '')
 })

@@ -752,6 +752,8 @@ export function DataProvider({ children }) {
       reloadMyListings: mineApi.reload,
       myReservations,
       myReservationsReady: requestsApi.ready,
+      myReservationsError: requestsApi.error,
+      reloadMyReservations: requestsApi.reload,
       incomingReservations,
       incomingReservationsReady: incomingApi.ready,
       notifications: myNotifications,

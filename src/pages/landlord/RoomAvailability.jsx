@@ -41,6 +41,7 @@ function RoomRow({ listing, room, onChange, disabled }) {
           </p>
         )}
       </div>
+      <Link className="btn btn-sm btn-outline-secondary" to={`/landlord/listings/${listing.id}/edit#edit-room-${room.id}`} aria-label={`Edit ${room.name}`}>Edit room</Link>
       <div>
         <p className="text-xs text-body-secondary mb-1">Beds taken</p>
         <Stepper label={`beds taken in ${room.name}`} value={room.slotsTaken} min={0} max={room.capacity} disabled={disabled} onChange={(slotsTaken) => onChange({ slotsTaken })} />
@@ -90,7 +91,7 @@ export default function RoomAvailability() {
 
   return (
     <div>
-      <PageHeader title="Room Availability" subtitle="Update beds as boarders move in or out. Confirm availability when you’ve checked the room counts." />
+      <PageHeader title="Manage Rooms" subtitle="Edit room details and pricing, update occupied beds, or pause new requests." />
 
       {myListingsError ? (
         <ListingsError error={myListingsError} onRetry={reloadMyListings} />
@@ -152,6 +153,7 @@ export default function RoomAvailability() {
                         </p>
                       </div>
                     </div>
+                    <Link className="btn btn-sm btn-outline-primary mt-3" to={`/landlord/listings/${listing.id}/edit#edit-rooms`}>Manage room inventory</Link>
                     {listing.rooms.length > 0 && (
                       <div className="d-flex mt-3">
                         <button type="button" className="btn btn-sm btn-outline-primary" disabled={Boolean(busy)} onClick={() => save(listing, 'confirm', () => confirmAvailability(listing))}>
