@@ -63,7 +63,8 @@ function validate(form) {
   return errors
 }
 
-function ListingForm({ existing }) {
+function ListingForm({ existing: listingAtRender }) {
+  const [existing] = useState(listingAtRender)
   const navigate = useNavigate()
   const { hash } = useLocation()
   const editingRooms = Boolean(existing && (hash === '#edit-rooms' || hash.startsWith('#edit-room-')))

@@ -400,6 +400,7 @@ function read_listing_form($user, $existing)
     }
   }
 
+  $form['originalOccupancy'] = $body['originalOccupancy'] ?? null;
   $form['rooms'] = read_rooms($body['rooms'] ?? null, $existing, $errors);
   $form['photos'] = read_photos($body['photos'] ?? [], $existing, $errors);
 
@@ -530,6 +531,28 @@ function read_photos($photos, $existing, &$errors, $roomId = null)
   return ['list' => $list, 'delete' => array_diff_key($saved, array_flip($kept))];
 }
 
+// Merge untampered form counts with current inventory while the house and rooms are locked.
+function merge_listing_occupancy($listingId, &$rooms, $original)
+{
+  $q = db()->prepare('SELECT room_id, slots_taken FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
+  $q->execute([$listingId]);
+  $current = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+  $conflict = 'Room inventory changed. Reload the listing before editing bed counts.';
+  if ($original !== null && (!is_array($original) || array_diff_key($current, $original) || array_diff_key($original, $current))) fail(409, $conflict);
+  foreach ($rooms as &$room) {
+    $id = $room['id'];
+    if (!$id) continue;
+    if (!isset($current[$id])) fail(409, $conflict);
+    $live = (int) $current[$id];
+    if ($room['slotsTaken'] === ($original[$id] ?? null)) {
+      $room['slotsTaken'] = $live;
+    } elseif ($room['slotsTaken'] !== $live && ($original[$id] ?? null) !== $live) {
+      fail(409, $conflict);
+    }
+    if ($room['capacity'] < $room['slotsTaken']) fail(409, $conflict);
+  }
+}
+
 // Runs $saveHouse (which inserts or updates the boarding_houses row and returns its id),
 // then the details, all in one transaction. New photo files are removed if anything fails.
 function save_listing_atomically($form, $saveHouse)
@@ -555,6 +578,7 @@ function save_listing_atomically($form, $saveHouse)
     $add = $pdo->prepare('INSERT INTO boarding_house_utilities (boarding_house_id, utility_id, billing_policy) VALUES (?, ?, ?)');
     foreach ($form['utilities'] as $utilityId => $billing) $add->execute([$id, $utilityId, $billing]);
 
+    if ($form['id']) merge_listing_occupancy($id, $form['rooms']['list'], $form['originalOccupancy']);
     $roomFiles = save_rooms($id, $form['rooms']);
     $oldFiles = save_photos($id, $form['photos'], $newFiles);
     $pdo->commit();

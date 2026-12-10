@@ -142,7 +142,7 @@ function route_cancel_reservation($params)
 function load_reservations($where, $args)
 {
   ensure_stays();
-  $stmt = db()->prepare("SELECT v.*, s.moved_in_at, s.moved_out_at, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
+  $stmt = db()->prepare("SELECT v.*, s.reservation_id AS held_id, s.moved_in_at, s.moved_out_at, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
       b.landlord_id, b.contact_number, l.first_name AS l_first, l.last_name AS l_last, l.phone_number AS l_phone,
       u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.avatar_path, u.phone_number AS u_phone
     FROM reservations v LEFT JOIN room_stays s ON s.reservation_id = v.reservation_id
@@ -158,7 +158,7 @@ function load_reservations($where, $args)
     return [
       'id' => (int) $row['reservation_id'],
       'status' => $row['status'],
-      'stayStatus' => $row['moved_out_at'] ? 'moved_out' : ($row['moved_in_at'] ? 'moved_in' : 'awaiting'),
+      'stayStatus' => $row['moved_out_at'] ? 'moved_out' : ($row['moved_in_at'] ? 'moved_in' : ($row['held_id'] ? 'reserved' : 'awaiting')),
       'moveIn' => $row['move_in_date'],
       'message' => $row['message'],
       'landlordNote' => $row['landlord_note'],

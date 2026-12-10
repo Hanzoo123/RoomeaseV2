@@ -24,12 +24,16 @@ function RoomForm({ listing, room, resetForm }) {
   const people = incomingReservations.filter((r) => r.status === 'Approved' && r.listingId === listing.id && r.roomId === room?.id)
   const [dirty, setDirty] = useState(false)
   async function move(person, action) {
+    if (action === 'no_show') {
+      const detail = person.stayStatus === 'reserved' ? 'Their reserved bed will reopen.' : 'This older approval has no tracked bed hold. Check the room count separately.'
+      if (!window.confirm(`Cancel ${person.boarder}’s reservation as a no-show? ${detail}`)) return
+    }
     if (action === 'move_out' && !window.confirm(`Mark ${person.boarder} as moved out and release their bed?`)) return
     setBusy(true)
     try {
       const result = await updateStay(person, action)
       if (!result.ok) return toast(result.error, 'error')
-      toast(action === 'move_in' ? 'Boarder moved in.' : 'Boarder moved out. Bed released.')
+      toast(action === 'no_show' ? 'Reservation cancelled as a no-show.' : action === 'move_in' ? 'Boarder moved in.' : 'Boarder moved out. Bed released.')
       resetForm()
     } finally {
       setBusy(false)
@@ -111,6 +115,8 @@ function RoomForm({ listing, room, resetForm }) {
             onClick={() => move(person, person.stayStatus === 'moved_in' ? 'move_out' : 'move_in')}>
             {person.stayStatus === 'moved_in' ? 'Mark moved out' : 'Mark moved in'}
           </button>}
+          {!['moved_in', 'moved_out'].includes(person.stayStatus) && <button className="btn btn-outline-danger btn-sm" disabled={busy || dirty}
+            onClick={() => move(person, 'no_show')}>Cancel as no-show</button>}
           <button className="btn btn-outline-primary btn-sm" onClick={() => messageBoarder(person)}>Message</button>
         </div>))}
     </section>}

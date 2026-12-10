@@ -32,7 +32,7 @@ function route_change_stay($params)
 {
   $user = require_user('landlord');
   $action = body()['action'] ?? null;
-  if (!in_array($action, ['move_in', 'move_out'], true)) fail(422, 'Choose move in or move out.');
+  if (!in_array($action, ['move_in', 'move_out', 'no_show'], true)) fail(422, 'Choose a valid stay action.');
   ensure_stays();
   $pdo = db();
   $pdo->beginTransaction();
@@ -43,6 +43,11 @@ function route_change_stay($params)
   $query->execute([(int) $params['id'], $user['user_id']]);
   $v = $query->fetch();
   if (!$v) fail(404, 'Reservation unavailable.');
+  $noShowNote = 'Cancelled by the landlord before move-in (no-show).';
+  if ($action === 'no_show' && $v['status'] === 'cancelled' && $v['landlord_note'] === $noShowNote) {
+    $pdo->commit();
+    ok(['reservation' => load_reservations('v.reservation_id = ?', [$v['reservation_id']])[0]]);
+  }
   if ($v['status'] !== 'accepted') fail(409, 'Approve the reservation first.');
   $id = $v['reservation_id'];
   $q = $pdo->prepare('SELECT * FROM room_stays WHERE reservation_id = ? FOR UPDATE');
@@ -63,6 +68,15 @@ function route_change_stay($params)
       }
       $pdo->prepare('UPDATE room_stays SET moved_in_at = NOW(), current_boarder_id = ? WHERE reservation_id = ?')->execute([$v['boarder_id'], $id]);
     }
+  } elseif ($action === 'no_show') {
+    if (!empty($stay['moved_in_at'])) fail(409, 'This boarder already moved in.');
+    if ($stay) {
+      $pdo->prepare('DELETE FROM room_stays WHERE reservation_id = ?')->execute([$id]);
+      $taken = max(0, $taken - 1);
+    }
+    $pdo->prepare("UPDATE reservations SET status = 'cancelled', landlord_note = ?, updated_by = ? WHERE reservation_id = ?")
+      ->execute([$noShowNote, $user['user_id'], $id]);
+    audit('reservation.no_show', 'reservation', $id, 'Pre-arrival cancellation');
   } else {
     if (empty($stay['moved_in_at'])) fail(409, 'This boarder has not moved in.');
     if (!$stay['moved_out_at']) {

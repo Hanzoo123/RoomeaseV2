@@ -44,7 +44,7 @@ export default function ReservationReceipt({ reservation, children, landlordName
               <>Contact <strong>{landlordName || 'the landlord'}</strong> to arrange your move-in.</>}
         </p>
       )}
-      {reservation.status === 'Declined' && reservation.landlordNote && (
+      {['Cancelled', 'Declined'].includes(reservation.status) && reservation.landlordNote && (
         <div className="small bg-danger-subtle text-danger-emphasis rounded-3 px-3 py-2 mt-3">
           <p className="fw-semibold mb-1">Landlord’s reason</p>
           <p className="mb-0">{reservation.landlordNote}</p>

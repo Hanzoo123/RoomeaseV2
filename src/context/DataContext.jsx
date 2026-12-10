@@ -482,14 +482,32 @@ export function DataProvider({ children }) {
   // Saving, deleting and room changes resolve to { ok, … } or { ok: false, error, fields }.
   const saveOwnListing = useCallback(
     async (actor, fields, existing) => {
-      if (!USE_API) return { ok: true, id: saveListing(actor, fields, existing?.id), resubmitted: existing?.approval === 'Rejected' }
+      if (!USE_API) {
+        let rooms = fields.rooms
+        if (existing) {
+          const current = state.listings.find((l) => l.id === existing.id)?.rooms ?? []
+          const original = new Map(existing.rooms.map((r) => [r.id, r.slotsTaken]))
+          const live = new Map(current.map((r) => [r.id, r.slotsTaken]))
+          const conflict = { ok: false, error: 'Room inventory changed. Reload the listing before editing bed counts.' }
+          if (original.size !== live.size || current.some((r) => !original.has(r.id))) return conflict
+          rooms = []
+          for (const room of fields.rooms) {
+            const before = original.get(room.id)
+            const now = live.get(room.id)
+            const taken = room.id && room.slotsTaken === before ? now : room.slotsTaken
+            if (taken > room.capacity || (room.id && before !== now && taken !== now)) return conflict
+            rooms.push({ ...room, slotsTaken: taken })
+          }
+        }
+        return { ok: true, id: saveListing(actor, { ...fields, rooms }, existing?.id), resubmitted: existing?.approval === 'Rejected' }
+      }
       const result = await saveMyListing(fields, existing)
       if (!result.ok) return result
       putMine(result.listing)
       reloadPublic()
       return { ok: true, id: result.listing.id, resubmitted: result.resubmitted }
     },
-    [saveListing, putMine, reloadPublic],
+    [state.listings, saveListing, putMine, reloadPublic],
   )
 
   const saveRoom = useCallback(async (listing, existing, fields, photos) => {
@@ -636,6 +654,24 @@ export function DataProvider({ children }) {
       if (result.ok) putReservation(mutateIncoming)(result.reservation)
       await Promise.all([reloadMine(), reloadPublic(), reloadIncoming()])
       return result
+    }
+    if (action === 'no_show') {
+      const current = state.reservations.find((r) => r.id === reservation.id)
+      if (current?.status !== 'Approved' || ['moved_in', 'moved_out'].includes(current.stayStatus)) {
+        return { ok: false, error: 'Only an approved reservation awaiting move-in can be cancelled as a no-show.' }
+      }
+      update(({ listings, reservations }) => {
+        const r = reservations.find((item) => item.id === current.id)
+        if (r.status !== 'Approved' || ['moved_in', 'moved_out'].includes(r.stayStatus)) return {}
+        return {
+          reservations: reservations.map((item) => item.id !== r.id ? item : { ...item, status: 'Cancelled', stayStatus: null, landlordNote: 'Cancelled by the landlord before move-in (no-show).' }),
+          listings: listings.map((l) => {
+            const room = l.id === r.listingId && l.rooms.find((item) => item.id === r.roomId)
+            return room && r.stayStatus === 'reserved' ? withRoomChange(l, room.id, { slotsTaken: Math.max(0, room.slotsTaken - 1) }) : l
+          }),
+        }
+      })
+      return { ok: true }
     }
     const status = action === 'move_in' ? 'moved_in' : 'moved_out'
     const listing = state.listings.find((l) => l.id === reservation.listingId)
