@@ -29,6 +29,7 @@ require __DIR__ . '/routes/me.php';
 require __DIR__ . '/routes/listings.php';
 require __DIR__ . '/routes/landlord.php';
 require __DIR__ . '/routes/boarder.php';
+require __DIR__ . '/lib/stays.php';
 require __DIR__ . '/routes/messages.php';
 
 // METHOD path => handler. {name} matches one path segment.
@@ -77,6 +78,7 @@ $routes = [
   'PATCH /landlord/rooms/{id}' => 'route_update_room',
   'POST /landlord/listings/{id}/availability/confirm' => 'route_confirm_availability',
   'GET /landlord/reservations' => 'route_landlord_reservations',
+  'POST /landlord/reservations/{id}/stay' => 'route_change_stay',
   'POST /landlord/reservations/{id}/decide' => 'route_decide_reservation',
   'POST /landlord/reviews/{id}/reply' => 'route_reply_to_review',
   // Messages and notifications (boarders and landlords)

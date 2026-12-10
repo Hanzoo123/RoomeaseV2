@@ -39,6 +39,7 @@ DROP TABLE IF EXISTS site_settings;
 DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS remember_tokens;
 DROP TABLE IF EXISTS password_resets;
+DROP TABLE IF EXISTS room_stays;
 DROP TABLE IF EXISTS reservations;
 DROP TABLE IF EXISTS favorites;
 DROP TABLE IF EXISTS images;
@@ -387,6 +388,15 @@ CREATE TABLE reservations (
 
 
 -- =========================================================
+-- Bed holds and confirmed arrivals/departures
+CREATE TABLE room_stays (
+    reservation_id INT PRIMARY KEY,
+    current_boarder_id INT NULL UNIQUE,
+    moved_in_at DATETIME NULL,
+    moved_out_at DATETIME NULL,
+    FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- SIGN-IN AND SECURITY
 -- =========================================================
 

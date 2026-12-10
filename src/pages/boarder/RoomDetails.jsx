@@ -402,7 +402,7 @@ export default function RoomDetails() {
   const freeBeds = rooms.loading || rooms.error ? listing.availableSlots : rooms.rooms.reduce((total, room) => total + freeSlotsOf(room), 0)
   // After an approved stay is more than a month past move-in, a boarder can request again.
   const active = myReservations.find((item) => item.listingId === listing.id &&
-    (item.status === 'Pending' || (item.status === 'Approved' && (item.moveIn ?? todayIso) >= recentIso)))
+    (item.status === 'Pending' || (item.status === 'Approved' && item.stayStatus !== 'moved_out' && (item.moveIn ?? todayIso) >= recentIso)))
   const availableOptions = (rooms.loading || rooms.error ? listing.roomOptions ?? [] : rooms.rooms)
     .filter((room) => (room.freeSlots ?? freeSlotsOf(room)) > 0)
   const preferredRoom = availableOptions.find((room) => String(room.id) === requestedRoomId)

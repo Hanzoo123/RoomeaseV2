@@ -291,3 +291,9 @@ src/
 - **AdminLTE** (MIT licence) is included under `backend/admin/dist` and `backend/admin/plugins`. Only the files the pages load were copied; the rest of the template's plugins can be added from the original AdminLTE download if a page needs one.
 
 See [PLAN.md](PLAN.md) for what has been built so far, and [BACKEND_PLAN.md](BACKEND_PLAN.md) for the PHP + MySQL backend.
+
+### Move-in and move-out
+
+In **Landlord → Manage Rooms → Edit room**, use the approved reservation to record arrival or departure. Approval holds a bed. Recording arrival enables roommate visibility. Recording departure releases the bed and keeps the reservation in the boarder's history. My Room refreshes on focus and during its regular refresh interval.
+
+Existing approvals keep their recorded inventory until the landlord confirms a stay. The PHP API creates the additive `room_stays` table on first use with an existing database. The database account needs permission to create that table once. New installations include it in the schema.

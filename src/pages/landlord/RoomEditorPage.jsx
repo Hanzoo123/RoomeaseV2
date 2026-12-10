@@ -11,8 +11,8 @@ import { PageSkeleton } from '../../components/ui/feedback'
 import { ListingsError } from '../../components/listings/ListingsStatus'
 import RoomsEditor from './RoomsEditor'
 
-function RoomForm({ listing, room }) {
-  const { saveRoom, startConversation, incomingReservations, incomingReservationsReady, incomingReservationsError } = useData()
+function RoomForm({ listing, room, resetForm }) {
+  const { saveRoom, updateStay, startConversation, incomingReservations, incomingReservationsReady, incomingReservationsError } = useData()
   const navigate = useNavigate()
   const toast = useToast()
   const [original] = useState(room)
@@ -21,7 +21,20 @@ function RoomForm({ listing, room }) {
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
-  const people = new Map(incomingReservations.filter((r) => r.status === 'Approved' && r.listingId === listing.id && r.roomId === room?.id).map((r) => [r.boarderId, r]))
+  const people = incomingReservations.filter((r) => r.status === 'Approved' && r.listingId === listing.id && r.roomId === room?.id)
+  const [dirty, setDirty] = useState(false)
+  async function move(person, action) {
+    if (action === 'move_out' && !window.confirm(`Mark ${person.boarder} as moved out and release their bed?`)) return
+    setBusy(true)
+    try {
+      const result = await updateStay(person, action)
+      if (!result.ok) return toast(result.error, 'error')
+      toast(action === 'move_in' ? 'Boarder moved in.' : 'Boarder moved out. Bed released.')
+      resetForm()
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function addPhotos(event) {
     const files = Array.from(event.target.files)
@@ -33,6 +46,7 @@ function RoomForm({ listing, room }) {
     try {
       const added = []
       for (const file of files) added.push({ src: await resizeImage(file) })
+      setDirty(true)
       setPhotos([...photos, ...added])
     } catch {
       setMessage('One of the images could not be read.')
@@ -77,20 +91,26 @@ function RoomForm({ listing, room }) {
           <div className="d-flex flex-wrap gap-3">
             {photos.map((photo, index) => <figure key={index} className="mb-2">
               <img src={photo.src} alt={`Room photo ${index + 1}`} className="rounded object-fit-cover" width="128" height="96" />
-              <figcaption><button type="button" className="btn btn-sm btn-link" onClick={() => setPhotos(photos.filter((_, i) => i !== index))} aria-label={`Remove photo ${index + 1}`}>Remove</button></figcaption>
+              <figcaption><button type="button" className="btn btn-sm btn-link" onClick={() => { setDirty(true); setPhotos(photos.filter((_, i) => i !== index)) }} aria-label={`Remove photo ${index + 1}`}>Remove</button></figcaption>
             </figure>)}
           </div>
           <label className="small">Add photos ({photos.length}/5)<input className="form-control mt-1" type="file" multiple disabled={photos.length >= 5} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
         </section>
-        <section className="card card-body"><h2 className="h5">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={setFields} /></section>
+        <section className="card card-body"><h2 className="h5">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={(next) => { setDirty(true); setFields(next) }} /></section>
         {message && <p role="alert" className="alert alert-danger">{message}</p>}
         <button className="btn btn-primary justify-self-start">{busy ? 'Working…' : room ? 'Save room changes' : 'Add room'}</button>
       </fieldset>
     </form>
     {room && <section className="card card-body mt-4"><h2 className="h5">Approved boarders</h2>
-      {incomingReservationsError || (!incomingReservationsReady ? 'Loading boarders…' : people.size === 0 ? 'No approved boarders for this room.' :
-        [...people.values()].map((person) => <div className="d-flex align-items-center flex-wrap gap-2 border-top py-2" key={person.boarderId}>
-          <Avatar person={{ name: person.boarder, avatar: person.boarderAvatar }} /><div className="flex-grow-1"><strong>{person.boarder}</strong><small className="d-block">{person.boarderEmail}</small></div>
+      {dirty && <p className="small">Save your room edits before recording a move.</p>}
+      {incomingReservationsError || (!incomingReservationsReady ? 'Loading boarders…' : people.length === 0 ? 'No approved boarders for this room.' :
+        people.map((person) => <div className="d-flex align-items-center flex-wrap gap-2 border-top py-2" key={person.id}>
+          <Avatar person={{ name: person.boarder, avatar: person.boarderAvatar }} /><div className="flex-grow-1"><strong>{person.boarder}</strong><small className="d-block">{person.boarderEmail}</small>
+            <small>Move-in requested {person.moveIn} · {person.stayStatus === 'moved_in' ? 'Moved in' : person.stayStatus === 'moved_out' ? 'Moved out' : 'Awaiting move-in'}</small></div>
+          {person.stayStatus !== 'moved_out' && <button className="btn btn-outline-primary btn-sm" disabled={busy || dirty}
+            onClick={() => move(person, person.stayStatus === 'moved_in' ? 'move_out' : 'move_in')}>
+            {person.stayStatus === 'moved_in' ? 'Mark moved out' : 'Mark moved in'}
+          </button>}
           <button className="btn btn-outline-primary btn-sm" onClick={() => messageBoarder(person)}>Message</button>
         </div>))}
     </section>}
@@ -98,6 +118,7 @@ function RoomForm({ listing, room }) {
 }
 
 export default function RoomEditorPage() {
+  const [revision, setRevision] = useState(0)
   const { listingId, roomId } = useParams()
   const { myListings, myListingsReady, myListingsError, reloadMyListings } = useData()
   if (!myListingsReady) return <PageSkeleton />
@@ -105,5 +126,5 @@ export default function RoomEditorPage() {
   const listing = myListings.find((item) => item.id === listingId && !item.removed)
   const room = listing?.rooms.find((item) => String(item.id) === roomId)
   if (!listing || (roomId !== 'new' && !room)) return <p>Room unavailable. <Link to="/landlord/availability">Back to Manage Rooms</Link></p>
-  return <RoomForm key={`${listingId}/${roomId}`} listing={listing} room={room} />
+  return <RoomForm resetForm={() => setRevision((n) => n + 1)} key={`${listingId}/${roomId}/${revision}`} listing={listing} room={room} />
 }

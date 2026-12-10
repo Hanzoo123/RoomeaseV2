@@ -68,6 +68,7 @@ function route_delete_listing($params)
   $listing = own_listing_row($user['user_id'], $params['id']);
   $id = (int) $listing['boarding_house_id'];
   $pdo = db();
+  ensure_stays();
   $pdo->beginTransaction();
   // Requests still waiting are declined; their boarders are told afterwards.
   $stmt = $pdo->prepare("SELECT v.reservation_id, v.boarder_id, r.name AS room FROM reservations v JOIN rooms r ON r.room_id = v.room_id
@@ -105,6 +106,7 @@ function route_save_inventory_room($params)
   $roomId = isset($params['room']) ? (int) $params['room'] : null;
   $pdo = db();
   $newFiles = [];
+  ensure_stays();
   $pdo->beginTransaction();
   try {
     $house = $pdo->prepare('SELECT boarding_house_id FROM boarding_houses WHERE boarding_house_id = ? AND landlord_id = ? AND deleted_at IS NULL FOR UPDATE');
@@ -155,6 +157,7 @@ function route_update_room($params)
   $user = require_user('landlord');
   $pdo = db();
   $body = body();
+  ensure_stays();
   $pdo->beginTransaction();
   $stmt = $pdo->prepare('SELECT r.*, b.deleted_at FROM rooms r JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
     WHERE r.room_id = ? AND b.landlord_id = ? FOR UPDATE');
@@ -195,6 +198,7 @@ function route_update_room($params)
       fail(422, "Occupied beds must be between 0 and {$room['capacity']} for {$room['name']}.");
     }
     $taken = $body['slotsTaken'];
+    if ($taken < held_beds($room['room_id'])) fail(409, 'Move the boarder out before releasing their bed.');
   }
   if (array_key_exists('isOpen', $body)) {
     if (!is_bool($body['isOpen'])) fail(422, 'isOpen must be true or false.');
@@ -532,6 +536,7 @@ function save_listing_atomically($form, $saveHouse)
 {
   $pdo = db();
   $newFiles = [];
+  ensure_stays();
   $pdo->beginTransaction();
   try {
     $id = $saveHouse();
@@ -596,6 +601,7 @@ function save_rooms($listingId, $rooms)
     $values = [$room['name'], $room['typeId'], $room['rent'], $room['capacity'], $room['slotsTaken'], $room['isOpen'], $room['description']];
     $costs = $room['moveInCosts'];
     if ($room['id']) {
+      if ($room['slotsTaken'] < held_beds($room['id'])) fail(409, 'The bed count must include reserved and moved-in boarders.');
       $costChanges = [];
       foreach (array_keys(MOVE_IN_COST_COLUMNS) as $key) {
         array_push($costChanges, (int) array_key_exists($key, $costs), $costs[$key] ?? null);
@@ -659,6 +665,7 @@ function route_decide_reservation($params)
   if (mb_strlen($note) > 500) fail(422, 'Keep the reason under 500 characters.', ['note' => 'Keep the reason under 500 characters.']);
 
   $pdo = db();
+  ensure_stays();
   $pdo->beginTransaction();
   // Locks the request and its room, so two quick answers can't both take the last bed.
   $stmt = $pdo->prepare('SELECT v.reservation_id, v.status, v.boarder_id, r.room_id, r.name AS room_name, r.capacity, r.slots_taken, r.is_open,
@@ -680,6 +687,7 @@ function route_decide_reservation($params)
     if (!$row['is_open'] || $row['slots_taken'] >= $row['capacity']) {
       fail(409, "{$row['room_name']} has no free bed. Free one in Room Availability, or decline the request.");
     }
+    $pdo->prepare('INSERT INTO room_stays (reservation_id) VALUES (?)')->execute([$row['reservation_id']]);
     $pdo->prepare('UPDATE rooms SET slots_taken = slots_taken + 1, updated_by = ? WHERE room_id = ?')->execute([$user['user_id'], $row['room_id']]);
     $pdo->prepare("UPDATE reservations SET status = 'accepted', landlord_note = NULL, decided_at = NOW(), updated_by = ? WHERE reservation_id = ?")
       ->execute([$user['user_id'], $row['reservation_id']]);

@@ -99,10 +99,10 @@ export default function MyReservations() {
                     )}
                   </ReservationReceipt>
                   <div className="d-flex flex-wrap gap-2 mt-3">
-                    {reservation.status === 'Approved' && (
+                    {reservation.status === 'Approved' && reservation.stayStatus !== 'moved_out' && (
                       <>
                         <Link className="btn btn-outline-primary" to="/boarder/my-room">My Room</Link>
-                        {canMessage && (
+                        {canMessage && reservation.stayStatus !== 'moved_in' && (
                           <button type="button" className="btn btn-primary" disabled={messagingId !== null} onClick={() => arrangeMoveIn(reservation, listing, owner, conversation)}>
                             {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
                             Arrange move-in

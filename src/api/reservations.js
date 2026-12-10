@@ -12,6 +12,7 @@ export function toAppReservation(reservation) {
     id: reservation.id,
     // The local date it was sent (the API answers in Philippine time).
     date: reservation.createdAt.slice(0, 10),
+    stayStatus: reservation.stayStatus,
     status: STATUS[reservation.status] ?? 'Pending',
     moveIn: reservation.moveIn,
     message: reservation.message ?? '',
@@ -54,6 +55,9 @@ export const fetchIncomingReservations = async () => list(await api('/landlord/r
 // decision: "accept" or "decline"
 export const decideReservation = async (reservation, decision, note) =>
   one(await api(`/landlord/reservations/${reservation.id}/decide`, { method: 'POST', body: { decision, note } }))
+
+export const changeStay = async (id, action) =>
+  one(await api(`/landlord/reservations/${id}/stay`, { method: 'POST', body: { action } }))
 
 // The MySQL ids of the boarder's saved listings, newest first.
 const favorites = (response) => (response.ok ? { ok: true, data: response.data.ids } : response)

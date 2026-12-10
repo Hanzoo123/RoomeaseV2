@@ -39,7 +39,9 @@ export default function ReservationReceipt({ reservation, children, landlordName
       )}
       {reservation.status === 'Approved' && (
         <p className="small pt-2 border-top mb-0">
-          Contact <strong>{landlordName || 'the landlord'}</strong> to arrange your move-in.
+          {reservation.stayStatus === 'moved_out' ? 'Stay completed. The landlord recorded your move-out.' :
+            reservation.stayStatus === 'moved_in' ? 'The landlord confirmed your move-in.' :
+              <>Contact <strong>{landlordName || 'the landlord'}</strong> to arrange your move-in.</>}
         </p>
       )}
       {reservation.status === 'Declined' && reservation.landlordNote && (

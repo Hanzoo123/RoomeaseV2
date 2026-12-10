@@ -13,7 +13,7 @@ export default function MyRoom() {
   const { myReservations, myReservationsReady, myReservationsError, reloadMyReservations, publicListings, ownerOf } = useData()
   if (!myReservationsReady) return <PageSkeleton />
 
-  const approved = myReservations.filter((request) => request.status === 'Approved')
+  const approved = myReservations.filter((request) => request.status === 'Approved' && request.stayStatus !== 'moved_out')
   const pending = myReservations.some((request) => request.status === 'Pending')
   return (
     <div>
@@ -21,7 +21,7 @@ export default function MyRoom() {
       {myReservationsError ? (
         <EmptyState icon={CloudOff} title="Your rooms couldn’t be loaded" body={myReservationsError} action={<button className="btn btn-primary" onClick={reloadMyReservations}>Try again</button>} />
       ) : approved.length === 0 ? (
-        <EmptyState icon={BedSingle} title={pending ? 'Waiting for landlord approval' : 'No room assigned yet'}
+        <EmptyState icon={BedSingle} title={pending ? 'Waiting for landlord approval' : myReservations.some((r) => r.stayStatus === 'moved_out') ? 'No current room' : 'No room assigned yet'}
           body={pending ? 'Your room details will appear here when the landlord approves your request.' : 'Browse available rooms and request a reservation to get started.'}
           action={<div className="d-flex flex-wrap justify-content-center gap-2">
             <Link to="/boarder/browse" className="btn btn-primary">Browse rooms</Link>
@@ -37,6 +37,7 @@ export default function MyRoom() {
             const rent = room?.rent ?? request.rent
             const capacity = room?.capacity ?? request.capacity
             const facts = [
+              ['Stay status', request.stayStatus === 'moved_in' ? 'Moved in' : 'Awaiting move-in'],
               ['Monthly rent', rent != null && formatPeso(rent)],
               ['Room type', room?.type ?? request.roomType],
               ['Capacity', capacity && `${capacity} ${capacity === 1 ? 'bed' : 'beds'}`],
@@ -56,7 +57,7 @@ export default function MyRoom() {
                 </dl>
                 {(request.roomDescription || room?.description) && <p className="room-note">{request.roomDescription || room.description}</p>}
                 <h3 className="h6">My roommates</h3>
-                {request.roommates?.length > 0 && <p className="small text-body-secondary">Based on approved assignments and the occupied bed count.</p>}
+                {request.roommates?.length > 0 && <p className="small text-body-secondary">Boarders the landlord has marked as moved in.</p>}
                 {request.roommates?.length ? <ul className="list-unstyled d-flex flex-wrap gap-3">
                   {request.roommates.map((peer) => <li className="d-flex align-items-center gap-2" key={peer.id}><Avatar person={peer} />{peer.name}</li>)}
                 </ul> : <p className="small text-body-secondary">No roommates listed for this assignment.</p>}

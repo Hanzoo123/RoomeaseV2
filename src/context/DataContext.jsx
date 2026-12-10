@@ -17,7 +17,7 @@ import {
 import { loadJSON, newId, saveJSON } from '../data/storage'
 import { countListingView, fetchPublicListings } from '../api/listings'
 import { confirmMyAvailability, deleteMyListing, fetchMyListings, saveMyListing, saveInventoryRoom, updateMyRoom } from '../api/landlord'
-import { cancelReservation, decideReservation, fetchFavorites, fetchIncomingReservations, fetchMyReservations, requestRoom, saveFavorite } from '../api/reservations'
+import { cancelReservation, changeStay, decideReservation, fetchFavorites, fetchIncomingReservations, fetchMyReservations, requestRoom, saveFavorite } from '../api/reservations'
 import {
   dismissNotification,
   fetchConversations,
@@ -260,9 +260,11 @@ export function DataProvider({ children }) {
                   : `${listingName} declined your request${note ? `: “${note}”` : '.'} You can browse other rooms.`,
                 reservationLink(reservationId),
               )
+        const approvedRoom = status === 'Approved' && listing?.rooms.find((r) => r.id === reservation.roomId)
         return {
+          listings: approvedRoom ? listings.map((l) => l.id === listing.id ? withRoomChange(l, approvedRoom.id, { slotsTaken: approvedRoom.slotsTaken + 1 }) : l) : listings,
           reservations: reservations.map((item) =>
-            item.id === reservationId ? { ...item, status, landlordNote: status === 'Declined' ? note || null : item.landlordNote ?? null, decidedAt: now() } : item,
+            item.id === reservationId ? { ...item, status, ...(approvedRoom && { stayStatus: 'reserved' }), landlordNote: status === 'Declined' ? note || null : item.landlordNote ?? null, decidedAt: now() } : item,
           ),
           notifications: [message, ...notifications],
           activity: withLog(activity, logEntry(actor, `reservation.${status.toLowerCase()}`, 'reservation', reservationId, `${reservation.boarder} · ${listingName}`, note || null)),
@@ -597,6 +599,10 @@ export function DataProvider({ children }) {
   const changeReservation = useCallback(
     async (actor, reservation, status, note = '') => {
       if (!USE_API) {
+        if (status === 'Approved') {
+          const room = state.listings.find((l) => l.id === reservation.listingId)?.rooms.find((r) => r.id === reservation.roomId)
+          if (room && (!room.isOpen || room.slotsTaken >= room.capacity)) return { ok: false, error: 'This room has no free bed.' }
+        }
         setReservationStatus(actor, reservation.id, status, note)
         return { ok: true }
       }
@@ -619,11 +625,35 @@ export function DataProvider({ children }) {
       }
       return result
     },
-    [setReservationStatus, mutateRequests, mutateIncoming, reloadRequests, reloadMine, reloadPublic, reloadIncoming],
+    [state.listings, setReservationStatus, mutateRequests, mutateIncoming, reloadRequests, reloadMine, reloadPublic, reloadIncoming],
   )
 
   // Saved listings are kept by MySQL id; the heart changes at once and is put back if the
   // server says no.
+  const updateStay = useCallback(async (reservation, action) => {
+    if (USE_API) {
+      const result = await changeStay(reservation.id, action)
+      if (result.ok) putReservation(mutateIncoming)(result.reservation)
+      await Promise.all([reloadMine(), reloadPublic(), reloadIncoming()])
+      return result
+    }
+    const status = action === 'move_in' ? 'moved_in' : 'moved_out'
+    const listing = state.listings.find((l) => l.id === reservation.listingId)
+    const room = listing?.rooms.find((r) => r.id === reservation.roomId)
+    if (!room) return { ok: false, error: 'Room unavailable.' }
+    const held = state.reservations.filter((r) => r.listingId === listing.id && r.roomId === room.id && (r.stayStatus === 'reserved' || r.stayStatus === 'moved_in')).length
+    const active = state.reservations.filter((r) => r.stayStatus === 'moved_in')
+    if (status === 'moved_in' && (active.some((r) => r.boarderId === reservation.boarderId) ||
+        (reservation.stayStatus !== 'reserved' && held >= room.capacity))) return { ok: false, error: 'Check the existing assignments and room capacity.' }
+    if (reservation.stayStatus === 'moved_out' || (status === 'moved_out' && reservation.stayStatus !== 'moved_in')) return { ok: false, error: 'This stay has already changed.' }
+    const taken = status === 'moved_in' ? Math.max(room.slotsTaken, held + (reservation.stayStatus === 'reserved' ? 0 : 1)) : Math.max(0, room.slotsTaken - 1)
+    update(({ reservations, listings }) => ({
+      reservations: reservations.map((r) => r.id === reservation.id ? { ...r, stayStatus: status } : r),
+      listings: listings.map((l) => l.id === listing.id ? withRoomChange(l, room.id, { slotsTaken: taken }) : l),
+    }))
+    return { ok: true }
+  }, [mutateIncoming, reloadMine, reloadPublic, reloadIncoming, state, update])
+
   const toast = useToast()
   const toggleSaved = useCallback(
     async (listing, saved) => {
@@ -728,19 +758,11 @@ export function DataProvider({ children }) {
       return total ? { average: total.sum / total.count, count: total.count } : { average: 0, count: 0 }
     }
 
-    const latestAssignments = new Map()
-    if (!USE_API) {
-      for (const request of reservations.filter((r) => r.status === 'Approved').toSorted((a, b) => (a.decidedAt ?? a.date).localeCompare(b.decidedAt ?? b.date))) {
-        latestAssignments.set(request.boarderId, request)
-      }
-    }
-    const myReservations = USE_API ? (requestsApi.data ?? []) : reservations.filter((item) => item.boarderId === userId).map((item) => {
-      const room = listings.find((listing) => listing.id === item.listingId)?.rooms?.find((r) => r.id === item.roomId)
-      const assigned = room ? [...latestAssignments.values()].filter((r) => r.roomId === room.id && r.listingId === item.listingId)
-        .sort((a, b) => (b.decidedAt ?? b.date).localeCompare(a.decidedAt ?? a.date)).slice(0, Math.min(room.capacity, room.slotsTaken)) : []
-      return { ...item, roommates: assigned.some((r) => r.id === item.id) ? assigned.filter((r) => r.boarderId !== userId)
-        .map((r) => ({ id: r.boarderId, name: r.boarder, avatar: findAccount(r.boarderId)?.avatar })) : [] }
-    })
+    const myReservations = USE_API ? (requestsApi.data ?? []) : reservations.filter((r) => r.boarderId === userId).map((r) => ({
+      ...r, roommates: r.stayStatus === 'moved_in' ? reservations
+        .filter((peer) => peer.stayStatus === 'moved_in' && peer.boarderId !== userId && peer.roomId === r.roomId && peer.listingId === r.listingId)
+        .map((peer) => ({ id: peer.boarderId, name: peer.boarder, avatar: findAccount(peer.boarderId)?.avatar })) : [],
+    }))
     const incomingReservations = USE_API ? (incomingApi.data ?? []) : reservations.filter((item) => myListingIds.has(item.listingId))
     // Saved listings: MySQL ids from the API, shown for the listings that are still public.
     const appIdOf = new Map(publicListings.map((listing) => [listing.dbId, listing.id]))
@@ -832,6 +854,7 @@ export function DataProvider({ children }) {
       saveListing: (fields, existing) => saveOwnListing(user, fields, existing),
       deleteListing: (listing) => deleteOwnListing(user, listing),
       saveRoom,
+      updateStay,
       updateRoom: updateOwnRoom,
       confirmAvailability,
       // For the moment right after sign-up, before the new account is the signed-in user.
@@ -883,6 +906,7 @@ export function DataProvider({ children }) {
     saveOwnListing,
     deleteOwnListing,
     updateOwnRoom,
+    updateStay,
     saveRoom,
     confirmAvailability,
     logEvent,

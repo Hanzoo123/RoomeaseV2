@@ -53,17 +53,12 @@ function route_my_reservations()
   $gallery = [];
   foreach ($photos as $photo) $gallery[$photo['room_id']][] = $photo['image_path'];
 
-  // Each boarder's most recently approved assignment determines roommate visibility.
-  $peers = db()->prepare("WITH assignments AS (
-    SELECT reservation_id, room_id, boarder_id, ROW_NUMBER() OVER (PARTITION BY boarder_id ORDER BY decided_at DESC, reservation_id DESC) AS position_no
-    FROM reservations WHERE status = 'accepted'),
-    beds AS (SELECT a.*, ROW_NUMBER() OVER (PARTITION BY a.room_id ORDER BY v.decided_at DESC, a.reservation_id DESC) AS bed_number
-      FROM assignments a JOIN reservations v ON v.reservation_id = a.reservation_id WHERE a.position_no = 1)
-    SELECT mine.reservation_id, u.user_id, u.first_name, u.last_name, u.avatar_path
-    FROM beds mine JOIN rooms r ON r.room_id = mine.room_id JOIN beds peer ON peer.room_id = mine.room_id
-    JOIN users u ON u.user_id = peer.boarder_id
-    WHERE mine.boarder_id = ? AND mine.bed_number <= LEAST(r.capacity, r.slots_taken)
-      AND peer.bed_number <= LEAST(r.capacity, r.slots_taken) AND peer.boarder_id <> mine.boarder_id ORDER BY u.first_name, u.last_name");
+  $peers = db()->prepare('SELECT mine.reservation_id, u.user_id, u.first_name, u.last_name, u.avatar_path
+    FROM room_stays mine JOIN reservations a ON a.reservation_id = mine.reservation_id
+    JOIN reservations b ON b.room_id = a.room_id AND b.boarder_id <> a.boarder_id
+    JOIN room_stays peer ON peer.reservation_id = b.reservation_id
+    JOIN users u ON u.user_id = peer.current_boarder_id
+    WHERE mine.current_boarder_id = ? ORDER BY u.first_name, u.last_name');
   $peers->execute([$user['user_id']]);
   $roommates = [];
   foreach ($peers as $peer) $roommates[$peer['reservation_id']][] = ['id' => (int) $peer['user_id'],
@@ -146,10 +141,11 @@ function route_cancel_reservation($params)
 // Requests with their room, boarding house, landlord and boarder, newest first.
 function load_reservations($where, $args)
 {
-  $stmt = db()->prepare("SELECT v.*, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
+  ensure_stays();
+  $stmt = db()->prepare("SELECT v.*, s.moved_in_at, s.moved_out_at, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
       b.landlord_id, b.contact_number, l.first_name AS l_first, l.last_name AS l_last, l.phone_number AS l_phone,
       u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.avatar_path, u.phone_number AS u_phone
-    FROM reservations v
+    FROM reservations v LEFT JOIN room_stays s ON s.reservation_id = v.reservation_id
     JOIN rooms r ON r.room_id = v.room_id
     JOIN room_types t ON t.room_type_id = r.room_type_id
     JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
@@ -162,6 +158,7 @@ function load_reservations($where, $args)
     return [
       'id' => (int) $row['reservation_id'],
       'status' => $row['status'],
+      'stayStatus' => $row['moved_out_at'] ? 'moved_out' : ($row['moved_in_at'] ? 'moved_in' : 'awaiting'),
       'moveIn' => $row['move_in_date'],
       'message' => $row['message'],
       'landlordNote' => $row['landlord_note'],
