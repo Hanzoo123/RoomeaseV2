@@ -102,6 +102,7 @@ export function formRoom(room = {}) {
   return {
     key: `room-${nextKey}`,
     id: room.id,
+    photos: room.photos,
     name: room.name ?? '',
     description: room.description ?? '',
     type: room.type ?? ROOM_TYPES[0],
@@ -122,6 +123,7 @@ const moveInAmount = (room, key) => {
 
 export const roomValues = (room) => ({
   id: room.id,
+  photos: room.photos,
   name: room.name.trim(),
   description: room.description?.trim() ?? '',
   type: room.type,

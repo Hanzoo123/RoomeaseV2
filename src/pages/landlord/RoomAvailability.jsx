@@ -1,3 +1,5 @@
+import { backendFileUrl } from '../../config/api'
+import { resizeImage } from '../../data/images'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, Minus, Plus } from 'lucide-react'
@@ -25,7 +27,24 @@ function Stepper({ label, value, min, max, onChange, disabled }) {
   )
 }
 
-function RoomRow({ listing, room, onChange, disabled }) {
+function RoomRow({ listing, room, onChange, disabled, assignments, accountsReady, accountsError }) {
+  const toast = useToast()
+  const [uploading, setUploading] = useState(false)
+  const cover = backendFileUrl(room.coverPath) || room.photos?.[0]
+  async function upload(event) {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > 10 * 1024 * 1024) return toast('Choose a photo under 10 MB.', 'error')
+    setUploading(true)
+    try {
+      await onChange({ coverPhoto: await resizeImage(file) })
+    } catch {
+      toast('The photo could not be read. Choose another image.', 'error')
+    } finally {
+      setUploading(false)
+    }
+  }
   const free = freeSlotsOf(room)
   const switchId = `open-${listing.id}-${room.id}`
   return (
@@ -61,12 +80,25 @@ function RoomRow({ listing, room, onChange, disabled }) {
           <span className="badge bg-secondary-subtle text-secondary-emphasis">{room.isOpen ? 'Full' : 'Closed'}</span>
         )}
       </div>
+      <details className="w-100 small">
+        <summary>Room photo and approved boarders</summary>
+        <div className="d-flex flex-wrap align-items-center gap-3 my-3">
+          {cover && <img src={cover} alt={`${room.name} cover`} width="96" height="72" className="rounded object-fit-cover" />}
+          <label>{uploading ? 'Uploading…' : cover ? 'Replace room cover' : 'Upload room cover'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || uploading} onChange={upload} className="form-control form-control-sm mt-1" />
+          </label>
+        </div>
+        <h3 className="h6">Approved boarder accounts</h3>
+        {accountsError ? <p role="alert">{accountsError}</p> : !accountsReady ? <p>Loading accounts…</p> : assignments.length ? (
+          <ul>{assignments.map((item) => <li key={item.id}><strong>{item.boarder}</strong>{item.boarderEmail && ` · ${item.boarderEmail}`} · Requested move-in {item.moveIn || 'unspecified'}</li>)}</ul>
+        ) : <p>No approved reservations linked to this room.</p>}
+      </details>
     </li>
   )
 }
 
 export default function RoomAvailability() {
-  const { myListings, myListingsReady, myListingsError, reloadMyListings, updateRoom, confirmAvailability } = useData()
+  const { myListings, myListingsReady, myListingsError, reloadMyListings, updateRoom, confirmAvailability, incomingReservations, incomingReservationsReady, incomingReservationsError } = useData()
   const toast = useToast()
   const [saving, setSaving] = useState({})
   // A removed listing's rooms can't change.
@@ -168,6 +200,9 @@ export default function RoomAvailability() {
                           key={room.id}
                           listing={listing}
                           room={room}
+                          assignments={incomingReservations.filter((item) => item.status === 'Approved' && item.roomId === room.id && item.listingId === listing.id)}
+                          accountsReady={incomingReservationsReady}
+                          accountsError={incomingReservationsError}
                           disabled={Boolean(busy)}
                           onChange={(changes) => save(listing, 'update', () => updateRoom(listing, room.id, changes))}
                         />

@@ -104,6 +104,31 @@ function route_update_room($params)
   if (!$room) fail(404, 'That room wasn’t found. It may have been deleted.');
   if ($room['deleted_at']) fail(409, 'This listing was removed, so its rooms can’t be changed.');
 
+  if (array_key_exists('coverPhoto', $body)) {
+    $source = decode_photo($body['coverPhoto'], 'Room photo');
+    $image = fit_photo($source, LISTING_PHOTO_SIDE);
+    $path = save_photo($image, 'listings', 82);
+    try {
+      $cover = $pdo->prepare('SELECT image_id, image_path FROM images WHERE room_id = ? AND is_primary = 1 ORDER BY image_id LIMIT 1 FOR UPDATE');
+      $cover->execute([$room['room_id']]);
+      $old = $cover->fetch();
+      if ($old) {
+        $pdo->prepare('UPDATE images SET image_path = ?, updated_by = ? WHERE image_id = ?')->execute([$path, $user['user_id'], $old['image_id']]);
+      } else {
+        $pdo->prepare('INSERT INTO images (boarding_house_id, room_id, image_path, is_primary, created_by, updated_by) VALUES (?, ?, ?, 1, ?, ?)')
+          ->execute([$room['boarding_house_id'], $room['room_id'], $path, $user['user_id'], $user['user_id']]);
+      }
+      $pdo->prepare('UPDATE rooms SET updated_at = NOW(), updated_by = ? WHERE room_id = ?')->execute([$user['user_id'], $room['room_id']]);
+      $pdo->commit();
+    } catch (Throwable $error) {
+      $pdo->rollBack();
+      remove_photo($path, 'listings');
+      throw $error;
+    }
+    if ($old) remove_photo($old['image_path'], 'listings');
+    ok(['listing' => own_listing($user['user_id'], $room['boarding_house_id'])]);
+  }
+
   $taken = (int) $room['slots_taken'];
   $open = (bool) $room['is_open'];
   if (array_key_exists('slotsTaken', $body)) {
@@ -154,6 +179,10 @@ function own_listings($landlordId, $listingId = null)
   $in = implode(',', array_map('intval', array_column($listings, 'id')));
   $status = [];
   foreach (db()->query("SELECT * FROM boarding_houses WHERE boarding_house_id IN ($in)") as $row) $status[$row['boarding_house_id']] = $row;
+  $covers = [];
+  foreach (db()->query("SELECT room_id, image_path FROM images WHERE boarding_house_id IN ($in) AND room_id IS NOT NULL ORDER BY is_primary DESC, image_id") as $photo) {
+    $covers[$photo['room_id']] ??= $photo['image_path'];
+  }
   $rooms = [];
   foreach (db()->query("SELECT r.*, t.room_type_name,
       (SELECT COUNT(*) FROM reservations v WHERE v.room_id = r.room_id AND v.status IN ('pending', 'accepted')) AS active_requests
@@ -172,6 +201,7 @@ function own_listings($landlordId, $listingId = null)
       'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
       'description' => $room['description'],
       // Pending or accepted requests: such a room can be closed but not deleted.
+      'coverPath' => $covers[$room['room_id']] ?? null,
       'activeRequests' => (int) $room['active_requests'],
     ];
   }
@@ -459,7 +489,7 @@ function save_listing_atomically($form, $saveHouse)
     $add = $pdo->prepare('INSERT INTO boarding_house_utilities (boarding_house_id, utility_id, billing_policy) VALUES (?, ?, ?)');
     foreach ($form['utilities'] as $utilityId => $billing) $add->execute([$id, $utilityId, $billing]);
 
-    save_rooms($id, $form['rooms']);
+    $roomFiles = save_rooms($id, $form['rooms']);
     $oldFiles = save_photos($id, $form['photos'], $newFiles);
     $pdo->commit();
   } catch (Throwable $error) {
@@ -469,7 +499,7 @@ function save_listing_atomically($form, $saveHouse)
     throw $error;
   }
   // Only once MySQL no longer points at them.
-  foreach ($oldFiles as $path) remove_photo($path, 'listings');
+  foreach (array_merge($oldFiles, $roomFiles) as $path) remove_photo($path, 'listings');
   return $id;
 }
 
@@ -477,7 +507,11 @@ function save_rooms($listingId, $rooms)
 {
   $pdo = db();
   $user = current_user();
+  $files = [];
   if ($rooms['delete']) {
+    $query = $pdo->prepare('SELECT image_path FROM images WHERE boarding_house_id = ? AND room_id IN (' . implode(',', array_map('intval', $rooms['delete'])) . ') FOR UPDATE');
+    $query->execute([$listingId]);
+    $files = $query->fetchAll(PDO::FETCH_COLUMN);
     $pdo->prepare('DELETE FROM rooms WHERE boarding_house_id = ? AND room_id IN (' . implode(',', array_map('intval', $rooms['delete'])) . ')')
       ->execute([$listingId]);
   }
@@ -510,6 +544,7 @@ function save_rooms($listingId, $rooms)
       $insert->execute([$listingId, ...$values, $costs['advance'] ?? null, $costs['deposit'] ?? null, $costs['fees'] ?? null, $user['user_id'], $user['user_id']]);
     }
   }
+  return $files;
 }
 
 // Saves new photos and sets the order (first = cover). The rows are re-added in order, since

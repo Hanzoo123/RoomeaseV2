@@ -513,10 +513,15 @@ export function DataProvider({ children }) {
   const updateOwnRoom = useCallback(
     async (listing, roomId, changes) => {
       if (!USE_API) {
-        updateRoom(listing.id, roomId, { ...changes, availabilityConfirmedAt: now() })
+        if (changes.coverPhoto) {
+          const room = listing.rooms.find((item) => item.id === roomId)
+          updateRoom(listing.id, roomId, { photos: [changes.coverPhoto, ...(room?.photos ?? []).slice(1)] })
+        } else {
+          updateRoom(listing.id, roomId, { ...changes, availabilityConfirmedAt: now() })
+        }
         return { ok: true }
       }
-      mutateMine((listings) => listings.map((item) => (item.dbId === listing.dbId ? withRoomChange(item, roomId, changes) : item)))
+      if (!changes.coverPhoto) mutateMine((listings) => listings.map((item) => (item.dbId === listing.dbId ? withRoomChange(item, roomId, changes) : item)))
       const request = (roomRequests.current[roomId] ?? 0) + 1
       roomRequests.current[roomId] = request
       const result = await updateMyRoom(roomId, changes)
@@ -756,6 +761,7 @@ export function DataProvider({ children }) {
       reloadMyReservations: requestsApi.reload,
       incomingReservations,
       incomingReservationsReady: incomingApi.ready,
+      incomingReservationsError: incomingApi.error,
       notifications: myNotifications,
       notificationsReady: notificationsApi.ready,
       conversations: myConversations,
