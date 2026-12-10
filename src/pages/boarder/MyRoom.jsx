@@ -1,3 +1,5 @@
+import PhotoGallery from '../../components/listings/PhotoGallery'
+import Avatar from '../../components/ui/Avatar'
 import { Link } from 'react-router-dom'
 import { BedSingle, CloudOff, Phone } from 'lucide-react'
 import { useData } from '../../context/DataContext'
@@ -30,6 +32,7 @@ export default function MyRoom() {
           {approved.map((request) => {
             const listing = publicListings.find((item) => item.id === request.listingId)
             const room = (listing?.rooms ?? listing?.roomOptions)?.find((item) => item.id === request.roomId)
+            const photos = request.roomPhotos ?? room?.photos ?? []
             const owner = listing ? ownerOf(listing) : { name: request.landlordName, phone: request.landlordPhone }
             const rent = room?.rent ?? request.rent
             const capacity = room?.capacity ?? request.capacity
@@ -45,12 +48,18 @@ export default function MyRoom() {
               <div className="card-body p-4">
                 <p className="small text-body-secondary mb-1">{listing?.name ?? request.listingName ?? 'Boarding house'}</p>
                 <h2 className="h4 mb-3">{room?.name ?? request.roomName ?? 'Approved room'}</h2>
+                {photos.length > 0 && <div className="mb-3"><PhotoGallery listing={{ id: request.listingId, name: room?.name ?? request.roomName, photos }} /></div>}
                 <dl className="row g-3 small">
                   {facts.filter(([, value]) => value).map(([label, value]) => <div key={label} className="col-6 col-md-4">
                     <dt className="fw-normal text-body-secondary">{label}</dt><dd className="fw-semibold mb-0">{value}</dd>
                   </div>)}
                 </dl>
                 {(request.roomDescription || room?.description) && <p className="room-note">{request.roomDescription || room.description}</p>}
+                <h3 className="h6">My roommates</h3>
+                {request.roommates?.length > 0 && <p className="small text-body-secondary">Based on approved assignments and the occupied bed count.</p>}
+                {request.roommates?.length ? <ul className="list-unstyled d-flex flex-wrap gap-3">
+                  {request.roommates.map((peer) => <li className="d-flex align-items-center gap-2" key={peer.id}><Avatar person={peer} />{peer.name}</li>)}
+                </ul> : <p className="small text-body-secondary">No roommates listed for this assignment.</p>}
                 <div className="border-top pt-3 d-flex flex-wrap gap-2">
                   {room && <Link className="btn btn-primary" to={roomProfilePath(`/boarder/rooms/${listing.id}`, room.id)}>Room details</Link>}
                   <Link className="btn btn-outline-secondary" to={reservationLink(request.id)}>Reservation details</Link>

@@ -46,6 +46,7 @@ const LandlordDashboard = lazyPage(() => import('./pages/landlord/LandlordDashbo
 const MyListings = lazyPage(() => import('./pages/landlord/MyListings'))
 const ListingForm = lazyPage(() => import('./pages/landlord/ListingForm'))
 const ListingView = lazyPage(() => import('./pages/landlord/ListingView'))
+const RoomEditorPage = lazyPage(() => import('./pages/landlord/RoomEditorPage'))
 const RoomAvailability = lazyPage(() => import('./pages/landlord/RoomAvailability'))
 const ReservationRequests = lazyPage(() => import('./pages/landlord/ReservationRequests'))
 const Analytics = lazyPage(() => import('./pages/landlord/Analytics'))
@@ -155,6 +156,7 @@ export const routes = createRoutesFromElements(
       <Route path="listings/:listingId" element={<ListingView />} />
       <Route path="listings/:listingId/edit" element={<ListingForm />} />
       <Route path="add-listing" element={<ListingForm />} />
+      <Route path="listings/:listingId/rooms/:roomId" element={<RoomEditorPage />} />
       <Route path="availability" element={<RoomAvailability />} />
       <Route path="reservations" element={<ReservationRequests />} />
       <Route path="analytics" element={<Analytics />} />

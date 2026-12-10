@@ -45,7 +45,36 @@ function favorite_ids($userId)
 function route_my_reservations()
 {
   $user = require_user('boarder');
-  ok(['reservations' => load_reservations('v.boarder_id = ?', [$user['user_id']])]);
+  $reservations = load_reservations('v.boarder_id = ?', [$user['user_id']]);
+  $photos = db()->prepare("SELECT i.room_id, i.image_path FROM images i WHERE EXISTS
+    (SELECT 1 FROM reservations v WHERE v.room_id = i.room_id AND v.status = 'accepted' AND v.boarder_id = ?)
+    ORDER BY i.is_primary DESC, i.image_id");
+  $photos->execute([$user['user_id']]);
+  $gallery = [];
+  foreach ($photos as $photo) $gallery[$photo['room_id']][] = $photo['image_path'];
+
+  // Each boarder's most recently approved assignment determines roommate visibility.
+  $peers = db()->prepare("WITH assignments AS (
+    SELECT reservation_id, room_id, boarder_id, ROW_NUMBER() OVER (PARTITION BY boarder_id ORDER BY decided_at DESC, reservation_id DESC) AS position_no
+    FROM reservations WHERE status = 'accepted'),
+    beds AS (SELECT a.*, ROW_NUMBER() OVER (PARTITION BY a.room_id ORDER BY v.decided_at DESC, a.reservation_id DESC) AS bed_number
+      FROM assignments a JOIN reservations v ON v.reservation_id = a.reservation_id WHERE a.position_no = 1)
+    SELECT mine.reservation_id, u.user_id, u.first_name, u.last_name, u.avatar_path
+    FROM beds mine JOIN rooms r ON r.room_id = mine.room_id JOIN beds peer ON peer.room_id = mine.room_id
+    JOIN users u ON u.user_id = peer.boarder_id
+    WHERE mine.boarder_id = ? AND mine.bed_number <= LEAST(r.capacity, r.slots_taken)
+      AND peer.bed_number <= LEAST(r.capacity, r.slots_taken) AND peer.boarder_id <> mine.boarder_id ORDER BY u.first_name, u.last_name");
+  $peers->execute([$user['user_id']]);
+  $roommates = [];
+  foreach ($peers as $peer) $roommates[$peer['reservation_id']][] = ['id' => (int) $peer['user_id'],
+    'name' => trim($peer['first_name'] . ' ' . $peer['last_name']), 'avatarPath' => $peer['avatar_path']];
+  foreach ($reservations as &$reservation) {
+    if ($reservation['status'] !== 'accepted') continue;
+    $reservation['roomPhotos'] = $gallery[$reservation['room']['id']] ?? [];
+    $reservation['roommates'] = $roommates[$reservation['id']] ?? [];
+  }
+  unset($reservation);
+  ok(['reservations' => $reservations]);
 }
 
 // POST /reservations { roomId, moveIn: "2026-12-01", message? }
@@ -119,7 +148,7 @@ function load_reservations($where, $args)
 {
   $stmt = db()->prepare("SELECT v.*, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
       b.landlord_id, b.contact_number, l.first_name AS l_first, l.last_name AS l_last, l.phone_number AS l_phone,
-      u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.phone_number AS u_phone
+      u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.avatar_path, u.phone_number AS u_phone
     FROM reservations v
     JOIN rooms r ON r.room_id = v.room_id
     JOIN room_types t ON t.room_type_id = r.room_type_id
@@ -146,7 +175,7 @@ function load_reservations($where, $args)
         'address' => $row['address'],
         'landlord' => ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'phone' => $row['contact_number'] ?: ($row['l_phone'] ?: null)],
       ],
-      'boarder' => ['id' => (int) $row['boarder_id'], 'name' => trim($row['u_first'] . ' ' . $row['u_last']), 'email' => $row['u_email'], 'phone' => $row['u_phone'] ?: null],
+      'boarder' => ['id' => (int) $row['boarder_id'], 'avatarPath' => $row['avatar_path'], 'name' => trim($row['u_first'] . ' ' . $row['u_last']), 'email' => $row['u_email'], 'phone' => $row['u_phone'] ?: null],
     ];
   }, $stmt->fetchAll());
 }

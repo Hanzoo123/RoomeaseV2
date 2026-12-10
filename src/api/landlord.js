@@ -83,3 +83,13 @@ export async function confirmMyAvailability(listing) {
   const response = await api(`/landlord/listings/${listing.dbId}/availability/confirm`, { method: 'POST' })
   return response.ok ? { ok: true, listing: toOwnListing(response.data.listing) } : response
 }
+
+export async function saveInventoryRoom(listingId, existing, room, photos) {
+  const path = `/landlord/listings/${listingId}/rooms`
+  const result = await api(existing ? `${path}/${existing.id}` : path, {
+    method: existing ? 'PUT' : 'POST',
+    body: { room, photos: photos.map((photo) => photo.id ? { id: photo.id } : { data: photo.src }),
+      revision: existing?.revision, originalPhotos: existing?.gallery?.map((photo) => photo.id) ?? [] },
+  })
+  return result.ok ? { ok: true, listing: toOwnListing(result.data.listing), roomId: result.data.roomId } : result
+}

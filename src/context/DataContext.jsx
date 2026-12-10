@@ -16,7 +16,7 @@ import {
 } from '../data/mockData'
 import { loadJSON, newId, saveJSON } from '../data/storage'
 import { countListingView, fetchPublicListings } from '../api/listings'
-import { confirmMyAvailability, deleteMyListing, fetchMyListings, saveMyListing, updateMyRoom } from '../api/landlord'
+import { confirmMyAvailability, deleteMyListing, fetchMyListings, saveMyListing, saveInventoryRoom, updateMyRoom } from '../api/landlord'
 import { cancelReservation, decideReservation, fetchFavorites, fetchIncomingReservations, fetchMyReservations, requestRoom, saveFavorite } from '../api/reservations'
 import {
   dismissNotification,
@@ -490,6 +490,24 @@ export function DataProvider({ children }) {
     [saveListing, putMine, reloadPublic],
   )
 
+  const saveRoom = useCallback(async (listing, existing, fields, photos) => {
+    if (USE_API) {
+      const result = await saveInventoryRoom(listing.dbId, existing, fields, photos)
+      if (result.ok) {
+        putMine(result.listing)
+        reloadPublic()
+      }
+      return result
+    }
+    const room = { ...fields, id: existing?.id ?? newId('r'), photos: photos.map((photo) => photo.src) }
+    update(({ listings }) => ({ listings: listings.map((item) => {
+      if (item.id !== listing.id) return item
+      const rooms = existing ? item.rooms.map((old) => old.id === room.id ? room : old) : [...item.rooms, room]
+      return { ...item, rooms, ...summarizeRooms(rooms) }
+    }) }))
+    return { ok: true, roomId: room.id }
+  }, [putMine, reloadPublic, update])
+
   const deleteOwnListing = useCallback(
     async (actor, listing) => {
       if (!USE_API) {
@@ -710,7 +728,19 @@ export function DataProvider({ children }) {
       return total ? { average: total.sum / total.count, count: total.count } : { average: 0, count: 0 }
     }
 
-    const myReservations = USE_API ? (requestsApi.data ?? []) : reservations.filter((item) => item.boarderId === userId)
+    const latestAssignments = new Map()
+    if (!USE_API) {
+      for (const request of reservations.filter((r) => r.status === 'Approved').toSorted((a, b) => (a.decidedAt ?? a.date).localeCompare(b.decidedAt ?? b.date))) {
+        latestAssignments.set(request.boarderId, request)
+      }
+    }
+    const myReservations = USE_API ? (requestsApi.data ?? []) : reservations.filter((item) => item.boarderId === userId).map((item) => {
+      const room = listings.find((listing) => listing.id === item.listingId)?.rooms?.find((r) => r.id === item.roomId)
+      const assigned = room ? [...latestAssignments.values()].filter((r) => r.roomId === room.id && r.listingId === item.listingId)
+        .sort((a, b) => (b.decidedAt ?? b.date).localeCompare(a.decidedAt ?? a.date)).slice(0, Math.min(room.capacity, room.slotsTaken)) : []
+      return { ...item, roommates: assigned.some((r) => r.id === item.id) ? assigned.filter((r) => r.boarderId !== userId)
+        .map((r) => ({ id: r.boarderId, name: r.boarder, avatar: findAccount(r.boarderId)?.avatar })) : [] }
+    })
     const incomingReservations = USE_API ? (incomingApi.data ?? []) : reservations.filter((item) => myListingIds.has(item.listingId))
     // Saved listings: MySQL ids from the API, shown for the listings that are still public.
     const appIdOf = new Map(publicListings.map((listing) => [listing.dbId, listing.id]))
@@ -801,6 +831,7 @@ export function DataProvider({ children }) {
       // existing: the listing being edited, or null for a new one.
       saveListing: (fields, existing) => saveOwnListing(user, fields, existing),
       deleteListing: (listing) => deleteOwnListing(user, listing),
+      saveRoom,
       updateRoom: updateOwnRoom,
       confirmAvailability,
       // For the moment right after sign-up, before the new account is the signed-in user.
@@ -852,6 +883,7 @@ export function DataProvider({ children }) {
     saveOwnListing,
     deleteOwnListing,
     updateOwnRoom,
+    saveRoom,
     confirmAvailability,
     logEvent,
     submitContact,

@@ -12,7 +12,7 @@ function nextName(rooms) {
 }
 
 // Each room's name, type, rent and beds. Used by the listing form in both modes.
-export default function RoomsEditor({ rooms, errors, onChange }) {
+export default function RoomsEditor({ rooms, errors, onChange, single = false }) {
   const valid = rooms.filter((room) => Number(room.rent) > 0 && Number(room.capacity) > 0).map(roomValues)
   const summary = summarizeRooms(valid)
 
@@ -35,7 +35,7 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
 
   return (
     <div className="d-flex flex-column gap-3">
-      <p className="small text-body-secondary mb-0">
+      {!single && <p className="small text-body-secondary mb-0">
         Add each room with its own type, rent and beds. Boarders see your lowest rent first, and the free beds of each room.
         {valid.length > 0 && (
           <span className="d-block fw-medium text-body mt-1">
@@ -43,7 +43,7 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
             free {summary.availableSlots === 1 ? 'bed' : 'beds'}
           </span>
         )}
-      </p>
+      </p>}
       <ol className="list-unstyled d-flex flex-column gap-3 mb-0">
         {rooms.map((room, index) => {
           const error = (field) => errors[`rooms.${index}.${field}`]
@@ -122,7 +122,7 @@ export default function RoomsEditor({ rooms, errors, onChange }) {
         })}
       </ol>
       {errors.rooms && <div className="invalid-feedback d-block mt-0">{errors.rooms}</div>}
-      {rooms.length < MAX_ROOMS && (
+      {!single && rooms.length < MAX_ROOMS && (
         <div>
           <button type="button" className="btn btn-outline-primary" onClick={add}>
             <Plus size={16} aria-hidden="true" />

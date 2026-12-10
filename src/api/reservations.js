@@ -1,3 +1,4 @@
+import { backendFileUrl } from '../config/api'
 import { api } from './client'
 import { appListingId, appUserId } from './ids'
 
@@ -31,6 +32,9 @@ export function toAppReservation(reservation) {
     boarderId: appUserId(reservation.boarder),
     boarderDbId: reservation.boarder.id,
     boarder: reservation.boarder.name,
+    boarderAvatar: backendFileUrl(reservation.boarder.avatarPath),
+    roomPhotos: reservation.roomPhotos?.map(backendFileUrl),
+    roommates: reservation.roommates?.map((peer) => ({ id: peer.id, name: peer.name, avatar: backendFileUrl(peer.avatarPath) })),
     boarderEmail: reservation.boarder.email,
     boarderPhone: reservation.boarder.phone,
   }

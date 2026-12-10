@@ -1,5 +1,3 @@
-import { backendFileUrl } from '../../config/api'
-import { resizeImage } from '../../data/images'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, Minus, Plus } from 'lucide-react'
@@ -27,24 +25,7 @@ function Stepper({ label, value, min, max, onChange, disabled }) {
   )
 }
 
-function RoomRow({ listing, room, onChange, disabled, assignments, accountsReady, accountsError }) {
-  const toast = useToast()
-  const [uploading, setUploading] = useState(false)
-  const cover = backendFileUrl(room.coverPath) || room.photos?.[0]
-  async function upload(event) {
-    const file = event.target.files[0]
-    event.target.value = ''
-    if (!file) return
-    if (file.size > 10 * 1024 * 1024) return toast('Choose a photo under 10 MB.', 'error')
-    setUploading(true)
-    try {
-      await onChange({ coverPhoto: await resizeImage(file) })
-    } catch {
-      toast('The photo could not be read. Choose another image.', 'error')
-    } finally {
-      setUploading(false)
-    }
-  }
+function RoomRow({ listing, room, onChange, disabled }) {
   const free = freeSlotsOf(room)
   const switchId = `open-${listing.id}-${room.id}`
   return (
@@ -60,7 +41,7 @@ function RoomRow({ listing, room, onChange, disabled, assignments, accountsReady
           </p>
         )}
       </div>
-      <Link className="btn btn-sm btn-outline-secondary" to={`/landlord/listings/${listing.id}/edit#edit-room-${room.id}`} aria-label={`Edit ${room.name}`}>Edit room</Link>
+      <Link className="btn btn-sm btn-outline-secondary" to={`/landlord/listings/${listing.id}/rooms/${room.id}`} aria-label={`Edit ${room.name}`}>Edit room</Link>
       <div>
         <p className="text-xs text-body-secondary mb-1">Beds taken</p>
         <Stepper label={`beds taken in ${room.name}`} value={room.slotsTaken} min={0} max={room.capacity} disabled={disabled} onChange={(slotsTaken) => onChange({ slotsTaken })} />
@@ -80,29 +61,21 @@ function RoomRow({ listing, room, onChange, disabled, assignments, accountsReady
           <span className="badge bg-secondary-subtle text-secondary-emphasis">{room.isOpen ? 'Full' : 'Closed'}</span>
         )}
       </div>
-      <details className="w-100 small">
-        <summary>Room photo and approved boarders</summary>
-        <div className="d-flex flex-wrap align-items-center gap-3 my-3">
-          {cover && <img src={cover} alt={`${room.name} cover`} width="96" height="72" className="rounded object-fit-cover" />}
-          <label>{uploading ? 'Uploading…' : cover ? 'Replace room cover' : 'Upload room cover'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || uploading} onChange={upload} className="form-control form-control-sm mt-1" />
-          </label>
-        </div>
-        <h3 className="h6">Approved boarder accounts</h3>
-        {accountsError ? <p role="alert">{accountsError}</p> : !accountsReady ? <p>Loading accounts…</p> : assignments.length ? (
-          <ul>{assignments.map((item) => <li key={item.id}><strong>{item.boarder}</strong>{item.boarderEmail && ` · ${item.boarderEmail}`} · Requested move-in {item.moveIn || 'unspecified'}</li>)}</ul>
-        ) : <p>No approved reservations linked to this room.</p>}
-      </details>
     </li>
   )
 }
 
 export default function RoomAvailability() {
-  const { myListings, myListingsReady, myListingsError, reloadMyListings, updateRoom, confirmAvailability, incomingReservations, incomingReservationsReady, incomingReservationsError } = useData()
+  const { myListings, myListingsReady, myListingsError, reloadMyListings, updateRoom, confirmAvailability } = useData()
   const toast = useToast()
   const [saving, setSaving] = useState({})
   // A removed listing's rooms can't change.
   const listings = myListings.filter((listing) => !listing.removed)
+  const [page, setPage] = useState(1)
+  const allRooms = listings.flatMap((listing) => listing.rooms)
+  const pageCount = Math.max(1, Math.ceil(allRooms.length / 5))
+  const currentPage = Math.min(page, pageCount)
+  const visible = new Set(allRooms.slice((currentPage - 1) * 5, currentPage * 5).map((room) => room.id))
   const totals = listings.reduce(
     (sum, listing) => ({ rooms: sum.rooms + listing.totalRooms, available: sum.available + listing.availableRooms, slots: sum.slots + listing.availableSlots }),
     { rooms: 0, available: 0, slots: 0 },
@@ -159,6 +132,8 @@ export default function RoomAvailability() {
 
           <div className="d-flex flex-column gap-3">
             {listings.map((listing) => {
+              const pageRooms = listing.rooms.filter((room) => visible.has(room.id))
+              if (listing.rooms.length && !pageRooms.length) return null
               const busy = saving[listing.id]
               const beds = listing.rooms.reduce((sum, room) => sum + room.capacity, 0)
               const taken = listing.rooms.reduce((sum, room) => sum + Math.min(room.slotsTaken, room.capacity), 0)
@@ -185,7 +160,7 @@ export default function RoomAvailability() {
                         </p>
                       </div>
                     </div>
-                    <Link className="btn btn-sm btn-outline-primary mt-3" to={`/landlord/listings/${listing.id}/edit#edit-rooms`}>Manage room inventory</Link>
+                    <Link className="btn btn-sm btn-outline-primary mt-3" to={`/landlord/listings/${listing.id}/rooms/new`}>Add room</Link>
                     {listing.rooms.length > 0 && (
                       <div className="d-flex mt-3">
                         <button type="button" className="btn btn-sm btn-outline-primary" disabled={Boolean(busy)} onClick={() => save(listing, 'confirm', () => confirmAvailability(listing))}>
@@ -195,14 +170,11 @@ export default function RoomAvailability() {
                       </div>
                     )}
                     <ul className="list-unstyled mt-3 mb-0">
-                      {listing.rooms.map((room) => (
+                      {pageRooms.map((room) => (
                         <RoomRow
                           key={room.id}
                           listing={listing}
                           room={room}
-                          assignments={incomingReservations.filter((item) => item.status === 'Approved' && item.roomId === room.id && item.listingId === listing.id)}
-                          accountsReady={incomingReservationsReady}
-                          accountsError={incomingReservationsError}
                           disabled={Boolean(busy)}
                           onChange={(changes) => save(listing, 'update', () => updateRoom(listing, room.id, changes))}
                         />
@@ -213,6 +185,11 @@ export default function RoomAvailability() {
               )
             })}
           </div>
+          {pageCount > 1 && <nav className="d-flex align-items-center justify-content-center gap-3 mt-4" aria-label="Room pages">
+            <button className="btn btn-outline-secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+            <span aria-live="polite">Page {currentPage} of {pageCount}</span>
+            <button className="btn btn-outline-secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+          </nav>}
         </>
       )}
     </div>
