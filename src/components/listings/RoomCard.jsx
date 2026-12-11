@@ -176,15 +176,15 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
       </div>
       <div className="list-card-summary">
         <div className="list-card-title">
-          <h3><Link viewTransition to={roomPath}>{listing.name}</Link></h3>
+          <h3><Link viewTransition to={roomPath} title={listing.name}>{listing.name}</Link></h3>
           {rating.count > 0 && (
             <span className="small text-nowrap" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
               <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" /> {rating.average.toFixed(1)} ({rating.count})
             </span>
           )}
         </div>
-        {area && <p><MapPin size={16} aria-hidden="true" /> {area}</p>}
-        {distance && <p><Navigation size={16} aria-hidden="true" /> {distance}</p>}
+        {area && <p><MapPin size={16} aria-hidden="true" /> <span title={area}>{area}</span></p>}
+        {distance && <p><Navigation size={16} aria-hidden="true" /> <span title={distance}>{distance}</span></p>}
         <div className="d-flex flex-wrap gap-2 my-2">
           {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
           {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
