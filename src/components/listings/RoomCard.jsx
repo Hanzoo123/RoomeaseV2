@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, CookingPot, DoorClosed, Heart, Hourglass, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
+import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, ChevronRight, CookingPot, DoorClosed, Heart, Hourglass, LayoutGrid, MapPin, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
-import { availabilityOf, formatDate, formatPeso, rentLabel } from '../../data/mockData'
+import { availabilityOf, formatDate, formatPeso, GENDER_POLICIES, rentLabel } from '../../data/mockData'
 import { listingRoomPath, openBedsLabel } from '../../data/rooms'
 import { RatingBadge } from '../reviews/Stars'
 import { CompareButton } from './CompareControls'
@@ -155,86 +155,50 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
   )
 }
 
-// The public Find Place to Stay card: name and rating on top, amenity pills beside them,
-// then the photo with the rent and room details next to it.
+// The public result previews the room selected by the current search.
 export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const rating = ratingOf(listing.id)
-  const pills = listing.amenities.slice(0, 4)
-  const extra = listing.amenities.length - pills.length
-  const types = listing.roomTypes ?? [listing.roomType]
-  const full = listing.availableRooms === 0
   const room = listing.searchRoom
   const roomPath = listingRoomPath(paths.room(listing.id), room)
+  const policy = listing.genderPolicy === 'any' ? 'All genders' : GENDER_POLICIES[listing.genderPolicy]
+  const rent = room?.rent ?? (listing.totalRooms > 0 ? listing.price : null)
+  const area = [listing.area, listing.city].filter(Boolean).join(', ')
+
   return (
     <article className="list-card">
-      <header className="list-card-head">
-        <div>
-          <h3>
-            <Link viewTransition to={roomPath}>{listing.name}</Link>
-          </h3>
-          <p className="list-card-meta">
-            {rating.count ? (
-              <span className="d-inline-flex align-items-center gap-1">
-                <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" />
-                <strong>{rating.average.toFixed(1)}</strong>/5 ({rating.count} {rating.count === 1 ? 'review' : 'reviews'})
-              </span>
-            ) : (
-              <span>No reviews yet</span>
-            )}
-            <span aria-hidden="true">|</span>
-            <span>
-              {listing.area}, {listing.city}
+      <div className="list-card-photo" style={photoTransition}>
+        <ListingImage listing={listing} kind="room" />
+        <AvailabilityLabel listing={listing} />
+        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
+      </div>
+      <div className="list-card-summary">
+        <div className="list-card-title">
+          <h3><Link viewTransition to={roomPath}>{listing.name}</Link></h3>
+          {rating.count > 0 && (
+            <span className="small text-nowrap" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
+              <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" /> {rating.average.toFixed(1)} ({rating.count})
             </span>
-          </p>
+          )}
         </div>
-        <ul className="amen-pills" aria-label="Amenities">
-          {pills.map((amenity) => (
-            <li key={amenity}>{amenity}</li>
-          ))}
-          {extra > 0 && <li>+{extra} more</li>}
-        </ul>
-      </header>
-      <div className="list-card-body">
-        <div className="list-card-photo" style={photoTransition}>
-          <ListingImage listing={listing} kind="room" />
-          <AvailabilityLabel listing={listing} />
-          <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
+        {area && <p><MapPin size={16} aria-hidden="true" /> {area}</p>}
+        {distance && <p><Navigation size={16} aria-hidden="true" /> {distance}</p>}
+        <div className="d-flex flex-wrap gap-2 my-3">
+          {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
+          {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
         </div>
-        <div className="list-card-info">
-          <p className="mini-label">Room &amp; rent / month</p>
-          <dl className="info-list">
-            <div>
-              <dt>{room?.type ?? types.join(' · ')}</dt>
-              <dd><strong>{room ? formatPeso(room.rent) : rentLabel(listing)}</strong></dd>
-            </div>
-            <div>
-              <dt>{room ? 'Beds in this room' : 'Rooms available'}</dt>
-              <dd>{room ? openBedsLabel(room.freeSlots) : full ? 'None right now' : `${listing.availableRooms} of ${listing.totalRooms}`}</dd>
-            </div>
-            {distance && (
-              <div>
-                <dt className="d-inline-flex align-items-center gap-1">
-                  <Navigation size={13} aria-hidden="true" />
-                  Distance
-                </dt>
-                <dd>{distance}</dd>
-              </div>
-            )}
-          </dl>
-          {room && <MoveInCost room={room} className="mt-2 mb-2" />}
-          <AvailabilityConfirmed room={room} />
-          <RuleChips listing={listing} limit={4} className="mt-3 mb-3" />
-          <div className="list-card-actions">
-            <Link viewTransition to={roomPath} className="pill pill-primary pill-sm">
-              View details
-            </Link>
-            <CompareButton listing={listing} />
-          </div>
+        <div className="mt-auto">
+          <strong className="fs-4 text-primary">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
+          {rent != null && <> / month<small className="d-block text-body-secondary">Starting price</small></>}
         </div>
       </div>
+      <footer className="list-card-footer">
+        <span className="me-auto"><LayoutGrid size={16} aria-hidden="true" /> {listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}</span>
+        <CompareButton listing={listing} />
+        <Link viewTransition to={roomPath} className="pill pill-primary pill-sm" aria-label={`View ${listing.name}`}>View <ChevronRight size={16} aria-hidden="true" /></Link>
+      </footer>
     </article>
   )
 }
