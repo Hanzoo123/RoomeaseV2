@@ -29,7 +29,7 @@ export default function PublicLayout() {
 
   return (
     <SitePathsProvider value={PUBLIC_PATHS}>
-      <div ref={layout} data-theme="boarder" className={`landing site position-relative d-flex flex-column min-vh-100 ${pathname === '/' ? 'home-site' : ''} ${isListing ? 'listing-site' : ''}`}>
+      <div ref={layout} data-theme="boarder" className={`landing site position-relative d-flex flex-column min-vh-100 ${isListing ? 'listing-site' : ''}`}>
         <ScrollProgress />
         <a href="#main" className="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-primary z-3">
           Skip to content
