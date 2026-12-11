@@ -246,7 +246,7 @@ function LocationCard({ listing }) {
   return (
     <section className="room-details-section" id="location">
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h2 className="h5 fw-semibold mb-0">Location</h2>
+        <h2 className="h5 fw-bold mb-0">Location</h2>
         <div className="d-flex flex-wrap gap-2">
           <button
             type="button"
@@ -299,7 +299,7 @@ function RoomsList({ rooms: state, canRequest, listingPath }) {
   return (
     <section className="room-details-section" id="rooms">
       <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
-        <h2 className="h5 fw-semibold mb-0">Rooms</h2>
+        <h2 className="h5 fw-bold mb-0">Rooms</h2>
         {!state.loading && !state.error && state.rooms.length > 0 && (
           <span className="small text-body-secondary">
             {state.rooms.filter((room) => freeSlotsOf(room) > 0).length} of {state.rooms.length} with a free bed
@@ -491,11 +491,11 @@ export default function RoomDetails() {
           </dl>
 
           <section className="room-details-section">
-            <h2 className="h5 mb-2">About this place</h2>
+            <h2 className="h5 fw-bold mb-2">About this place</h2>
             <p className="small mb-3">{listing.description || 'No description yet.'}</p>
             {listing.amenities.length > 0 && <FeatureList features={listing.amenities} className="small" iconSize={16} />}
             <div className="mt-4">
-              <h3 className="h6 mb-2">What’s included</h3>
+              <h3 className="h6 fw-semibold mb-2">What’s included</h3>
               <IncludedUtilities listing={listing} tiles />
             </div>
           </section>

@@ -113,7 +113,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
   const roomPath = listingRoomPath(paths.room(listing.id), room)
   const features = [room?.type ?? listing.roomType, ...listing.amenities.slice(0, 2)]
   return (
-    <article className="card h-100 overflow-hidden">
+    <article className="boarding-house-card card h-100 overflow-hidden">
       <div className="position-relative">
         <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%', ...photoTransition }}>
           <ListingImage listing={listing} kind="room" />
@@ -168,7 +168,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
   const area = [listing.area, listing.city].filter(Boolean).join(', ')
 
   return (
-    <article className="list-card">
+    <article className="boarding-house-card list-card">
       <div className="list-card-photo" style={photoTransition}>
         <ListingImage listing={listing} kind="room" />
         <AvailabilityLabel listing={listing} />

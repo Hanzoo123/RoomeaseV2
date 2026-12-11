@@ -2048,9 +2048,7 @@ main.pb-compare .room-details {
     border-radius: var(--r-card, 1rem);
   }
 
-  .listing-gallery-previews button:hover img {
-    filter: brightness(0.94);
-  }
+
 }
 
 @media (min-width: 992px) and (min-height: 560px) {
@@ -2185,3 +2183,58 @@ main.pb-compare .room-details {
 
 .room-note { white-space: pre-line; overflow-wrap: anywhere; }
 #edit-rooms, [id^="edit-room-"] { scroll-margin-top: 6rem; }
+
+.gallery-opener {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.gallery-opener:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -5px;
+}
+
+.gallery-opener:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+.listing-gallery-previews .gallery-opener { position: relative; }
+
+.boarding-house-card {
+  --card-hover-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+  --card-hover-transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boarding-house-card {
+    --card-hover-transform: scale(1.02);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+      box-shadow 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+}
+
+.boarding-house-card:has(:focus-visible) {
+  transform: var(--card-hover-transform);
+  box-shadow: var(--card-hover-shadow);
+}
+
+@media (hover: hover) {
+  .boarding-house-card:hover {
+    transform: var(--card-hover-transform);
+    box-shadow: var(--card-hover-shadow);
+  }
+
+  .gallery-opener:hover :is(img, svg) { filter: brightness(0.94); }
+}
+
+.room-details h2.fw-bold {
+  font-family: var(--bs-body-font-family);
+  font-weight: 700 !important;
+}

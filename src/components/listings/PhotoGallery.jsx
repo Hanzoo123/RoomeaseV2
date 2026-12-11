@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useSitePaths } from '../../context/SitePaths'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
@@ -40,6 +40,7 @@ function useSwipe(onPrev, onNext) {
       const touch = event.changedTouches[0]
       const x = touch.clientX - point.x
       if (Math.abs(x) < 40 || Math.abs(x) <= Math.abs(touch.clientY - point.y)) return
+      if (event.cancelable) event.preventDefault()
       if (x > 0) onPrev()
       else onNext()
     },
@@ -235,7 +236,6 @@ export default function PhotoGallery({ listing, layout }) {
           className="carousel slide rounded-4 overflow-hidden position-relative"
           aria-roledescription="carousel"
           aria-label={`${listing.name} photos`}
-          tabIndex={0}
           onKeyDown={(event) => {
             if (event.key === 'ArrowLeft') prev()
             if (event.key === 'ArrowRight') next()
@@ -257,18 +257,21 @@ export default function PhotoGallery({ listing, layout }) {
             </div>
           )}
           <div className="carousel-inner">
-            <div key={slides[active].key} className="carousel-item active slide-in" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
-              <div className="ratio ratio-16x9" style={photoTransition}>
+            <div className="carousel-item active" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
+              <button
+                type="button"
+                className="gallery-opener ratio ratio-16x9"
+                style={photoTransition}
+                aria-label={`Enlarge photo ${active + 1} of ${slides.length}`}
+                aria-haspopup="dialog"
+                onClick={openPhotos}
+              >
                 <Slide slide={slides[active]} alt={`${listing.name}: ${slides[active].label}`} />
-              </div>
+              </button>
             </div>
           </div>
           {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
-          <button type="button" className="btn btn-sm btn-dark bg-opacity-75 position-absolute top-0 end-0 m-3 z-3" onClick={openPhotos}>
-            <Expand size={14} aria-hidden="true" />
-            View photos
-          </button>
-          <span className="badge text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 z-3">
+          <span className="badge pe-none text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 z-3">
             {active + 1} / {slides.length}
           </span>
         </div>
@@ -276,7 +279,7 @@ export default function PhotoGallery({ listing, layout }) {
         {wide && (
           <div className="listing-gallery-previews">
             {sideSlides.map(({ slide, position }) => (
-              <button type="button" key={slide.key} onClick={(event) => openPhotos(event, position)} aria-label={`View ${slide.label.toLowerCase()}`}>
+              <button type="button" key={slide.key} className="gallery-opener" aria-haspopup="dialog" onClick={(event) => openPhotos(event, position)} aria-label={`View ${slide.label.toLowerCase()}`}>
                 <Slide slide={slide} alt="" />
               </button>
             ))}
