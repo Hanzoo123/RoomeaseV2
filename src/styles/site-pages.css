@@ -1327,7 +1327,38 @@
   font-weight: 500;
 }
 
+.browse-toolbar,
+.browse-tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.browse-toolbar {
+  justify-content: space-between;
+  margin: 1.5rem 0;
+}
+
+.room-results-grid {
+  display: grid;
+  gap: clamp(1.5rem, 2.3vw, 2rem);
+}
+
+@media (min-width: 1200px) {
+  .room-results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.room-results-grid > div {
+  container-type: inline-size;
+}
+
 .list-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   padding: 1.6rem 1.75rem 1.75rem;
   border-radius: 30px;
   background: var(--site-surface);
@@ -1396,6 +1427,7 @@
 }
 
 .list-card-body {
+  flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 1.5rem;
@@ -1468,6 +1500,7 @@
 
 .list-card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   margin-top: auto;
@@ -1495,17 +1528,45 @@
   height: 36rem;
 }
 
+@container (max-width: 41rem) {
+  .list-card-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .list-card-photo {
+    min-height: 0;
+    aspect-ratio: 2 / 1;
+  }
+}
+
 @media (max-width: 767.98px) {
+  .browse-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .browse-tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.75rem;
+  }
+
+  .browse-toolbar .btn-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .browse-toolbar :is(.btn, select) {
+    min-height: 44px;
+  }
+
   .list-card {
     padding: 1.25rem;
   }
 
-  .list-card-body {
-    grid-template-columns: 1fr;
-  }
-
   .list-card-photo {
-    min-height: 13rem;
+    aspect-ratio: 16 / 9;
   }
 }
 
@@ -1549,6 +1610,56 @@
   .sp-filters {
     justify-content: center;
     margin: 0;
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .rooms-search {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+    border-radius: 24px;
+  }
+
+  .rooms-search .sp-divider {
+    display: none;
+  }
+
+  .rooms-search .sp-field {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+
+  .rooms-search .sp-grow {
+    grid-column: 1 / -1;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e4e8f1;
+  }
+
+  .rooms-search .sp-filters {
+    margin: 0;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .rooms-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .rooms-search .sp-field {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid #e4e8f1;
+    padding-bottom: 0.5rem;
+  }
+
+  .rooms-search :is(select, input[type="search"]) {
+    font-size: 1rem;
+  }
+
+  .rooms-search .pill {
+    padding-inline: 1rem;
   }
 }
 
@@ -1611,6 +1722,8 @@
 }
 
 .filters-head .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
   color: var(--ink);
 }
 
@@ -1618,8 +1731,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1.75rem;
-  padding: 1.5rem;
+  gap: 2rem;
+  padding: 1.5rem clamp(1rem, 4vw, 1.5rem);
   overflow-y: auto;
 }
 
@@ -1677,12 +1790,13 @@
 .filters-foot {
   display: flex;
   gap: 0.75rem;
-  padding: 1rem 1.5rem;
+  padding: 1rem clamp(1rem, 4vw, 1.5rem) max(1rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
 }
 
 .filters-foot .pill {
   flex: 1;
+  padding-inline: 0.75rem;
 }
 
 .pill-neutral {

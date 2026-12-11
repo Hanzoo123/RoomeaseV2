@@ -292,12 +292,12 @@ export default function BrowseRooms() {
         </section>
       )}
 
-      <div className="d-flex align-items-center justify-content-between gap-3 mt-4 mb-3">
+      <div className={paths.isPublic ? 'browse-toolbar' : 'd-flex align-items-center justify-content-between gap-3 mt-4 mb-3'}>
         <p className="small text-body-secondary mb-0" aria-live="polite">
           Showing <strong className="text-body">{results.length}</strong> {results.length === 1 ? 'boarding house' : 'boarding houses'}
           {` · straight-line distance from ${origin.label}`}
         </p>
-        <div className="d-flex flex-wrap align-items-center gap-3">
+        <div className={paths.isPublic ? 'browse-tools' : 'd-flex flex-wrap align-items-center gap-3'}>
           {paths.isPublic && hasFilters && (
             <button type="button" onClick={clearFilters} className="btn btn-link p-0 small fw-medium text-decoration-none">
               Clear filters
@@ -339,9 +339,9 @@ export default function BrowseRooms() {
           <ResultsMap listings={results} distanceOf={distanceOf} originLabel={origin.label} myLocation={filters.from === 'me' ? position : null} />
         </Suspense>
       ) : results.length > 0 && paths.isPublic ? (
-        <div className="row g-4 stagger">
+        <div className="room-results-grid stagger">
           {results.map((listing) => (
-            <div key={listing.id} className="col-xl-6">
+            <div key={listing.id}>
               <RoomListCard
                 listing={listing}
                 isFavorite={favorites.includes(listing.id)}
