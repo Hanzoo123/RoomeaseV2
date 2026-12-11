@@ -185,7 +185,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
         </div>
         {area && <p><MapPin size={16} aria-hidden="true" /> {area}</p>}
         {distance && <p><Navigation size={16} aria-hidden="true" /> {distance}</p>}
-        <div className="d-flex flex-wrap gap-2 my-3">
+        <div className="d-flex flex-wrap gap-2 my-2">
           {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
           {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
         </div>

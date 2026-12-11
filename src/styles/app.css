@@ -817,10 +817,6 @@ a.kpi:hover {
   border-radius: var(--r-tag);
 }
 
-.app-site .room-results-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-}
-
 .app-site .sidebar-link,
 .app-site .thumb,
 .app-site .thumb-square,
@@ -847,8 +843,7 @@ a.kpi:hover {
 .app-site .map-shell,
 .app-site .bubble,
 .app-site .frame,
-.app-site .card,
-.app-site .list-card {
+.app-site .card {
   border-radius: var(--r-card);
 }
 
