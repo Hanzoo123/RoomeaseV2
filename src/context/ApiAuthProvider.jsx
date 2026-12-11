@@ -109,7 +109,7 @@ export default function ApiAuthProvider({ children }) {
           ? changes.avatar
             ? await api('/me/avatar', { method: 'POST', body: { image: changes.avatar } })
             : await api('/me/avatar', { method: 'DELETE' })
-          : await api('/me', { method: 'PATCH', body: { name: changes.name, email: changes.email, phone: changes.phone } })
+          : await api('/me', { method: 'PATCH', body: { name: changes.name, email: changes.email, phone: changes.phone, emailCode: changes.emailCode } })
       if (response.ok) applyUser(toAppUser(response.data.user))
       return result(response)
     },
@@ -130,6 +130,9 @@ export default function ApiAuthProvider({ children }) {
     },
     [applyUser],
   )
+
+  const requestEmailChange = useCallback(async (email, current) =>
+    result(await api('/me/email-change', { method: 'POST', body: { email, current } })), [])
 
   const changePassword = useCallback(async (current, next) => result(await api('/me/password', { method: 'POST', body: { current, next } })), [])
 
@@ -194,6 +197,7 @@ export default function ApiAuthProvider({ children }) {
       login,
       register,
       updateProfile,
+      requestEmailChange,
       changePassword,
       requestPasswordReset,
       verifyResetCode,
@@ -215,6 +219,7 @@ export default function ApiAuthProvider({ children }) {
       login,
       register,
       updateProfile,
+      requestEmailChange,
       changePassword,
       requestPasswordReset,
       verifyResetCode,

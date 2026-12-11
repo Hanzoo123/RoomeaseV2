@@ -11,12 +11,19 @@ import { TextField } from '../../components/ui/form'
 import { Notice, PageHeader } from '../../components/ui'
 
 export default function Profile() {
-  const { user, updateProfile } = useAuth()
+  const { user, updateProfile, requestEmailChange } = useAuth()
   const { myListings, myReservations, favorites } = useData()
   const fileRef = useRef(null)
   const [form, setForm] = useState({ name: user.name, email: user.email, phone: user.phone ?? '' })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState(null)
+  const [current, setCurrent] = useState('')
+  const [emailCode, setEmailCode] = useState('')
+  const [sentTo, setSentTo] = useState('')
+  const [saving, setSaving] = useState(false)
+  const email = form.email.trim()
+  const changingEmail = requestEmailChange && email.toLowerCase() !== user.email.toLowerCase()
+  const needsCode = changingEmail && sentTo === email
   const toast = useToast()
 
   const set = (key) => (event) => {
@@ -60,9 +67,29 @@ export default function Profile() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
-    const result = await updateProfile({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() })
-    if (result.ok) toast('Profile updated.')
-    setStatus(result.ok ? null : { tone: 'error', text: result.error })
+    setSaving(true)
+    try {
+      if (changingEmail && !needsCode) {
+        const result = await requestEmailChange(email, current)
+        if (!result.ok) return setStatus({ tone: 'error', text: result.error })
+        setCurrent('')
+        setEmailCode('')
+        setSentTo(email)
+        setStatus({ tone: 'info', text: 'Check your new inbox for a six-digit code. Your current email remains active until you confirm.' })
+        return
+      }
+      const changes = { name: form.name.trim(), email, phone: form.phone.trim() }
+      if (needsCode) changes.emailCode = emailCode
+      const result = await updateProfile(changes)
+      if (!result.ok) return setStatus({ tone: 'error', text: result.error })
+      setCurrent('')
+      setEmailCode('')
+      setSentTo('')
+      setStatus(null)
+      toast('Profile updated.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -114,6 +141,16 @@ export default function Profile() {
               <h2 className="fs-6 fw-semibold mb-0">Personal information</h2>
               <TextField id="profile-name" label="Full name" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
               <TextField id="profile-email" label="Email address" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
+              {changingEmail && (needsCode ? (
+                <>
+                  <TextField id="email-code" label="Code sent to your new email" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={emailCode} onChange={(event) => setEmailCode(event.target.value)} />
+                  <button type="button" className="btn btn-link align-self-start p-0" onClick={() => { setSentTo(''); setEmailCode(''); setStatus(null) }}>Request a new code</button>
+                </>
+              ) : (
+                <TextField id="email-change-password" label="Current password" type="password" autoComplete="current-password" value={current}
+                  onChange={(event) => setCurrent(event.target.value)}
+                  hint={user.google ? 'If you only sign in with Google, use Forgot password to set a RoomEase password first.' : 'Confirm your password to send a code to your new email.'} />
+              ))}
               <TextField
                 id="profile-phone"
                 label="Mobile number"
@@ -129,8 +166,8 @@ export default function Profile() {
               />
               {status && <Notice tone={status.tone}>{status.text}</Notice>}
               <div className="d-flex justify-content-end">
-                <button type="submit" className="btn btn-primary">
-                  Save changes
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {changingEmail ? (needsCode ? 'Confirm and save' : 'Send confirmation code') : 'Save changes'}
                 </button>
               </div>
             </div>

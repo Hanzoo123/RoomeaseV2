@@ -3,17 +3,82 @@
 
 const AVATAR_SIZE = 256;
 
-// PATCH /me { name, email, phone }
+// Request a one-time email change in this authenticated session. The current
+// recovery address stays active until the new mailbox has been verified.
+function route_request_email_change()
+{
+  $user = require_user();
+  $email = input('email');
+  if (!valid_email($email) || production_demo_account(['email' => $email])
+      || strcasecmp($email, $user['email']) === 0) fail(422, 'Enter a different valid email address.');
+
+  $id = (string) $user['user_id'];
+  fail_throttled('email_change', $id);
+  record_try('email_change', $id, $user['user_id']);
+  $current = body()['current'] ?? null;
+  if (!is_string($current) || !password_verify($current, $user['password_hash'])) {
+    fail(422, 'Your current password is incorrect.');
+  }
+  if (email_taken($email, $user['user_id'])) fail(409, 'Another account already uses this email.');
+
+  unset($_SESSION['email_change']);
+  $code = (string) random_int(100000, 999999);
+  if (send_mail($email, 'Confirm your RoomEase email change',
+      "Enter this code in My Profile to confirm your new email address: $code. It expires in 10 minutes.") !== true) {
+    fail(503, 'The confirmation email could not be sent. Your current email is still active.');
+  }
+  $_SESSION['email_change'] = [
+    'user' => $id, 'old' => $user['email'], 'email' => $email,
+    'credential' => password_fingerprint($user), 'hash' => password_hash($code, PASSWORD_DEFAULT),
+    'expires' => time() + 600, 'remaining' => 5,
+  ];
+  ok();
+}
+
+function confirm_email_change($user, $email)
+{
+  $pending = $_SESSION['email_change'] ?? null;
+  if (!$pending || $pending['user'] !== (string) $user['user_id'] || $pending['old'] !== $user['email']
+      || $pending['email'] !== $email || $pending['expires'] <= time() || !$pending['remaining']
+      || !hash_equals($pending['credential'], password_fingerprint($user))) {
+    fail(422, 'Request a new confirmation code for this email address.');
+  }
+  --$_SESSION['email_change']['remaining'];
+  if (!password_verify(input('emailCode'), $pending['hash'])) fail(422, 'The email confirmation code is incorrect.');
+  unset($_SESSION['email_change']);
+}
+
+// PATCH /me. An ordinary profile edit never writes the recovery address.
 function route_update_profile()
 {
   $user = require_user();
   [$fields, $person] = validate_person(false);
   if ($fields) fail(422, reset($fields), $fields);
-  if (email_taken($person['email'], $user['user_id'])) {
-    fail(409, 'Another account already uses this email.', ['email' => 'Another account already uses this email.']);
+  $id = $user['user_id'];
+  if (strcasecmp($person['email'], $user['email']) !== 0) {
+    confirm_email_change($user, $person['email']);
+    db()->beginTransaction();
+    try {
+      $change = db()->prepare('UPDATE users SET email = ?, first_name = ?, last_name = ?, phone_number = ?, updated_by = user_id
+        WHERE user_id = ? AND email = ? AND password_hash = ? AND is_active = 1 AND deleted_at IS NULL');
+      $change->execute([$person['email'], $person['first'], $person['last'], $person['phone'], $id, $user['email'], $user['password_hash']]);
+      if (!$change->rowCount()) {
+        db()->rollBack();
+        fail(409, 'Your account changed. Reload your profile and try again.');
+      }
+      invalidate_password_resets($id);
+      db()->commit();
+    } catch (PDOException $error) {
+      if (db()->inTransaction()) db()->rollBack();
+      if (($error->errorInfo[1] ?? null) == 1062) fail(409, 'Another account already uses this email.');
+      throw $error;
+    }
+    send_mail($user['email'], 'Your RoomEase recovery email changed',
+      'The email address on your RoomEase account has changed. If you did not make this change, contact the RoomEase team.');
+  } else {
+    db()->prepare('UPDATE users SET first_name = ?, last_name = ?, phone_number = ?, updated_by = user_id WHERE user_id = ?')
+      ->execute([$person['first'], $person['last'], $person['phone'], $id]);
   }
-  db()->prepare('UPDATE users SET first_name = ?, last_name = ?, email = ?, phone_number = ?, updated_by = user_id WHERE user_id = ?')
-    ->execute([$person['first'], $person['last'], $person['email'], $person['phone'], $user['user_id']]);
   audit('profile.updated', 'user', $user['user_id'], $person['first'] . ' ' . $person['last']);
   ok(['user' => public_user(load_account($user['user_id']))]);
 }
@@ -74,14 +139,24 @@ function route_change_password()
   }
   if (password_verify($next, $user['password_hash'])) fail(422, 'Choose a password you haven’t been using.');
 
-  db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = user_id WHERE user_id = ?')
-    ->execute([password_hash($next, PASSWORD_DEFAULT), $user['user_id']]);
-  // Other devices are signed out; this one stays signed in.
+  $newHash = password_hash($next, PASSWORD_DEFAULT);
+  db()->beginTransaction();
+  $update = db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = user_id
+    WHERE user_id = ? AND password_hash = ? AND is_active = 1 AND deleted_at IS NULL');
+  $update->execute([$newHash, $user['user_id'], $user['password_hash']]);
+  if ($update->rowCount() !== 1) {
+    db()->rollBack();
+    fail(409, 'Your account changed. Sign in again.');
+  }
+  invalidate_password_resets($user['user_id']);
   $remembered = isset($_COOKIE[REMEMBER_COOKIE]);
   forget_remember_cookie(true, $user['user_id']);
-  if ($remembered) issue_remember_cookie($user['user_id']);
+  $user['password_hash'] = $newHash;
+  if ($remembered) issue_remember_cookie($user);
+  db()->commit();
   session_regenerate_id(true);
-  $_SESSION['password'] = password_fingerprint(load_account($user['user_id']));
+  unset($_SESSION['email_change']);
+  $_SESSION['password'] = password_fingerprint($user);
   audit('profile.password_changed', 'user', $user['user_id'], trim($user['first_name'] . ' ' . $user['last_name']));
   ok(null);
 }

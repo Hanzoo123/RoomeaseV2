@@ -5,6 +5,7 @@
 const LIMITS = [
   // kind => [per account, per IP, minutes]
   'login' => [5, 20, 15],
+  'email_change' => [5, 20, 15],
   'register' => [null, 10, 60],
   'reset' => [3, 10, 15],
   'reset_code' => [5, 20, 15],

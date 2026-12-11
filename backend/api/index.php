@@ -46,6 +46,7 @@ $routes = [
   'GET /auth/google/callback' => 'route_google_callback',
   'GET /auth/google/pending' => 'route_google_pending',
   'POST /auth/google/finish' => 'route_google_finish',
+  'POST /me/email-change' => 'route_request_email_change',
   'PATCH /me' => 'route_update_profile',
   'POST /me/avatar' => 'route_upload_avatar',
   'DELETE /me/avatar' => 'route_delete_avatar',

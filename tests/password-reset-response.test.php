@@ -28,6 +28,9 @@ final class ResetDatabase
 
   public function __construct(public readonly ?array $account) {}
 
+  public function beginTransaction(): void {}
+  public function commit(): void {}
+
   public function prepare(string $sql): object
   {
     return new class($sql, $this) {

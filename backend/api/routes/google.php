@@ -165,7 +165,7 @@ function route_google_callback()
   if (!$account['is_active']) $fail('deactivated');
 
   start_signed_in_session($account);
-  if ($pending['remember']) issue_remember_cookie($account['user_id']);
+  if ($pending['remember']) issue_remember_cookie($account);
   audit('auth.login', 'user', $account['user_id'], trim($account['first_name'] . ' ' . $account['last_name']), $linked ? 'With Google (account linked to Google now)' : 'With Google', $account);
   redirect_to($site . 'auth/google?' . http_build_query(['status' => $linked ? 'linked' : 'signed-in', 'next' => $pending['next']]));
 }
@@ -198,7 +198,7 @@ function route_google_finish()
   $account = load_account((int) db()->lastInsertId());
   unset($_SESSION['google_signup']);
   start_signed_in_session($account);
-  if ($signup['remember']) issue_remember_cookie($account['user_id']);
+  if ($signup['remember']) issue_remember_cookie($account);
   $name = trim($account['first_name'] . ' ' . $account['last_name']);
   audit('user.created', 'user', $account['user_id'], $name, 'Signed up with Google as a ' . $role, $account);
   audit('auth.login', 'user', $account['user_id'], $name, 'With Google', $account);
@@ -330,11 +330,17 @@ function google_find_account($googleId, $email)
   // someone else could have registered it with a password they know. The owner can set a
   // new password with "Forgot password".
   $replacement = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
-  $link = db()->prepare('UPDATE users SET google_id = ?, password_hash = ?, updated_by = user_id WHERE user_id = ? AND google_id IS NULL');
-  $link->execute([$googleId, $replacement, $account['user_id']]);
-  if ($link->rowCount() !== 1) return google_find_account($googleId, $email); // linked meanwhile
+  db()->beginTransaction();
+  $link = db()->prepare('UPDATE users SET google_id = ?, password_hash = ?, updated_by = user_id WHERE user_id = ? AND email = ? AND google_id IS NULL');
+  $link->execute([$googleId, $replacement, $account['user_id'], $email]);
+  if ($link->rowCount() !== 1) {
+    db()->rollBack();
+    return google_find_account($googleId, $email);
+  }
+  invalidate_password_resets($account['user_id']);
   // "Remember me" on other devices stops too (the new password signs out other sessions).
   db()->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([$account['user_id']]);
+  db()->commit();
   $account['google_id'] = $googleId;
   $account['password_hash'] = $replacement;
   return [$account, null, true];

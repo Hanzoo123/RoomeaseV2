@@ -76,7 +76,7 @@ function route_register()
 
   $account = load_account($id);
   start_signed_in_session($account);
-  issue_remember_cookie($id);
+  issue_remember_cookie($account);
   audit('user.created', 'user', $id, $person['first'] . ' ' . $person['last'], 'Signed up as a ' . $role, $account);
   ok(['user' => public_user($account), 'csrfToken' => csrf_token()], 201);
 }
@@ -126,7 +126,7 @@ function route_login()
     }
   }
   start_signed_in_session($account);
-  if (!empty(body()['remember'])) issue_remember_cookie($account['user_id']);
+  if (!empty(body()['remember'])) issue_remember_cookie($account);
   audit('auth.login', 'user', $account['user_id'], trim($account['first_name'] . ' ' . $account['last_name']), null, $account);
   ok(['user' => public_user($account), 'csrfToken' => csrf_token()]);
 }
@@ -151,18 +151,20 @@ function route_forgot()
   fail_throttled('reset', $email, 'Too many code requests. Please wait %d minutes.');
   record_try('reset', $email);
 
-  // Admins reset passwords through a super admin, not by email.
-  $stmt = db()->prepare("SELECT * FROM users WHERE email = ? AND is_active = 1 AND deleted_at IS NULL AND role IN ('boarder', 'landlord')");
+  // Serialize recovery issuance with changes to this account.
+  db()->beginTransaction();
+  $stmt = db()->prepare("SELECT * FROM users WHERE email = ? AND is_active = 1 AND deleted_at IS NULL AND role IN ('boarder', 'landlord') FOR UPDATE");
   $stmt->execute([$email]);
   $account = $stmt->fetch();
   if (account_can_sign_in($account)) {
     // An earlier code stops working once a new one is asked for.
-    db()->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$account['user_id']]);
+    invalidate_password_resets($account['user_id']);
     $code = (string) random_int(100000, 999999);
     db()->prepare('INSERT INTO password_resets (user_id, token_hash, code_hash, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL ' . RESET_CODE_MINUTES . ' MINUTE)')
       ->execute([$account['user_id'], hash('sha256', random_bytes(32)), password_hash($code, PASSWORD_DEFAULT)]);
-    email_reset_code($account, $code);
   }
+  db()->commit();
+  if (isset($code)) email_reset_code($account, $code);
   // Keep the same response for unknown addresses and mail delivery failures.
   ok(null);
 }
@@ -199,7 +201,7 @@ function email_reset_code($account, $code)
 function latest_reset($email)
 {
   $stmt = db()->prepare('SELECT u.*, r.*, r.expires_at > NOW() AS live FROM password_resets r JOIN users u ON u.user_id = r.user_id
-    WHERE u.email = ? AND r.used_at IS NULL ORDER BY r.reset_id DESC LIMIT 1');
+    WHERE u.email = ? AND r.used_at IS NULL AND r.verified_at IS NULL ORDER BY r.reset_id DESC LIMIT 1');
   $stmt->execute([$email]);
   return $stmt->fetch() ?: null;
 }
@@ -212,16 +214,18 @@ function route_verify_code()
   if (!preg_match('/^\d{6}$/', $code)) fail(422, 'Enter the 6-digit code.');
   $reset = latest_reset($email);
   if (!account_can_sign_in($reset) || !$reset['live']) fail(422, 'This code has expired. Request a new one.');
-  if ($reset['attempts'] >= RESET_MAX_TRIES) fail(429, 'Too many wrong tries. Request a new code.');
-  if (!password_verify($code, $reset['code_hash'])) {
-    db()->prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE reset_id = ?')->execute([$reset['reset_id']]);
-    $left = RESET_MAX_TRIES - $reset['attempts'] - 1;
-    fail(422, $left > 0 ? "That code isn’t right. $left " . ($left === 1 ? 'try' : 'tries') . ' left.' : 'Too many wrong tries. Request a new code.');
-  }
-  // The code is right: swap the placeholder for a token that allows one password change.
+  // Reserve an attempt before the password check, including concurrent requests.
+  $attempt = db()->prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE reset_id = ?
+    AND attempts < ? AND verified_at IS NULL AND used_at IS NULL AND expires_at > NOW()');
+  $attempt->execute([$reset['reset_id'], RESET_MAX_TRIES]);
+  if ($attempt->rowCount() !== 1) fail(429, 'Request a new reset code.');
+  if (!password_verify($code, $reset['code_hash'])) fail(422, 'Incorrect reset code.');
+
   $token = bin2hex(random_bytes(32));
-  db()->prepare('UPDATE password_resets SET verified_at = NOW(), token_hash = ?, expires_at = NOW() + INTERVAL ' . RESET_CODE_MINUTES . ' MINUTE WHERE reset_id = ?')
-    ->execute([hash('sha256', $token), $reset['reset_id']]);
+  $verify = db()->prepare('UPDATE password_resets SET verified_at = NOW(), code_hash = NULL, token_hash = ?
+    WHERE reset_id = ? AND verified_at IS NULL AND used_at IS NULL AND expires_at > NOW()');
+  $verify->execute([hash('sha256', $token), $reset['reset_id']]);
+  if ($verify->rowCount() !== 1) fail(422, 'Request a new reset code.');
   ok(['token' => $token]);
 }
 
@@ -234,16 +238,26 @@ function route_reset()
   if (!is_string($password) || ($problems = password_problems($password))) {
     fail(422, 'Your new password needs ' . implode(', ', $problems ?? ['8 or more characters']) . '.');
   }
-  $stmt = db()->prepare('SELECT r.reset_id, u.* FROM password_resets r JOIN users u ON u.user_id = r.user_id
-    WHERE r.token_hash = ? AND u.email = ? AND r.verified_at IS NOT NULL AND r.used_at IS NULL AND r.expires_at > NOW()');
-  $stmt->execute([hash('sha256', $token), $email]);
+  db()->beginTransaction();
+  $stmt = db()->prepare('SELECT * FROM users WHERE email = ? FOR UPDATE');
+  $stmt->execute([$email]);
   $row = $stmt->fetch();
-  if (!account_can_sign_in($row)) fail(422, 'Your reset session expired. Start again.');
-
+  if (!account_can_sign_in($row)) {
+    db()->rollBack();
+    fail(422, 'Your reset session expired. Start again.');
+  }
+  $claim = db()->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND token_hash = ?
+    AND verified_at IS NOT NULL AND used_at IS NULL AND expires_at > NOW()');
+  $claim->execute([$row['user_id'], hash('sha256', $token)]);
+  if ($claim->rowCount() !== 1) {
+    db()->rollBack();
+    fail(422, 'Your reset session expired. Start again.');
+  }
   db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = user_id WHERE user_id = ?')
     ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
-  db()->prepare('UPDATE password_resets SET used_at = NOW() WHERE reset_id = ?')->execute([$row['reset_id']]);
+  invalidate_password_resets($row['user_id']);
   db()->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([$row['user_id']]);
+  db()->commit();
   audit('auth.password_reset', 'user', $row['user_id'], trim($row['first_name'] . ' ' . $row['last_name']), null, $row);
   ok(null);
 }

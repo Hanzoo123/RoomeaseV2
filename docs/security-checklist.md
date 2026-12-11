@@ -1,6 +1,8 @@
 # RoomEase security checklist
 
-The item numbers match the December 9, 2026 source review of `codex/dazzling-volta-nlsvn7` at `ea996c6`. Four priority fixes are implemented and verified in local fixtures. The 23 remaining items are open. The live deployment and its configuration are unverified.
+The item numbers match the December 9, 2026 source review of `codex/dazzling-volta-nlsvn7` at `ea996c6`. The first four priority fixes were verified in local fixtures. The December 11 account-recovery changes on `shaddesign445` also address items 9 and 24 and the recovery-email portion of item 8. The live deployment and its configuration are unverified.
+
+See the [account recovery guide](account-security.md) for rollout instructions and repeatable tests.
 
 ## Immediate fixes
 
@@ -14,8 +16,8 @@ The item numbers match the December 9, 2026 source review of `codex/dazzling-vol
 - [ ] **5. Revoke admin sessions when credentials change.** Use a server-side session version tied to credentials, role, and active status. Verify that other signed-in browsers must authenticate again after a password change, reset, role change, or deactivation.
 - [ ] **6. Apply one session guard to all admin routes.** Check live role, active status, timeout, and forced-password-change rules on both pages and JSON endpoints. Verify matching access decisions across the dashboard, account lookup, and preferences.
 - [ ] **7. Require reauthentication for privileged changes.** Route self-service password changes through the current-password check, require recent verification for sensitive admin actions, and enable phishing-resistant MFA. Verify that a signed-in session alone cannot change privileged credentials, roles, or status.
-- [ ] **8. Verify signup and recovery email changes.** Require ownership confirmation and recent authentication for recovery address changes, notify the previous address, and expire outstanding recovery grants. Verify that the previous address remains the recovery destination until the new address is confirmed and that old grants are rejected after the switch.
-- [ ] **9. Make reset and remember tokens single-use.** Apply atomic attempt limits and consume credentials in a transaction or conditional update. Verify that concurrent submissions produce exactly one success and that ineligible accounts are rejected when recovery completes.
+- [ ] **8. Verify signup and recovery email changes.** Recovery-email changes are implemented and tested. Signup ownership confirmation is still open. Require ownership confirmation and recent authentication for recovery address changes, notify the previous address, and expire outstanding recovery grants. Verify that the previous address remains the recovery destination until the new address is confirmed and that old grants are rejected after the switch.
+- [x] **9. Make reset and remember tokens single-use.** Apply atomic attempt limits and consume credentials in a transaction or conditional update. Verify that concurrent submissions produce exactly one success and that ineligible accounts are rejected when recovery completes.
 - [ ] **10. Strengthen sign-in and recovery abuse controls.** Apply atomic limits by canonical account and network, progressive backoff, consistent public responses, queued recovery mail, and a password and hash policy that supports long passwords and blocks compromised ones. Verify shared limits across login aliases and equivalent responses for registered and unregistered addresses.
 - [ ] **11. Make inbox viewing read-only.** Move message acknowledgement to a POST protected by CSRF validation. Verify that opening a message URL leaves its read status unchanged and that a valid acknowledgement updates it.
 - [ ] **12. Preserve at least one active super admin.** Serialize role and status changes that affect this rule. Verify that parallel demotion or deactivation attempts leave an active super admin.
@@ -36,7 +38,7 @@ The item numbers match the December 9, 2026 source review of `codex/dazzling-vol
 - [ ] **21. Keep sensitive files outside the public document root.** Move secrets, backups, and logs out of the served tree, enforce production error handling, and encrypt off-host backups. Verify on staging that external requests cannot read the protected files and that a backup can be restored.
 - [ ] **22. Harden HTTPS, cookies, and browser policies.** Configure trusted proxy HTTPS detection, enforce Secure cookies, add HSTS after verifying HTTPS, and phase in a restrictive CSP. Verify response headers and cookie flags at the public entry point and exercise the site under the proposed policy.
 - [ ] **23. Bound photo processing and catalog work.** Cap decoded pixels, upload and storage quotas, and request rates. Move image processing outside database transactions and paginate catalog queries in the database. Verify rejection of over-limit requests and stable resource use under expected traffic.
-- [ ] **24. Patch React Router.** Upgrade to 7.18.5 or a newer patched release, update the lockfile, and rebuild the checked-in assets. Verify that the two cited advisories clear and that routing, sign-in, and reservation links still work.
+- [x] **24. Patch React Router.** Upgrade to 7.18.5 or a newer patched release, update the lockfile, and rebuild the checked-in assets. Verify that the two cited advisories clear and that routing, sign-in, and reservation links still work.
 - [ ] **25. Track and audit vendored admin libraries.** Patch JSZip and maintain an inventory of shipped browser libraries with advisory checks in CI. Verify that the affected JSZip version is gone and that XLSX export still works.
 
 ## Additional integrity fixes

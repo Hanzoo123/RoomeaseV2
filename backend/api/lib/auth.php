@@ -82,7 +82,9 @@ function current_user()
     $signed_out_reason = $account && !$account['is_active'] ? 'deactivated' : 'signed_out';
     $staleId = $_SESSION['user_id'];
     forget_session();
-    forget_remember_cookie(true, $staleId);
+    // A password change already revoked the old devices. A stale session must
+    // not revoke devices authenticated since that change.
+    forget_remember_cookie(true, $samePassword ? $staleId : null);
     return $user = null;
   }
 
@@ -109,7 +111,7 @@ function start_signed_in_session($account)
   session_regenerate_id(true);
   $_SESSION['user_id'] = (int) $account['user_id'];
   $_SESSION['password'] = password_fingerprint($account);
-  unset($_SESSION['csrf_token']);
+  unset($_SESSION['csrf_token'], $_SESSION['email_change']);
   db()->prepare('UPDATE users SET last_login_at = NOW() WHERE user_id = ?')->execute([$account['user_id']]);
 }
 
@@ -117,6 +119,11 @@ function start_signed_in_session($account)
 function password_fingerprint($account)
 {
   return hash_hmac('sha256', $account['password_hash'], 'roomease-session');
+}
+
+function invalidate_password_resets($userId)
+{
+  db()->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
 }
 
 function forget_session()
@@ -127,12 +134,20 @@ function forget_session()
 
 // ---------- "Remember me": selector + validator; only a hash of the validator is stored ----------
 
-function issue_remember_cookie($userId)
+function issue_remember_cookie($account)
 {
   $selector = bin2hex(random_bytes(12));
   $validator = bin2hex(random_bytes(32));
-  db()->prepare('INSERT INTO remember_tokens (user_id, selector, validator_hash, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL ' . REMEMBER_DAYS . ' DAY)')
-    ->execute([$userId, $selector, hash('sha256', $validator)]);
+  // A credential change concurrent with login must not mint a fresh device token.
+  $insert = db()->prepare('INSERT INTO remember_tokens (user_id, selector, validator_hash, expires_at)
+    SELECT user_id, ?, ?, NOW() + INTERVAL ' . REMEMBER_DAYS . ' DAY FROM users
+    WHERE user_id = ? AND password_hash = ? AND is_active = 1 AND deleted_at IS NULL');
+  $insert->execute([$selector, hash('sha256', $validator), $account['user_id'], $account['password_hash']]);
+  if ($insert->rowCount() === 1) set_remember_cookie($selector, $validator);
+}
+
+function set_remember_cookie($selector, $validator)
+{
   setcookie(REMEMBER_COOKIE, "$selector:$validator", [
     'expires' => time() + REMEMBER_DAYS * 86400,
     'path' => '/',
@@ -168,17 +183,24 @@ function account_from_remember_cookie()
   $token = $stmt->fetch();
   if (!$token || !hash_equals($token['validator_hash'], hash('sha256', $validator))) {
     // A known selector with the wrong validator may be a stolen cookie: drop all of that person's tokens.
-    forget_remember_cookie(true, $token['user_id'] ?? null);
+    if ($token) forget_remember_cookie(true, $token['user_id']);
     return null;
   }
 
   $account = load_account($token['user_id']);
-  db()->prepare('DELETE FROM remember_tokens WHERE token_id = ?')->execute([$token['token_id']]);
   if (!account_can_sign_in($account)) {
     forget_remember_cookie(false);
     return null;
   }
-  issue_remember_cookie($account['user_id']);
+  // Change both halves on the existing row. Only its current owner can win
+  // this compare-and-swap, and a revoked row can never be recreated here.
+  $nextSelector = bin2hex(random_bytes(12));
+  $nextValidator = bin2hex(random_bytes(32));
+  $rotate = db()->prepare('UPDATE remember_tokens SET selector = ?, validator_hash = ?, expires_at = NOW() + INTERVAL ' . REMEMBER_DAYS . ' DAY
+    WHERE token_id = ? AND selector = ? AND validator_hash = ? AND expires_at > NOW()');
+  $rotate->execute([$nextSelector, hash('sha256', $nextValidator), $token['token_id'], $selector, $token['validator_hash']]);
+  if ($rotate->rowCount() !== 1) return null;
+  set_remember_cookie($nextSelector, $nextValidator);
   return $account;
 }
 
