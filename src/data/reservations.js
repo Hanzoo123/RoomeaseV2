@@ -1,7 +1,24 @@
 export const reservationAnchor = (reservationId) => `reservation-${reservationId}`
 export const reservationLink = (reservationId) => `/boarder/reservations#${reservationAnchor(reservationId)}`
 
+// Only approvals from before explicit bed holds use the legacy 30-day window.
+export function activeReservationFor(reservations, listingId, now = Date.now()) {
+  const atProperty = reservations.filter((item) => item.listingId === listingId)
+  const resident = atProperty.find((item) => item.status === 'Approved' && item.stayStatus === 'moved_in')
+  if (resident) return resident
+  const cutoff = new Date(now - 30 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
+  return atProperty.find((item) => item.status === 'Pending' || (
+    item.status === 'Approved' && item.stayStatus !== 'moved_out' &&
+    (item.stayStatus === 'reserved' || !item.moveIn || item.moveIn >= cutoff)
+  ))
+}
+
+export function awaitingMoveIn(reservation) {
+  return reservation?.status === 'Approved' && !['moved_in', 'moved_out'].includes(reservation.stayStatus)
+}
+
 export function moveInMessage(reservation) {
+  if (!awaitingMoveIn(reservation)) return undefined
   const room = reservation.roomName ? ` for ${reservation.roomName}` : ''
   return `Hi, my reservation request${room} was approved. Can we confirm my move-in date and what I should bring?`
 }

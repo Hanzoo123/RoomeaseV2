@@ -29,7 +29,7 @@ import {
   sendContact,
 } from '../api/messages'
 import { roomsFromTotals, summarizeRooms } from '../data/rooms'
-import { reservationLink } from '../data/reservations'
+import { activeReservationFor, reservationLink } from '../data/reservations'
 import { USE_API } from '../config/api'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
@@ -602,14 +602,17 @@ export function DataProvider({ children }) {
   const requestReservation = useCallback(
     async (boarder, { listing, room, moveIn, message }) => {
       if (!USE_API) {
+        const mine = state.reservations.filter((item) => item.boarderId === boarder.id)
+        if (activeReservationFor(mine, listing.id)) return { ok: false, error: 'You already have an active request or stay at this property.' }
         createReservation({ boarder, listing, room, moveIn, message })
         return { ok: true }
       }
       const result = await requestRoom({ roomId: room.id, moveIn, message })
       if (result.ok) putReservation(mutateRequests)(result.reservation)
+      else if (result.status === 409) reloadRequests()
       return result
     },
-    [createReservation, mutateRequests],
+    [state.reservations, createReservation, mutateRequests, reloadRequests],
   )
 
   // Cancelled (by the boarder), or Approved / Declined (by the landlord, with an optional

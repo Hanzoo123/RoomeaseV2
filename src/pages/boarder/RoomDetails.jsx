@@ -18,7 +18,7 @@ import RoomDirectory from '../../components/listings/RoomDirectory'
 import RoomProfile from './RoomProfile'
 import useListingRooms from '../../components/listings/useListingRooms'
 import { freeSlotsOf, lowestAvailableRoom } from '../../data/rooms'
-import { moveInMessage, reservationLink } from '../../data/reservations'
+import { activeReservationFor, awaitingMoveIn, moveInMessage, reservationLink } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { RatingBadge } from '../../components/reviews/Stars'
 import Avatar from '../../components/ui/Avatar'
@@ -69,6 +69,7 @@ function SignInToReserve({ isFull }) {
 
 function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, todayIso, requestedRoomId, fixedRoom }) {
   const { user } = useAuth()
+  const arrangeArrival = awaitingMoveIn(active)
   const isFull = freeBeds === 0
   const isBoarder = user?.role === 'boarder'
   const featured = fixedRoom ?? (!isBoarder && (rooms.rooms.find((room) => String(room.id) === requestedRoomId && freeSlotsOf(room) > 0) ?? lowestAvailableRoom(rooms.rooms)))
@@ -110,9 +111,9 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
                 </a>
               )}
             </div>
-            <button type="button" className={`btn ${active?.status === 'Approved' ? 'btn-primary' : 'btn-outline-secondary'} w-100`} onClick={() => onMessage(active?.status === 'Approved' ? moveInMessage(active) : undefined)}>
+            <button type="button" className={`btn ${arrangeArrival ? 'btn-primary' : 'btn-outline-secondary'} w-100`} onClick={() => onMessage(moveInMessage(active))}>
               <MessageCircle size={16} aria-hidden="true" />
-              {active?.status === 'Approved' ? 'Arrange move-in' : 'Message landlord'}
+              {arrangeArrival ? 'Arrange move-in' : 'Message landlord'}
             </button>
             {owner.phone && <CopyButton text={owner.phone} copiedMessage="Number copied." className="btn btn-link btn-sm w-100 mt-1">Copy number</CopyButton>}
           </div>
@@ -362,7 +363,6 @@ export default function RoomDetails() {
   const requestedRoomId = params.get('room')
   const bookingHeading = useRef(null)
   const [todayIso] = useState(() => new Date().toLocaleDateString('en-CA'))
-  const [recentIso] = useState(() => new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA'))
   const navigate = useNavigate()
   const { user } = useAuth()
   const paths = useSitePaths()
@@ -400,9 +400,7 @@ export default function RoomDetails() {
 
   const owner = ownerOf(listing)
   const freeBeds = rooms.loading || rooms.error ? listing.availableSlots : rooms.rooms.reduce((total, room) => total + freeSlotsOf(room), 0)
-  // After an approved stay is more than a month past move-in, a boarder can request again.
-  const active = myReservations.find((item) => item.listingId === listing.id &&
-    (item.status === 'Pending' || (item.status === 'Approved' && item.stayStatus !== 'moved_out' && (item.moveIn ?? todayIso) >= recentIso)))
+  const active = activeReservationFor(myReservations, listing.id)
   const availableOptions = (rooms.loading || rooms.error ? listing.roomOptions ?? [] : rooms.rooms)
     .filter((room) => (room.freeSlots ?? freeSlotsOf(room)) > 0)
   const preferredRoom = availableOptions.find((room) => String(room.id) === requestedRoomId)
@@ -431,7 +429,7 @@ export default function RoomDetails() {
     if (!room) return <EmptyState icon={SearchX} title="Room unavailable" body="Check the other rooms at this boarding house." action={<Link className="btn btn-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
     return <RoomProfile listing={listing} room={room}>
       <BookingCard listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room} freeBeds={freeSlotsOf(room)}
-        owner={owner} onMessage={(draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}
+        owner={owner} onMessage={active ? messageLandlord : (draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}
         headingRef={bookingHeading} active={active} todayIso={todayIso} requestedRoomId={roomId} />
     </RoomProfile>
   }

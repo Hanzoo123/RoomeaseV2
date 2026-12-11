@@ -6,7 +6,7 @@ import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { useLingering } from '../../hooks/useMotion'
 import { rentLabel } from '../../data/mockData'
-import { moveInMessage, reservationAnchor } from '../../data/reservations'
+import { awaitingMoveIn, moveInMessage, reservationAnchor } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { EmptyState, ListingImage, Modal, PageHeader, Tabs } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
@@ -32,8 +32,9 @@ export default function MyReservations() {
     toast(result.ok ? 'Reservation request cancelled.' : result.error, result.ok ? 'info' : 'error')
   }
 
-  async function arrangeMoveIn(reservation, listing, owner, conversation) {
-    const state = { draft: moveInMessage(reservation) }
+  async function messageLandlord(reservation, listing, owner, conversation) {
+    const draft = moveInMessage(reservation)
+    const state = draft ? { draft } : undefined
     if (conversation) {
       navigate(`/boarder/messages/${conversation.id}`, { state })
       return
@@ -102,10 +103,10 @@ export default function MyReservations() {
                     {reservation.status === 'Approved' && reservation.stayStatus !== 'moved_out' && (
                       <>
                         <Link className="btn btn-outline-primary" to="/boarder/my-room">My Room</Link>
-                        {canMessage && reservation.stayStatus !== 'moved_in' && (
-                          <button type="button" className="btn btn-primary" disabled={messagingId !== null} onClick={() => arrangeMoveIn(reservation, listing, owner, conversation)}>
+                        {canMessage && (
+                          <button type="button" className="btn btn-primary" disabled={messagingId !== null} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
                             {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
-                            Arrange move-in
+                            {awaitingMoveIn(reservation) ? 'Arrange move-in' : 'Message landlord'}
                           </button>
                         )}
                         {owner?.phone && (

@@ -78,8 +78,12 @@ function route_create_reservation()
   $user = require_user('boarder');
   $body = body();
   $roomId = $body['roomId'] ?? null;
+  ensure_stays();
+  db()->beginTransaction();
+  // Serialize submissions from the same boarder before checking active stays and limits.
+  db()->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE')->execute([$user['user_id']]);
   $stmt = db()->prepare('SELECT r.*, b.name AS listing_name, b.landlord_id, b.boarding_house_id AS listing_id FROM rooms r
-    JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id WHERE r.room_id = ? AND ' . PUBLIC_LISTING);
+    JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id WHERE r.room_id = ? AND ' . PUBLIC_LISTING . ' FOR UPDATE');
   $stmt->execute([is_int($roomId) ? $roomId : 0]);
   $room = $stmt->fetch();
   if (!$room) fail(404, 'That room isn’t available any more. Reload the page to see the rooms that are.', ['roomId' => 'Choose a room.']);
@@ -95,12 +99,13 @@ function route_create_reservation()
   if (mb_strlen($message) > 500) $fields['message'] = 'Keep your message under 500 characters.';
   if ($fields) fail(422, reset($fields), $fields);
 
-  // One waiting request per boarding house, and only a few waiting at a time. (An earlier
-  // approved stay doesn't block a new request, e.g. to move to another room.)
-  $stmt = db()->prepare("SELECT COUNT(*) FROM reservations v JOIN rooms r ON r.room_id = v.room_id
-    WHERE v.boarder_id = ? AND r.boarding_house_id = ? AND v.status = 'pending'");
+  $stmt = db()->prepare("SELECT 1 FROM reservations v JOIN rooms r ON r.room_id = v.room_id
+    LEFT JOIN room_stays s ON s.reservation_id = v.reservation_id
+    WHERE v.boarder_id = ? AND r.boarding_house_id = ? AND (
+      v.status = 'pending' OR (v.status = 'accepted' AND s.moved_out_at IS NULL AND
+        (s.reservation_id IS NOT NULL OR v.move_in_date >= CURDATE() - INTERVAL 30 DAY))) LIMIT 1");
   $stmt->execute([$user['user_id'], $room['listing_id']]);
-  if ($stmt->fetchColumn()) fail(409, "You already have a request waiting at {$room['listing_name']}. Cancel it first if you want a different room.");
+  if ($stmt->fetchColumn()) fail(409, "You already have an active request or stay at {$room['listing_name']}.");
   $stmt = db()->prepare("SELECT COUNT(*) FROM reservations WHERE boarder_id = ? AND status = 'pending'");
   $stmt->execute([$user['user_id']]);
   if ($stmt->fetchColumn() >= MAX_PENDING_REQUESTS) {
@@ -113,6 +118,7 @@ function route_create_reservation()
   db()->prepare('INSERT INTO reservations (room_id, boarder_id, move_in_date, message, created_by) VALUES (?, ?, ?, ?, ?)')
     ->execute([$room['room_id'], $user['user_id'], $moveIn, $message ?: null, $user['user_id']]);
   $id = (int) db()->lastInsertId();
+  db()->commit();
   $name = trim($user['first_name'] . ' ' . $user['last_name']);
   notify_about_reservation($room['landlord_id'], 'New reservation request', "$name wants {$room['name']} at {$room['listing_name']}, moving in " . $date->format('M j, Y') . '.', '/landlord/reservations');
   // And by email, if the landlord wants that (the request is saved either way).
