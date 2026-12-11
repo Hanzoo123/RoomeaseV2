@@ -92,7 +92,7 @@ function ListingForm({ existing: listingAtRender }) {
   const [processingPhotos, setProcessingPhotos] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const [pinMoved, setPinMoved] = useState(Boolean(existing))
-  const pinMarkers = useMemo(() => [{ id: 'pin', coords: form.coords, label: form.name.trim() || 'Your boarding house', active: true }], [form.coords, form.name])
+  const pinMarkers = useMemo(() => [{ id: 'pin', kind: 'boarding-house', coords: form.coords, label: form.name.trim() || 'Your boarding house', active: true }], [form.coords, form.name])
 
   const resubmitting = existing?.approval === 'Rejected'
 

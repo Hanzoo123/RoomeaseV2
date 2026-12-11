@@ -1522,6 +1522,18 @@ html:has(.photo-viewer[open]) {
   background: transparent;
 }
 
+.leaflet-tooltip.boarding-house-label {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.leaflet-tooltip-top.boarding-house-label::before {
+  border-top-color: var(--accent);
+}
+
 .map-pin {
   position: relative;
   display: inline-block;

@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import pinImage from 'leaflet/dist/images/marker-icon.png'
+import retinaPinImage from 'leaflet/dist/images/marker-icon-2x.png'
 import { BAYBAY_CENTER } from '../../data/mockData'
+
+const boardingHouseIcon = L.icon({
+  iconUrl: pinImage,
+  iconRetinaUrl: retinaPinImage,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  tooltipAnchor: [0, -41],
+})
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -62,6 +72,13 @@ export default function MapView({ markers = [], onMarkerClick, onMapClick, cente
     if (!map || !layer) return
     layer.clearLayers()
     for (const marker of markers) {
+      if (marker.kind === 'boarding-house') {
+        L.marker(marker.coords, { icon: boardingHouseIcon, alt: marker.label })
+          .bindTooltip(escapeHtml(marker.label), { permanent: true, direction: 'top', className: 'boarding-house-label' })
+          .on('click', () => handlersRef.current.onMarkerClick?.(marker.id))
+          .addTo(layer)
+        continue
+      }
       const icon = L.divIcon({
         className: 'map-pin-anchor',
         html:
