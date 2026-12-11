@@ -293,8 +293,7 @@ export default function PhotoGallery({ listing, layout }) {
               onClick={() => setIndex(position)}
               aria-label={`Show ${slide.label.toLowerCase()}`}
               aria-pressed={position === active}
-              className={`btn d-block p-0 border-2 rounded-3 overflow-hidden flex-shrink-0 ${position === active ? 'border-primary' : 'border-transparent opacity-75'}`}
-              style={{ width: '6.5rem' }}
+              className={`gallery-thumbnail btn d-block p-0 border-2 rounded-3 overflow-hidden flex-shrink-0 ${position === active ? 'border-primary' : 'border-transparent opacity-75'}`}
             >
               <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
                 <Slide slide={slide} alt="" />

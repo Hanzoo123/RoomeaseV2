@@ -96,8 +96,8 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
             <SignInToReserve isFull={isFull} />
           )}
 
-          <div className="border-top mt-3 pt-3">
-            <div className="d-flex align-items-center gap-2 mb-3">
+          <div className="booking-contact">
+            <div className="d-flex align-items-center gap-3 mb-3">
               <Avatar person={owner} className="avatar-soft flex-shrink-0" />
               <div className="flex-grow-1">
                 <p className="fw-semibold small mb-0">{owner.name}</p>

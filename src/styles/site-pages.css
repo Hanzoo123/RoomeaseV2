@@ -1945,7 +1945,11 @@
   --listing-bottom-inset: 1rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1rem, 2.5vw, 1.75rem);
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.room-details:not(:has(.room-details-nav)) {
+  --listing-nav-height: 0rem;
 }
 
 .room-details-title {
@@ -1995,7 +1999,7 @@ main.pb-compare .room-details {
 .room-details-sections {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1rem, 2.5vw, 1.5rem);
+  gap: clamp(1.5rem, 3vw, 2.25rem);
 }
 
 .room-details :is(#overview, #rooms, #reservation, #stay-terms, #location, #reviews) {
@@ -2007,6 +2011,10 @@ main.pb-compare .room-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.625rem;
+}
+
+.room-details-facts {
+  gap: clamp(0.75rem, 1.5vw, 1rem);
 }
 
 .room-details-facts dd,
@@ -2032,11 +2040,61 @@ main.pb-compare .room-details {
 
 .room-details-sections .room-details-section {
   border-top: 1px solid var(--line);
-  padding-top: clamp(1rem, 2.5vw, 1.5rem);
+  padding-top: clamp(1.25rem, 2.5vw, 2rem);
 }
 
 .room-details-booking-card .card-body {
   padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.room-details-booking-card .btn {
+  padding-inline: 0.875rem;
+  min-height: 44px;
+}
+
+.room-details-booking-card .booking-contact {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.listing-gallery .carousel-control-prev,
+.listing-gallery .carousel-control-next {
+  inset-block: 50% auto;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(15 27 51 / 75%);
+  opacity: 1;
+}
+
+.listing-gallery .carousel-control-prev { left: 0.75rem; }
+.listing-gallery .carousel-control-next { right: 0.75rem; }
+
+.listing-gallery .carousel-control-prev-icon,
+.listing-gallery .carousel-control-next-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.gallery-thumbnail {
+  width: 6.5rem;
+}
+
+@media (max-width: 575.98px) {
+  .room-details-booking-card .btn {
+    letter-spacing: 0.05em;
+  }
+
+  .listing-gallery-frame .ratio {
+    --bs-aspect-ratio: 75%;
+  }
+
+  .listing-gallery .gallery-thumbnail {
+    width: clamp(4.75rem, 24vw, 6rem);
+  }
 }
 
 .listing-gallery-previews {
@@ -2049,7 +2107,7 @@ main.pb-compare .room-details {
 
 @media (min-width: 992px) {
   .room-details-grid {
-    grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(21rem, 31vw, 26.5rem);
     grid-template-rows: auto 1fr;
     grid-template-areas: "overview booking" "sections booking";
   }
@@ -2061,7 +2119,7 @@ main.pb-compare .room-details {
   .listing-gallery-grid {
     display: grid;
     grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
-    gap: 0.625rem;
+    gap: 1rem;
   }
 
   .listing-gallery-frame {
@@ -2082,7 +2140,7 @@ main.pb-compare .room-details {
   .listing-gallery-previews {
     display: grid;
     grid-auto-rows: minmax(0, 1fr);
-    gap: 0.625rem;
+    gap: 1rem;
     min-height: 0;
   }
 
@@ -2192,8 +2250,8 @@ main.pb-compare .room-details {
 }
 
 .inventory-link {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: .75rem;
   padding: 1rem;
@@ -2212,5 +2270,22 @@ main.pb-compare .room-details {
 }
 .inventory-icon { display: grid; place-items: center; background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); }
 .inventory-price { white-space: nowrap; }
+
+@media (max-width: 575.98px) {
+  .inventory-link {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .inventory-price {
+    grid-column: 2;
+  }
+
+  .inventory-link > svg {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+
 .room-note { white-space: pre-line; overflow-wrap: anywhere; }
 #edit-rooms, [id^="edit-room-"] { scroll-margin-top: 6rem; }
