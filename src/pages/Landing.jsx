@@ -149,7 +149,7 @@ function FavoriteTile({ listing, ratingOf }) {
   )
 }
 
-// The three best-rated houses as photo tiles, with a quote card tucked behind the first.
+// The three best-rated houses and a boarder quote.
 function Favorites({ listings, ready, ratingOf, quote }) {
   return (
     <section id="rooms" className="s-pad position-relative">
@@ -316,7 +316,7 @@ function Areas({ listings, ready }) {
             const here = listings.filter((listing) => listing.area === location.name)
             const lowest = here.length ? Math.min(...here.map((listing) => listing.price)) : null
             return (
-              <div key={location.id} className="col-md-6 col-lg-3">
+              <div key={location.id} className="col-md-6 col-xl-3">
                 <article className="area-card">
                   <Link viewTransition to={`/rooms?location=${encodeURIComponent(location.name)}`} className="area-art" aria-label={`Boarding houses in ${location.name}`}>
                     <StreetArt variant={location.art} />
@@ -377,14 +377,16 @@ export default function Landing() {
     <>
       <Hero stats={stats} />
       <StatsBand stats={stats} shown={shown} />
-      <Favorites listings={featured} ready={listingsReady} ratingOf={ratingOf} quote={quote} />
-      <About openRooms={stats.rooms} ready={listingsReady} />
-      <Services />
-      <WhyChoose />
-      <Gallery listings={publicListings} ready={listingsReady} />
-      <Testimonials items={testimonials} listingById={listingById} />
-      <CtaCard />
-      <Areas listings={publicListings} ready={listingsReady} />
+      <div className="home-sections">
+        <Favorites listings={featured} ready={listingsReady} ratingOf={ratingOf} quote={quote} />
+        <About openRooms={stats.rooms} ready={listingsReady} />
+        <Services />
+        <WhyChoose />
+        <Gallery listings={publicListings} ready={listingsReady} />
+        <Testimonials items={testimonials} listingById={listingById} />
+        <CtaCard />
+        <Areas listings={publicListings} ready={listingsReady} />
+      </div>
     </>
   )
 }

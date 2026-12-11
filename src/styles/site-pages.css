@@ -156,13 +156,22 @@
   color: rgba(255, 255, 255, 0.92);
 }
 
-/* ---------- Home: favorites (photo tiles with a quote card behind the first) ---------- */
+/* Keep section breaks larger than the space between a heading and its cards. */
+.home-sections .s-pad {
+  padding-block: clamp(5rem, 9vw, 7.5rem);
+}
+
+.home-sections .s-pad > .container {
+  padding-inline: max(1.25rem, calc(var(--bs-gutter-x) / 2));
+}
+
+/* ---------- Home: favorite rooms ---------- */
 .who-grid {
   position: relative;
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
-  gap: 1.75rem;
-  align-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2vw, 2rem);
+  align-items: stretch;
 }
 
 .who-quote {
@@ -170,9 +179,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 17.5rem;
-  margin-right: -5.5rem;
-  padding: 2.75rem 6.5rem 2.75rem 2.6rem;
+  padding: clamp(1.25rem, 2vw, 2rem);
   border-radius: 34px;
   background: var(--site-dark);
   color: #fff;
@@ -205,6 +212,8 @@
 .who-photo {
   z-index: 1;
   display: block;
+  width: 100%;
+  min-width: 0;
   aspect-ratio: 1 / 1.02;
   color: #fff;
   text-decoration: none;
@@ -252,16 +261,17 @@
   font-size: 1rem;
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
   .who-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .who-photo {
+    aspect-ratio: 4 / 3;
   }
 
   .who-quote {
-    grid-column: 1 / -1;
-    margin: 0;
-    padding: 2.5rem;
-    min-height: 0;
+    order: 1;
   }
 }
 
@@ -648,7 +658,7 @@
   grid-template-columns: 0.55fr 1fr 1fr;
   gap: 1.5rem;
   align-items: center;
-  padding: 0 0 0 0;
+  padding: 1.25rem;
 }
 
 .testi-card {
@@ -667,9 +677,6 @@
 
 .testi-card:nth-child(2) {
   grid-column: 3;
-  margin-top: -1rem;
-  margin-right: -0.5rem;
-  padding: 2.1rem 2.1rem;
 }
 
 .testi-card:only-child {
@@ -744,14 +751,12 @@
     position: static;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 1.25rem;
-    margin-top: -3rem;
-    padding: 0 0.75rem;
+    margin-top: 1.25rem;
+    padding: 0;
   }
 
-  .testi-card:nth-child(2) {
-    margin: 0;
-  }
 }
 
 /* ---------- Call to action ---------- */
@@ -856,6 +861,58 @@
 
 [data-bs-theme="dark"] .site .tag-pill.soft {
   color: var(--accent-light);
+}
+
+/* The landing gallery intro shares its row with the arrow, even when the title wraps. */
+.home-sections .g-big {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.125rem, 2.5vw, 2rem);
+}
+
+.home-sections .g-big-text,
+.home-sections .g-go {
+  position: relative;
+  inset: auto;
+}
+
+.home-sections .g-go {
+  flex: none;
+  width: clamp(2.75rem, 5vw, 4.5rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+@media (max-width: 991.98px) {
+  .home-sections .g-b3 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .home-sections .gallery-grid {
+    gap: 1rem;
+    grid-auto-rows: minmax(12rem, auto);
+  }
+
+  .home-sections .g-label {
+    padding-inline: 1rem;
+  }
+
+  .home-sections .g-big-text .display-font {
+    font-size: 1.5rem;
+  }
+
+  .home-sections .container > .mb-5 {
+    margin-bottom: 2rem !important;
+  }
+
+  .home-sections .service-card,
+  .home-sections .why-card {
+    padding: 2rem 1.5rem;
+  }
 }
 
 /* ---------- About ---------- */
