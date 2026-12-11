@@ -1411,6 +1411,9 @@
 .list-card-summary p svg { flex: none; align-self: center; }
 .list-card-summary .badge { padding: 0.5rem 0.75rem; }
 
+.list-card-price { color: #000; }
+[data-bs-theme="dark"] .list-card-price { color: var(--bs-body-color); }
+
 .list-card-footer {
   align-items: center;
   padding: 0.875rem var(--card-inset);

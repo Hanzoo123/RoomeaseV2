@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Heart } from 'lucide-react'
 import { useData } from '../../context/DataContext'
-import { rentLabel } from '../../data/mockData'
+import { distanceKm, formatDistance, rentLabel, VSU_COORDS } from '../../data/mockData'
 import { ListingsLoading } from '../../components/listings/ListingsStatus'
-import RoomCard from '../../components/listings/RoomCard'
+import { matchListingRooms } from '../../data/rooms'
+import { RoomListCard } from '../../components/listings/RoomCard'
 import { EmptyState, ListingImage, PageHeader, SectionHeader } from '../../components/ui'
 
 export default function MyFavorites() {
@@ -18,10 +19,15 @@ export default function MyFavorites() {
         {!listingsReady ? (
           <ListingsLoading count={Math.min(Math.max(favorites.length, 1), 3)} />
         ) : saved.length > 0 ? (
-          <div className="row g-4">
+          <div className="room-results-grid">
             {saved.map((listing) => (
-              <div key={listing.id} className="col-sm-6 col-xl-4">
-                <RoomCard listing={listing} isFavorite onToggleFavorite={toggleFavorite} />
+              <div key={listing.id}>
+                <RoomListCard
+                  listing={matchListingRooms(listing, {})}
+                  isFavorite
+                  onToggleFavorite={toggleFavorite}
+                  distance={`${formatDistance(distanceKm(listing.coords, VSU_COORDS))} from VSU`}
+                />
               </div>
             ))}
           </div>

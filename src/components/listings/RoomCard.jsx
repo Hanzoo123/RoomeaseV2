@@ -155,7 +155,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
   )
 }
 
-// The public result previews the room selected by the current search.
+// The listing card previews the room selected by the current search.
 export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
@@ -190,7 +190,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
           {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
         </div>
         <div className="mt-auto">
-          <strong className="fs-4 text-primary">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
+          <strong className="fs-4 list-card-price">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
           {rent != null && <> / month<small className="d-block text-body-secondary">Starting price</small></>}
         </div>
       </div>

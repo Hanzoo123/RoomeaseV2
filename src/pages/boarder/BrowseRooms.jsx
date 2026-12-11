@@ -6,7 +6,7 @@ import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, ROOM_TYPES, VSU_COORDS } from '../../data/mockData'
 import { matchListingRooms } from '../../data/rooms'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
-import RoomCard, { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
+import { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
 import useMyLocation from '../../components/map/useMyLocation'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
 import { STAY_OPTIONS, WITHIN_OPTIONS } from '../../components/listings/filterOptions'
@@ -338,24 +338,11 @@ export default function BrowseRooms() {
         <Suspense fallback={<ListingsLoading count={3} />}>
           <ResultsMap listings={results} distanceOf={distanceOf} originLabel={origin.label} myLocation={filters.from === 'me' ? position : null} />
         </Suspense>
-      ) : results.length > 0 && paths.isPublic ? (
+      ) : results.length > 0 ? (
         <div className="room-results-grid stagger">
           {results.map((listing) => (
             <div key={listing.id}>
               <RoomListCard
-                listing={listing}
-                isFavorite={favorites.includes(listing.id)}
-                onToggleFavorite={toggleFavorite}
-                distance={distanceText(listing)}
-              />
-            </div>
-          ))}
-        </div>
-      ) : results.length > 0 ? (
-        <div className="row g-4 stagger">
-          {results.map((listing) => (
-            <div key={listing.id} className="col-sm-6 col-xl-4">
-              <RoomCard
                 listing={listing}
                 isFavorite={favorites.includes(listing.id)}
                 onToggleFavorite={toggleFavorite}
