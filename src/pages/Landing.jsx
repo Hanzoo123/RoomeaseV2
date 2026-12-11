@@ -76,18 +76,16 @@ function Hero({ stats }) {
           Find a <span>boarding house</span> that feels like <span>home.</span>
         </h1>
         <p className="lede">Compare rooms near VSU and the town center, read reviews from real boarders, and reserve online in minutes.</p>
-        <div className="d-flex flex-wrap gap-3 mt-4">
-          <PillLink to="/rooms" arrow>
-            Find a place to stay
-          </PillLink>
-          <PillLink to="/signup" variant="light">
-            Get started
-          </PillLink>
-        </div>
         <HeroSearch />
+        <div className="hero-links">
+          <Link to="/rooms" viewTransition>Browse all rooms</Link>
+          <Link to="/signup" viewTransition>Get started</Link>
+        </div>
         <p className="hero-proof">
-          <Star size={16} fill="currentColor" aria-hidden="true" />
-          <strong>{stats.rating.toFixed(1)}</strong> average rating <span aria-hidden="true">·</span> <strong>{stats.reviews}</strong> verified reviews <span aria-hidden="true">·</span> Free for boarders
+          {stats.reviews > 0 && (
+            <span><Star size={16} fill="currentColor" aria-hidden="true" /> <strong>{stats.rating.toFixed(1)}</strong> from {stats.reviews} verified {stats.reviews === 1 ? 'review' : 'reviews'}</span>
+          )}
+          <span>Free for boarders</span>
         </p>
       </div>
     </header>
