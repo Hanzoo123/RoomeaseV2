@@ -122,7 +122,7 @@ function route_listing($params)
       'capacity' => (int) $room['capacity'],
       'slotsTaken' => (int) $room['slots_taken'],
       'freeSlots' => $free,
-      'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
+      'availabilityConfirmedAt' => !empty($room['availability_confirmed_at']) ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
       'isOpen' => (bool) $room['is_open'],
       'description' => $room['description'],
       'photos' => $roomPhotos[$room['room_id']] ?? [],
@@ -256,8 +256,8 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
   $types = $grouped("SELECT r.boarding_house_id AS id, t.room_type_name AS name, COUNT(*) AS n FROM rooms r
     JOIN room_types t ON t.room_type_id = r.room_type_id WHERE r.boarding_house_id IN ($in)
     GROUP BY r.boarding_house_id, t.room_type_id ORDER BY n DESC, t.room_type_id");
-  $roomOptions = $grouped("SELECT r.boarding_house_id AS id, r.room_id, r.name, t.room_type_name, r.monthly_rent, r.capacity, r.slots_taken, r.is_open,
-      r.updated_at, r.availability_confirmed_at, r.move_in_advance, r.move_in_deposit, r.move_in_fees
+  // Older installations may lack the optional availability and move-in columns.
+  $roomOptions = $grouped("SELECT r.*, r.boarding_house_id AS id, t.room_type_name
     FROM rooms r JOIN room_types t ON t.room_type_id = r.room_type_id
     WHERE r.boarding_house_id IN ($in) ORDER BY r.monthly_rent, r.room_id");
   $amenities = $grouped("SELECT ba.boarding_house_id AS id, a.amenity_name AS name FROM boarding_house_amenities ba
@@ -294,7 +294,7 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
         'type' => $room['room_type_name'],
         'rent' => (int) round($room['monthly_rent']),
         'freeSlots' => $room['is_open'] ? max(0, $room['capacity'] - $room['slots_taken']) : 0,
-        'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
+        'availabilityConfirmedAt' => !empty($room['availability_confirmed_at']) ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
         'updatedAt' => $room['updated_at'],
         'moveInCosts' => public_room_move_in_costs($room),
       ], $roomOptions[$id] ?? []),

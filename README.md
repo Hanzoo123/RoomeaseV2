@@ -44,6 +44,8 @@ More landlords for testing: `rosa@roomease.ph` and `ramon@roomease.ph` (password
 If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP then shows the new version.
 
 **Updating an existing database?** Run `php backend/tools/upgrade-room-options.php` from the project folder before serving the updated app. On WAMP, use the PHP executable from your WAMP PHP folder if `php` is unavailable on your PATH. This adds nullable room fields for availability confirmation and move-in costs and keeps your data. The tool can be run again safely. A fresh import already includes these fields. Reimporting `database/roomease.sql` replaces existing data.
+On InfinityFree, export a backup in phpMyAdmin, select the existing RoomEase database, then import [upgrade-room-options.sql](database/upgrade-room-options.sql) instead of running the PHP command. FTP deployments do not update the database.
+
 
 ### Email (Gmail): reset codes and decisions
 

@@ -272,7 +272,7 @@ function own_listings($landlordId, $listingId = null)
       'slotsTaken' => (int) $room['slots_taken'],
       'freeSlots' => $room['is_open'] ? max(0, $room['capacity'] - $room['slots_taken']) : 0,
       'isOpen' => (bool) $room['is_open'],
-      'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
+      'availabilityConfirmedAt' => !empty($room['availability_confirmed_at']) ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
       'description' => $room['description'],
       // Pending or accepted requests: such a room can be closed but not deleted.
       'coverPath' => $covers[$room['room_id']][0]['path'] ?? null,
