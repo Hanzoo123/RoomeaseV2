@@ -46,6 +46,7 @@ function toPayload(fields, existing) {
     visitorsAllowed: fields.visitorsAllowed,
     cookingAllowed: fields.cookingAllowed,
     petsAllowed: fields.petsAllowed,
+    originalOpen: existing && Object.fromEntries(existing.rooms.map((room) => [room.id, room.isOpen])),
     originalRents: existing && Object.fromEntries(existing.rooms.map((room) => [room.id, room.rent])),
     originalOccupancy: existing && Object.fromEntries(existing.rooms.map((room) => [room.id, room.slotsTaken])),
     rooms: fields.rooms.map((room) => ({

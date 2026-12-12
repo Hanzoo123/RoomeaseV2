@@ -32,6 +32,7 @@ require '/app/backend/api/index.php';
 PHP
 cat >"$fixture/mail.php" <<'PHP'
 <?php
+function mail_enabled() { return false; } // Decision emails are disabled in this fixture.
 function send_mail($to, $subject, $text, $html = null)
 {
   return file_put_contents('/tmp/qa-mail', json_encode([$to, $subject, $text]) . "\n", FILE_APPEND | LOCK_EX) !== false;
@@ -48,3 +49,4 @@ docker exec "$api_id" curl --noproxy '*' --retry 5 --retry-connrefused -fsS -o /
 docker exec "$api_id" php /app/tests/account-security.test.php
 docker exec "$api_id" php /app/tests/avatar-storage.test.php
 docker exec "$api_id" php /app/tests/booking-inventory.test.php
+docker exec "$api_id" php /app/tests/listing-inbox.test.php

@@ -70,6 +70,17 @@ function route_delete_listing($params)
   $pdo = db();
   ensure_stays();
   $pdo->beginTransaction();
+  // Decisions and new reservations also lock the house before committing.
+  $lock = $pdo->prepare('SELECT boarding_house_id FROM boarding_houses WHERE boarding_house_id = ? FOR UPDATE');
+  $lock->execute([$id]);
+  $arrivals = $pdo->prepare("SELECT v.reservation_id FROM reservations v JOIN rooms r USING (room_id)
+    LEFT JOIN room_stays s USING (reservation_id)
+    WHERE r.boarding_house_id = ? AND v.status = 'accepted' AND s.moved_out_at IS NULL LIMIT 1 FOR UPDATE");
+  $arrivals->execute([$id]);
+  if ($arrivals->fetchColumn()) {
+    $pdo->rollBack();
+    fail(409, 'This listing has an approved arrival or an active stay. Open the room to resolve the arrival or record move-out before deleting the listing.');
+  }
   // Requests still waiting are declined; their boarders are told afterwards.
   $stmt = $pdo->prepare("SELECT v.reservation_id, v.boarder_id, r.name AS room FROM reservations v JOIN rooms r ON r.room_id = v.room_id
     WHERE v.status = 'pending' AND r.boarding_house_id = ? FOR UPDATE");
@@ -400,6 +411,7 @@ function read_listing_form($user, $existing)
     }
   }
 
+  $form['originalOpen'] = $body['originalOpen'] ?? [];
   $form['originalRents'] = $body['originalRents'] ?? [];
   $form['originalOccupancy'] = $body['originalOccupancy'] ?? null;
   $form['rooms'] = read_rooms($body['rooms'] ?? null, $existing, $errors);
@@ -533,9 +545,9 @@ function read_photos($photos, $existing, &$errors, $roomId = null)
 }
 
 // Merge the original form values with the inventory under the room locks.
-function merge_listing_inventory($listingId, &$rooms, $original, $originalRents)
+function merge_listing_inventory($listingId, &$rooms, $original, $originalRents, $originalOpen)
 {
-  $q = db()->prepare('SELECT room_id, slots_taken, monthly_rent FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
+  $q = db()->prepare('SELECT room_id, slots_taken, monthly_rent, is_open FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
   $q->execute([$listingId]);
   $current = array_column($q->fetchAll(), null, 'room_id');
   $conflict = 'Room inventory changed. Reload the listing before editing bed counts.';
@@ -544,6 +556,13 @@ function merge_listing_inventory($listingId, &$rooms, $original, $originalRents)
     $id = $room['id'];
     if (!$id) continue;
     if (!isset($current[$id])) fail(409, $conflict);
+    $liveOpen = (bool) $current[$id]['is_open'];
+    $beforeOpen = $originalOpen[$id] ?? null;
+    if ((bool) $room['isOpen'] === $beforeOpen) {
+      $room['isOpen'] = (int) $liveOpen;
+    } elseif ((bool) $room['isOpen'] !== $liveOpen && $beforeOpen !== $liveOpen) {
+      fail(409, 'Reload the listing before changing room availability.');
+    }
     $storedRent = $current[$id]['monthly_rent'];
     $liveRent = (int) round($storedRent);
     $beforeRent = $originalRents[$id] ?? null;
@@ -588,7 +607,7 @@ function save_listing_atomically($form, $saveHouse)
     $add = $pdo->prepare('INSERT INTO boarding_house_utilities (boarding_house_id, utility_id, billing_policy) VALUES (?, ?, ?)');
     foreach ($form['utilities'] as $utilityId => $billing) $add->execute([$id, $utilityId, $billing]);
 
-    if ($form['id']) merge_listing_inventory($id, $form['rooms']['list'], $form['originalOccupancy'], $form['originalRents']);
+    if ($form['id']) merge_listing_inventory($id, $form['rooms']['list'], $form['originalOccupancy'], $form['originalRents'], $form['originalOpen']);
     $roomFiles = save_rooms($id, $form['rooms']);
     $oldFiles = save_photos($id, $form['photos'], $newFiles);
     $pdo->commit();

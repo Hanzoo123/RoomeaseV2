@@ -555,6 +555,8 @@ CREATE TABLE conversations (
     boarder_id          INT NOT NULL,
     landlord_id         INT NOT NULL,
     -- Read markers per side, for the unread badges.
+    boarder_read_id     BIGINT NULL,
+    landlord_read_id    BIGINT NULL,
     boarder_last_read   TIMESTAMP NULL DEFAULT NULL,
     landlord_last_read  TIMESTAMP NULL DEFAULT NULL,
     -- When the boarder was last emailed about a landlord's message: one email until they read it.

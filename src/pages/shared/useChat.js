@@ -26,12 +26,14 @@ export default function useChat(conversation) {
     // Only fetched batches move the cursor. A sent message may follow an unseen reply.
     let after = 0
     const load = async () => {
-      const result = await fetchMessages(latest.current, after, document.visibilityState === 'visible')
+      const visible = document.visibilityState === 'visible'
+      const result = await fetchMessages(latest.current, after, visible)
       if (!active) return
       if (!result.ok) {
         setState((current) => ({ ...current, id, ready: true, error: current.id === id && current.messages.length ? '' : result.error }))
         return
       }
+      if (visible && result.messages.length < 500) noteChat(id, { unread: 0 })
       const newest = result.messages.at(-1)
       if (newest && newest.id > after) {
         after = newest.id
@@ -63,7 +65,7 @@ export default function useChat(conversation) {
     const result = await postMessage(latest.current, text)
     if (result.ok) {
       setState((current) => (current.messages.some((message) => message.id === result.message.id) ? current : { ...current, messages: [...current.messages, result.message] }))
-      noteChat(id, { lastMessage: result.message, unread: 0 })
+      noteChat(id, { lastMessage: result.message })
     }
     return result
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, LoaderCircle, MessageCircle, Send } from 'lucide-react'
+import { USE_API } from '../../config/api'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
@@ -73,7 +74,7 @@ function Thread({ conversation, role }) {
     markRead.current = markConversationRead
   })
   useEffect(() => {
-    markRead.current(conversation.id)
+    if (!USE_API) markRead.current(conversation.id)
   }, [conversation.id, messageCount])
 
   // Opening a chat jumps to the newest message; a message that arrives while it is open is

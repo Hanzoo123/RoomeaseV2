@@ -55,11 +55,11 @@ export async function postMessage(conversation, text) {
   return response.ok ? { ok: true, message: toAppMessage(response.data.message, conversation.people) } : response
 }
 
-export const markConversationSeen = (conversation) => api(`/conversations/${conversation.id}/read`, { method: 'POST' })
-
 // { notifications: [{ id, title, body, link, read, date }], unread }
 const notifications = (response) => (response.ok ? { ok: true, data: response.data } : response)
 export const fetchNotifications = async () => notifications(await api('/notifications'))
+export const fetchUnreadNotifications = async (before) =>
+  notifications(await api('/notifications?unread=1' + (before ? `&before=${before}` : '')))
 export const readNotification = async (id) => notifications(await api(`/notifications/${id}/read`, { method: 'POST' }))
 export const readAllNotifications = async () => notifications(await api('/notifications/read-all', { method: 'POST' }))
 export const dismissNotification = async (id) => notifications(await api(`/notifications/${id}`, { method: 'DELETE' }))

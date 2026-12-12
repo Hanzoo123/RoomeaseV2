@@ -10,6 +10,25 @@ const CONTACT_TOPICS = ['A listing is wrong', 'My account', 'Listing my boarding
 
 // ---------- Conversations ----------
 
+// Existing installations retain their timestamp-based history until the next read.
+function ensure_chat_cursors()
+{
+  static $ready = false;
+  if ($ready) return;
+  try {
+    db()->query('SELECT boarder_read_id, landlord_read_id FROM conversations LIMIT 0');
+  } catch (PDOException $error) {
+    if ($error->getCode() !== '42S22') throw $error;
+    try {
+      db()->exec('ALTER TABLE conversations ADD boarder_read_id BIGINT NULL, ADD landlord_read_id BIGINT NULL');
+    } catch (PDOException $race) {
+      if (($race->errorInfo[1] ?? null) != 1060) throw $race;
+      db()->query('SELECT boarder_read_id, landlord_read_id FROM conversations LIMIT 0');
+    }
+  }
+  $ready = true;
+}
+
 // GET /conversations: newest activity first, each with its last message and unread count.
 function route_conversations()
 {
@@ -54,7 +73,6 @@ function route_conversation_messages($params)
 {
   $user = require_user();
   $conversation = conversation_or_404($params['id'], $user);
-  if (($_GET['seen'] ?? '') === '1') mark_read($conversation, $user);
   $after = max(0, (int) ($_GET['after'] ?? 0));
   if ($after) {
     $stmt = db()->prepare('SELECT * FROM messages WHERE conversation_id = ? AND message_id > ? ORDER BY message_id LIMIT 500');
@@ -63,8 +81,14 @@ function route_conversation_messages($params)
     $stmt = db()->prepare('SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? ORDER BY message_id DESC LIMIT 500) newest ORDER BY message_id');
     $stmt->execute([$conversation['conversation_id']]);
   }
+  $rows = $stmt->fetchAll();
+  if (($_GET['seen'] ?? '') === '1') {
+    $through = $rows ? (int) $rows[count($rows) - 1]['message_id'] : $after;
+    // Bound client-supplied cursors to a real message in this conversation.
+    mark_read($conversation, $user, $through);
+  }
   ok([
-    'messages' => array_map('public_message', $stmt->fetchAll()),
+    'messages' => array_map('public_message', $rows),
     // When the other person last opened the chat (for "Seen").
     'otherLastRead' => iso_or_null($conversation[$conversation['boarder_id'] == $user['user_id'] ? 'landlord_last_read' : 'boarder_last_read']),
   ]);
@@ -82,9 +106,12 @@ function route_send_message($params)
   $stmt->execute([$user['user_id']]);
   if ($stmt->fetchColumn() >= MESSAGES_PER_MINUTE) fail(429, 'You’re sending messages very quickly. Please wait a minute.');
 
+  db()->beginTransaction();
+  // Commit messages in ID order within a thread, including simultaneous sends.
+  db()->prepare('SELECT conversation_id FROM conversations WHERE conversation_id = ? FOR UPDATE')->execute([$conversation['conversation_id']]);
   db()->prepare('INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)')->execute([$conversation['conversation_id'], $user['user_id'], $text]);
   $id = (int) db()->lastInsertId();
-  mark_read($conversation, $user);
+  db()->commit();
   // A landlord's message reaches the boarder by email too, if they're away (see emails.php).
   if ((int) $user['user_id'] === (int) $conversation['landlord_id']) email_new_message(db(), $id);
   $stmt = db()->prepare('SELECT * FROM messages WHERE message_id = ?');
@@ -100,10 +127,17 @@ function route_read_conversation($params)
   ok(null);
 }
 
-function mark_read($conversation, $user)
+function mark_read($conversation, $user, $through = null)
 {
-  $column = $conversation['boarder_id'] == $user['user_id'] ? 'boarder_last_read' : 'landlord_last_read';
-  db()->prepare("UPDATE conversations SET $column = NOW() WHERE conversation_id = ?")->execute([$conversation['conversation_id']]);
+  ensure_chat_cursors();
+  $side = $conversation['boarder_id'] == $user['user_id'] ? 'boarder' : 'landlord';
+  $id = $conversation['conversation_id'];
+  $limit = $through === null ? '' : ' AND message_id <= ?';
+  $stmt = db()->prepare("UPDATE conversations SET {$side}_last_read = NOW(),
+    {$side}_read_id = GREATEST(COALESCE({$side}_read_id, 0),
+      COALESCE((SELECT MAX(message_id) FROM messages WHERE conversation_id = ?$limit), 0))
+    WHERE conversation_id = ?");
+  $stmt->execute($through === null ? [$id, $id] : [$id, $through, $id]);
 }
 
 // One of the signed-in person's conversations, or a 404.
@@ -116,13 +150,15 @@ function conversation_or_404($id, $user)
 
 function load_conversations($where, $args, $user)
 {
+  ensure_chat_cursors();
   $me = (int) $user['user_id'];
   $stmt = db()->prepare("SELECT c.*, b.name AS listing_name, b.landlord_id AS owner_id,
       bu.first_name AS b_first, bu.last_name AS b_last, bu.email AS b_email, bu.avatar_path AS b_avatar,
       lu.first_name AS l_first, lu.last_name AS l_last, lu.email AS l_email, lu.avatar_path AS l_avatar,
       lm.message_id AS last_id, lm.sender_id AS last_sender, lm.body AS last_body, lm.created_at AS last_at,
       (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.conversation_id AND (m.sender_id IS NULL OR m.sender_id <> ?)
-        AND m.created_at > COALESCE(IF(c.boarder_id = ?, c.boarder_last_read, c.landlord_last_read), '1970-01-02')) AS unread
+        AND COALESCE(m.message_id > IF(c.boarder_id = ?, c.boarder_read_id, c.landlord_read_id),
+          m.created_at > COALESCE(IF(c.boarder_id = ?, c.boarder_last_read, c.landlord_last_read), '1970-01-02'))) AS unread
     FROM conversations c
     JOIN boarding_houses b ON b.boarding_house_id = c.boarding_house_id
     JOIN users bu ON bu.user_id = c.boarder_id
@@ -130,7 +166,7 @@ function load_conversations($where, $args, $user)
     LEFT JOIN messages lm ON lm.message_id = (SELECT MAX(m2.message_id) FROM messages m2 WHERE m2.conversation_id = c.conversation_id)
     WHERE $where
     ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.conversation_id DESC");
-  $stmt->execute(array_merge([$me, $me], $args));
+  $stmt->execute(array_merge([$me, $me, $me], $args));
   return array_map(function ($row) {
     $landlord = ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'email' => $row['l_email'], 'avatarPath' => $row['l_avatar']];
     return [
@@ -162,7 +198,7 @@ function iso_or_null($value)
 function route_notifications()
 {
   $user = require_user();
-  ok(notification_list($user));
+  ok(notification_list($user, ($_GET['unread'] ?? '') === '1', max(0, (int) ($_GET['before'] ?? 0))));
 }
 
 // POST /notifications/{id}/read
@@ -189,17 +225,31 @@ function route_delete_notification($params)
   ok(notification_list($user));
 }
 
-function notification_list($user)
+function notification_list($user, $onlyUnread = false, $before = 0)
 {
-  $stmt = db()->prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, notification_id DESC LIMIT 100');
-  $stmt->execute([$user['user_id']]);
+  $args = [$user['user_id']];
+  $where = 'user_id = ?';
+  if ($onlyUnread) {
+    $where .= ' AND is_read = 0';
+    if ($before) {
+      $where .= ' AND notification_id < ?';
+      $args[] = $before;
+    }
+  }
+  $order = $onlyUnread ? 'notification_id DESC' : 'created_at DESC, notification_id DESC';
+  $stmt = db()->prepare("SELECT * FROM notifications WHERE $where ORDER BY $order LIMIT 101");
+  $stmt->execute($args);
+  $rows = $stmt->fetchAll();
+  $more = count($rows) > 100;
+  if ($more) array_pop($rows);
   $unread = db()->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0');
   $unread->execute([$user['user_id']]);
   return [
     'notifications' => array_map(function ($row) {
       // link: a page of the app, e.g. "/landlord/reservations" or "/landlord/listings/12".
       return ['id' => (int) $row['notification_id'], 'title' => $row['title'], 'body' => $row['body'], 'link' => $row['link'], 'read' => (bool) $row['is_read'], 'date' => iso_or_null($row['created_at'])];
-    }, $stmt->fetchAll()),
+    }, $rows),
+    'nextBefore' => $onlyUnread && $more ? (int) $rows[99]['notification_id'] : null,
     'unread' => (int) $unread->fetchColumn(),
   ];
 }

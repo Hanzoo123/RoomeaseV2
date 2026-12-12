@@ -22,7 +22,6 @@ import {
   dismissNotification,
   fetchConversations,
   fetchNotifications,
-  markConversationSeen,
   openConversation,
   readAllNotifications,
   readNotification,
@@ -508,7 +507,7 @@ export function DataProvider({ children }) {
             if (before.rent !== latest.rent && rent !== latest.rent) {
               return { ok: false, error: 'Room rent changed. Reload the listing before editing the price.' }
             }
-            rooms.push({ ...room, slotsTaken: taken, rent })
+            rooms.push({ ...room, slotsTaken: taken, rent, isOpen: room.isOpen === before.isOpen ? latest.isOpen : room.isOpen })
           }
         }
         return { ok: true, id: saveListing(actor, { ...fields, rooms }, existing?.id), resubmitted: existing?.approval === 'Rejected' }
@@ -543,6 +542,10 @@ export function DataProvider({ children }) {
   const deleteOwnListing = useCallback(
     async (actor, listing) => {
       if (!USE_API) {
+        const incoming = state.reservations.filter((r) => r.listingId === listing.id)
+        if (incoming.some((r) => r.status === 'Approved' && r.stayStatus !== 'moved_out')) {
+          return { ok: false, error: 'This listing has an approved arrival or an active stay. Open the room to resolve the arrival or record move-out before deleting the listing.' }
+        }
         deleteListing(actor, listing.id)
         return { ok: true }
       }
@@ -554,7 +557,7 @@ export function DataProvider({ children }) {
       }
       return result
     },
-    [deleteListing, mutateMine, reloadPublic],
+    [state.reservations, deleteListing, mutateMine, reloadPublic],
   )
 
   // The change shows at once; the server's answer then replaces it (only the latest answer
@@ -743,24 +746,12 @@ export function DataProvider({ children }) {
       }),
     [mutateConversations],
   )
-  const markChatRead = useCallback(
-    (conversationId) => {
-      noteChat(conversationId, { unread: 0 })
-      markConversationSeen({ id: conversationId })
-    },
-    [noteChat],
-  )
-
-  // Notification changes show at once; the server's list then replaces it.
   const changeNotifications = useCallback(
-    async (recipe, call) => {
-      mutateNotifications((data) => {
-        const list = recipe(data.notifications)
-        return { notifications: list, unread: list.filter((item) => !item.read).length }
-      })
+    async (call) => {
       const result = await call()
       if (result.ok) mutateNotifications(() => result.data)
       else reloadNotifications()
+      return result
     },
     [mutateNotifications, reloadNotifications],
   )
@@ -923,11 +914,11 @@ export function DataProvider({ children }) {
         ),
       sendMessage: (conversationId, text) => sendMessage(userId, conversationId, text),
       noteChat,
-      markConversationRead: (conversationId) => (USE_API ? markChatRead(conversationId) : markConversationRead(userId, conversationId)),
+      markConversationRead: (conversationId) => markConversationRead(userId, conversationId),
       markNotificationRead: (id) =>
-        USE_API ? changeNotifications((list) => list.map((item) => (item.id === id ? { ...item, read: true } : item)), () => readNotification(id)) : markNotificationRead(id),
-      markAllRead: () => (USE_API ? changeNotifications((list) => list.map((item) => ({ ...item, read: true })), readAllNotifications) : markAllRead(myNotificationIds)),
-      deleteNotification: (id) => (USE_API ? changeNotifications((list) => list.filter((item) => item.id !== id), () => dismissNotification(id)) : deleteNotification(id)),
+        USE_API ? changeNotifications(() => readNotification(id)) : markNotificationRead(id),
+      markAllRead: () => (USE_API ? changeNotifications(readAllNotifications) : markAllRead(myNotificationIds)),
+      deleteNotification: (id) => (USE_API ? changeNotifications(() => dismissNotification(id)) : deleteNotification(id)),
       // Resolves to { ok } or { ok: false, error }.
       setPreferences: async (changes) => {
         if (USE_API) return updatePreferences(changes)
@@ -968,7 +959,6 @@ export function DataProvider({ children }) {
     openChat,
     sendMessage,
     noteChat,
-    markChatRead,
     markConversationRead,
     markNotificationRead,
     markAllRead,

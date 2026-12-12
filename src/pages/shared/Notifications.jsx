@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BellOff, CheckCheck } from 'lucide-react'
+import { USE_API } from '../../config/api'
+import { fetchUnreadNotifications } from '../../api/messages'
+import { useAuth } from '../../context/AuthContext'
+import usePolled from '../../context/usePolled'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { formatDateTime } from '../../data/mockData'
@@ -13,14 +17,31 @@ export default function Notifications() {
   const { notifications, notificationsReady, counts, markNotificationRead, markAllRead, deleteNotification } = useData()
   const [tab, setTab] = useState('All')
   const toast = useToast()
+  const { user } = useAuth()
+  const [pages, setPages] = useState([0])
+  const [revision, setRevision] = useState(0)
+  const before = pages.at(-1)
+  const paged = USE_API && tab === 'Unread'
+  const fetchPage = useCallback(() => fetchUnreadNotifications(before), [before])
+  const page = usePolled(paged ? `${user.id}/${before}/${revision}` : null, fetchPage)
+
+  async function applyChange(action) {
+    const result = await action
+    if (result?.ok === false) {
+      toast(result.error, 'error')
+      return false
+    }
+    setRevision((value) => value + 1)
+    return true
+  }
   // Dismissed rows collapse first, then really go.
   const [leaving, setLeaving] = useState(() => new Set())
 
   function dismiss(id) {
-    if (prefersReducedMotion()) return deleteNotification(id)
+    if (prefersReducedMotion()) return applyChange(deleteNotification(id))
     setLeaving((current) => new Set(current).add(id))
     setTimeout(() => {
-      deleteNotification(id)
+      applyChange(deleteNotification(id))
       setLeaving((current) => {
         const next = new Set(current)
         next.delete(id)
@@ -30,10 +51,10 @@ export default function Notifications() {
   }
 
   const sorted = [...notifications].sort((a, b) => b.date.localeCompare(a.date))
-  const visible = tab === 'Unread' ? sorted.filter((item) => !item.read) : sorted
+  const visible = paged ? (page.data?.notifications ?? []) : tab === 'Unread' ? sorted.filter((item) => !item.read) : sorted
 
   function open(item) {
-    if (!item.read) markNotificationRead(item.id)
+    if (!item.read) applyChange(markNotificationRead(item.id))
     if (item.link) navigate(item.link)
   }
 
@@ -48,8 +69,9 @@ export default function Notifications() {
           counts.notifications > 0 && (
             <button
               type="button"
-              onClick={() => {
-                markAllRead()
+              onClick={async () => {
+                if (!await applyChange(markAllRead())) return
+                setPages([0])
                 toast('All notifications marked as read.')
               }}
               className="btn btn-outline-secondary"
@@ -67,13 +89,15 @@ export default function Notifications() {
           { value: 'Unread', label: 'Unread', count: counts.notifications },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => { setPages([0]); setTab(next) }}
         label="Filter notifications"
       />
 
       <div className="mt-4">
-        {visible.length === 0 ? (
-          <EmptyState icon={BellOff} title={tab === 'Unread' ? 'No unread notifications' : 'No notifications yet'} body="Updates about your listings and reservations will appear here." />
+        {paged && !page.ready ? <PageSkeleton /> : paged && page.error ? (
+          <div role="alert">{page.error} <button className="btn btn-link" onClick={page.reload}>Try again</button></div>
+        ) : visible.length === 0 ? (
+          <EmptyState icon={BellOff} title={paged && before ? 'No older unread notifications' : tab === 'Unread' ? 'No unread notifications' : 'No notifications yet'} body="Updates about your listings and reservations will appear here." />
         ) : (
           <ul className="list-group shadow-sm rounded-4">
             {visible.map((item) => (
@@ -99,6 +123,12 @@ export default function Notifications() {
               </li>
             ))}
           </ul>
+        )}
+        {paged && (pages.length > 1 || page.data?.nextBefore) && (
+          <nav aria-label="Unread notification pages" className="d-flex gap-2 mt-3">
+            {pages.length > 1 && <button className="btn btn-outline-secondary" onClick={() => setPages(pages.slice(0, -1))}>Newer notifications</button>}
+            {page.data?.nextBefore && <button className="btn btn-outline-secondary" onClick={() => setPages([...pages, page.data.nextBefore])}>Older notifications</button>}
+          </nav>
         )}
       </div>
     </div>
