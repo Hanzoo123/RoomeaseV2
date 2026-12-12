@@ -8,7 +8,7 @@ import { useData } from '../context/DataContext'
 import { availabilityOf, distanceKm, formatDistance, formatPeso, LOCATIONS, rentLabel, VSU_COORDS } from '../data/mockData'
 import StreetArt from '../components/illustrations/StreetArt'
 import { ListingsLoading } from '../components/listings/ListingsStatus'
-import { ArrowLink, CountUp, Dots, Eyebrow, PillLink, photo } from '../components/site/SiteParts'
+import { ArrowLink, BannerPhoto, CountUp, Dots, Eyebrow, PillLink, photo } from '../components/site/SiteParts'
 import { CtaCard, Gallery, ServiceCards, WhyChoose } from '../components/site/Sections'
 import { Stars } from '../components/reviews/Stars'
 import { ListingImage } from '../components/ui'
@@ -18,10 +18,7 @@ function Hero({ stats }) {
   const banner = useBannerParallax()
   return (
     <header ref={banner} className="site-banner home-hero">
-      <div className="hero-image">
-        <img src={photo('pages/about-cta')} alt="" fetchPriority="high" decoding="async" />
-      </div>
-      <div className="shade" />
+      <BannerPhoto image={photo('pages/home-day-night')} dayNight />
       <div className="container body">
         <Eyebrow>Boarding houses in Baybay City, Leyte</Eyebrow>
         <h1>

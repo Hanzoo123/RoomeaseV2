@@ -12,6 +12,27 @@
   padding: 12rem 0 6.5rem;
 }
 
+/* Keep the facade to the right of the longer Home headline. */
+@media (min-width: 992px) {
+  .home-hero .day-night {
+    --scene-x: 44%;
+  }
+
+  .home-hero .day-night + .shade {
+    background:
+      linear-gradient(180deg, rgb(8 24 54 / 70%) 8%, transparent 40%),
+      linear-gradient(90deg, var(--site-dark), color-mix(in srgb, var(--site-dark) 82%, transparent) 51%, transparent 86%);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .home-hero .hero-image + .shade {
+    background:
+      linear-gradient(90deg, rgb(9 28 65 / 60%), transparent),
+      linear-gradient(180deg, rgb(9 28 65 / 55%), rgb(9 28 65 / 73%) 44%, rgb(9 28 65 / 36%) 70%, rgb(9 28 65 / 80%));
+  }
+}
+
 .home-hero h1 {
   font-size: clamp(2.6rem, 1.3rem + 4.2vw, 4.5rem);
   max-width: 46rem;
@@ -1212,53 +1233,6 @@
 }
 
 /* ---------- Find Place to Stay ---------- */
-/* Both exposures share one download. Each half fills the same parallax
-   frame, with a few pixels of bleed to keep the seam outside the banner. */
-.hero-image.day-night > img {
-  height: calc(240% + 12px);
-  bottom: -3px;
-  object-position: 72% 25%;
-  transform: translate3d(0, calc(50% + var(--shift, 0px)), 0);
-}
-
-.hero-image.day-night > .night {
-  object-position: 72% 75%;
-  transform: translate3d(0, var(--shift, 0px), 0);
-  opacity: 0;
-}
-
-[data-bs-theme="dark"] .day-night > .night {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .day-night > .night {
-    transition: opacity 900ms cubic-bezier(.4, 0, .2, 1);
-  }
-}
-
-.site-banner .day-night + .shade {
-  background:
-    linear-gradient(180deg, rgb(8 24 54 / 70%) 8%, transparent 44%),
-    linear-gradient(90deg, var(--site-dark), color-mix(in srgb, var(--site-dark) 85%, transparent) 45%, transparent 86%);
-}
-
-@media (max-width: 1199.98px) {
-  .site-banner .day-night + .shade {
-    background:
-      linear-gradient(180deg, rgb(8 24 54 / 64%), transparent 45%),
-      linear-gradient(95deg, var(--site-dark), rgb(9 28 65 / 72%) 62%, transparent);
-  }
-}
-
-@media (max-width: 991.98px) {
-  .site-banner .day-night + .shade {
-    background:
-      linear-gradient(90deg, rgb(9 28 65 / 62%), transparent),
-      linear-gradient(180deg, rgb(9 28 65 / 55%), rgb(9 28 65 / 73%) 44%, rgb(9 28 65 / 20%) 80%);
-  }
-}
-
 #room-results {
   scroll-margin-top: 6.5rem;
   outline: none;

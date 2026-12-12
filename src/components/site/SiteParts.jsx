@@ -35,12 +35,9 @@ export function PillLink({ to, state, variant = 'primary', small = false, arrow 
   )
 }
 
-// Photo banner at the top of an inner page: breadcrumb, serif title with one accent word, lede.
-export function PageBanner({ current, title, accent, lede, image, dayNight = false, children }) {
-  const banner = useBannerParallax()
+export function BannerPhoto({ image, dayNight = false }) {
   return (
-    <header ref={banner} className="site-banner">
-      {/* The banner photo is what the page paints first, so fetch it ahead of everything else. */}
+    <>
       {image && (
         <div className={dayNight ? 'hero-image day-night' : 'hero-image'}>
           <img src={image} alt="" fetchPriority="high" decoding="async" />
@@ -48,6 +45,16 @@ export function PageBanner({ current, title, accent, lede, image, dayNight = fal
         </div>
       )}
       <div className="shade" />
+    </>
+  )
+}
+
+// Photo banner at the top of an inner page: breadcrumb, serif title with one accent word, lede.
+export function PageBanner({ current, title, accent, lede, image, dayNight = false, children }) {
+  const banner = useBannerParallax()
+  return (
+    <header ref={banner} className="site-banner">
+      <BannerPhoto image={image} dayNight={dayNight} />
       <div className="container body">
         <nav className="crumbs" aria-label="Breadcrumb">
           <Link viewTransition to="/">Homepage</Link>
