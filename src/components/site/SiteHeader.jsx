@@ -20,8 +20,8 @@ export default function SiteHeader({ overlay }) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
-  // Once the banner starts to scroll away, the contact strip slides out and the bar turns solid.
-  const stuck = useScrolledPast(48) && overlay
+  // Keep the same navigation mounted as it settles into the floating bar.
+  const stuck = useScrolledPast(48)
 
   return (
     <header className={`site-header ${overlay ? 'is-overlay' : 'is-solid'} ${stuck ? 'is-stuck' : ''}`}>
@@ -53,7 +53,7 @@ export default function SiteHeader({ overlay }) {
       <div className="container">
         <div className="site-bar">
           <Link viewTransition to="/" className="site-logo" aria-label="RoomEase home" onClick={close}>
-            <Logo tone="light" />
+            <Logo tone={stuck ? 'brand' : 'light'} />
           </Link>
 
           <nav aria-label="Main" className="d-none d-xl-block mx-auto">
@@ -71,7 +71,7 @@ export default function SiteHeader({ overlay }) {
           <div className="site-actions">
             <ThemeToggle />
             {user ? (
-              <Link viewTransition to={`/${user.role}`} className="pill pill-light pill-sm hide-md">
+              <Link viewTransition to={`/${user.role}`} className={`pill ${stuck ? 'pill-primary' : 'pill-light'} pill-sm hide-md`}>
                 My dashboard
               </Link>
             ) : (
@@ -79,7 +79,7 @@ export default function SiteHeader({ overlay }) {
                 <Link viewTransition to="/login" className="site-link hide-md">
                   Sign in
                 </Link>
-                <Link viewTransition to="/signup" className="pill pill-light pill-sm hide-md">
+                <Link viewTransition to="/signup" className={`pill ${stuck ? 'pill-primary' : 'pill-light'} pill-sm hide-md`}>
                   Get started
                 </Link>
               </>

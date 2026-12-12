@@ -276,59 +276,98 @@
   color: #fff;
 }
 
-/* Over a banner the header is fixed. Scrolling past the top hides the contact strip (a translate
-   up by its own height) and fades in a solid bar behind the logo and menu, so nothing but
-   transform and opacity animates. */
-.site-header.is-overlay {
-  --topbar-h: 54px;
-  --bar-h: 96px;
-  --stuck-h: 72px;
-  --lift: calc(var(--topbar-h) + (var(--bar-h) - var(--stuck-h)) / 2);
-  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
-}
-
-.site-header.is-overlay::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  right: 0;
-  top: var(--lift);
-  height: var(--stuck-h);
-  background: var(--accent);
-  box-shadow: 0 8px 28px rgba(10, 28, 72, 0.28);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-}
-
-[data-bs-theme="dark"] .site .site-header.is-overlay::before {
-  background: var(--site-dark);
-}
-
-.site-header.is-stuck {
-  transform: translateY(calc(-1 * var(--lift)));
-}
-
-.site-header.is-stuck::before {
-  opacity: 1;
-}
-
-@media (max-width: 1199.98px) {
-  .site-header.is-overlay {
-    --bar-h: 78px;
-    --stuck-h: 64px;
-  }
+/* The solid header keeps its height in the document, including on room detail pages
+   where the section links stick immediately below it. */
+.site-header.is-overlay.is-stuck {
+  transform: translateY(-54px);
 }
 
 .site-header.is-solid {
   position: sticky;
-  background: var(--accent);
-  box-shadow: 0 8px 28px rgba(10, 28, 72, 0.28);
+  background-color: var(--accent);
 }
 
 [data-bs-theme="dark"] .site .site-header.is-solid {
-  background: var(--site-dark);
+  background-color: var(--site-dark);
+}
+
+.site .site-header.is-solid.is-stuck,
+[data-bs-theme="dark"] .site .site-header.is-solid.is-stuck {
+  background-color: transparent;
+}
+
+.site-header .site-bar {
+  position: relative;
+  isolation: isolate;
+}
+
+.site-header .site-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 1rem;
+  background-color: color-mix(in srgb, var(--site-surface) 95%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: 0 6px 22px rgba(15, 27, 51, 0.13);
+}
+
+@media (min-width: 1200px) {
+  .site-header.is-stuck .container:last-child {
+    max-width: 97%;
+  }
+}
+
+.site-header.is-stuck {
+  pointer-events: none;
+}
+
+.site-header.is-stuck :is(.site-bar, .site-menu) {
+  pointer-events: auto;
+}
+
+.site-header.is-stuck .site-bar {
+  padding-inline: clamp(0.9rem, 2vw, 2rem);
+}
+
+.site-header.is-stuck .site-bar::before {
+  inset-block: 0.4rem;
+  border-radius: 2rem;
+  opacity: 1;
+}
+
+.site-header.is-stuck .site-bar :is(.site-nav a, .site-link, .icon-btn, .site-burger) {
+  color: var(--ink);
+}
+
+.site-header.is-stuck .site-nav :is(a:hover, a.active) {
+  color: var(--bs-link-color);
+  border-bottom-color: currentColor;
+}
+
+.site-header.is-stuck .site-actions :is(.icon-btn, .site-burger):hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header {
+    transition: transform 320ms cubic-bezier(0.22, 0.8, 0.3, 1), background-color 220ms ease;
+  }
+
+  .site-header > .container:last-child {
+    transition: max-width 320ms cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+
+  .site-header .site-bar {
+    transition: padding-inline 320ms ease;
+  }
+
+  .site-header .site-bar::before {
+    transition: opacity 220ms ease, inset-block 320ms ease, border-radius 320ms ease;
+  }
 }
 
 .site-topbar {
@@ -535,6 +574,8 @@
 
   .site-menu {
     display: block;
+    max-height: calc(100dvh - 132px);
+    overflow-y: auto;
     margin: 0 0 1rem;
     padding: 0.75rem 1.25rem 1.25rem;
     border-radius: 24px;
@@ -562,6 +603,16 @@
   .site-menu a.m-link.active {
     color: #fff;
     border-bottom-color: var(--accent-light);
+  }
+}
+
+@media (max-width: 359.98px) {
+  .site-header .site-bar {
+    gap: 0.5rem;
+  }
+
+  .site-header .site-logo .brand-logo {
+    --logo-h: 36px;
   }
 }
 
