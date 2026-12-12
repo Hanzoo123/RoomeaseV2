@@ -72,7 +72,7 @@ export function PublicContainer() {
     <>
       {isList && <RoomsBanner />}
       <div className="container py-4 py-lg-5">
-        <div key={pathname}>
+        <div key={pathname} id={isList ? 'room-results' : undefined} tabIndex={isList ? -1 : undefined}>
           {isList ? (
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />

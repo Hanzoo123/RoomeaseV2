@@ -1212,6 +1212,11 @@
 }
 
 /* ---------- Find Place to Stay ---------- */
+#room-results {
+  scroll-margin-top: 6.5rem;
+  outline: none;
+}
+
 .browse-toolbar,
 .browse-tools {
   display: flex;

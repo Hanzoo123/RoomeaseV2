@@ -74,7 +74,7 @@ function seek(target, onSettled) {
 //   Back / Forward          -> where that page was left
 //   same page, new filters  -> stay put
 export function useScrollRestoration() {
-  const { key, pathname, hash } = useLocation()
+  const { key, pathname, hash, state } = useLocation()
   const navigationType = useNavigationType()
   const entry = useRef(key)
   const previousPath = useRef(null)
@@ -110,6 +110,17 @@ export function useScrollRestoration() {
     const done = () => {
       seeking.current = null
       positions.set(key, window.scrollY)
+    }
+
+    // Explicit search submissions can request a section without adding a hash
+    // or replaying the scroll on Back, reload, or unrelated filter changes.
+    const section = navigationType === 'REPLACE' && state?.scrollToId
+      ? document.getElementById(state.scrollToId)
+      : null
+    if (section) {
+      section.focus({ preventScroll: true })
+      section.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+      return
     }
 
     if (hash) {

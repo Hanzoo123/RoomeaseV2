@@ -79,7 +79,9 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
     event.preventDefault()
     const next = searchParams()
     const url = `/rooms${next.size ? `?${next}` : ''}`
-    navigate(url, params ? { replace: true, preventScrollReset: true } : { viewTransition: true })
+    navigate(url, params
+      ? { replace: true, state: { scrollToId: 'room-results' } }
+      : { viewTransition: true })
   }
 
   function close(group) {
