@@ -1720,6 +1720,8 @@
 
 /* Listing detail palette and surfaces */
 .site.listing-site {
+  /* Cover scrolling room rows in the gap between the floating bar and the sticky tabs. */
+  --scrolled-header-backdrop: var(--site-bg);
   --site-bg: #fff;
   --site-surface: #fff;
   --site-shadow: none;
@@ -1744,6 +1746,10 @@
   --listing-accent-hover: #1d4da4;
   --listing-link: #a4c3ff;
   --listing-link-rgb: 164, 195, 255;
+}
+
+.listing-site .site-header.is-solid.is-stuck {
+  pointer-events: auto;
 }
 
 .landing.listing-site .site-header.is-solid,

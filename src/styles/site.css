@@ -293,7 +293,7 @@
 
 .site .site-header.is-solid.is-stuck,
 [data-bs-theme="dark"] .site .site-header.is-solid.is-stuck {
-  background-color: transparent;
+  background-color: var(--scrolled-header-backdrop, transparent);
 }
 
 .site-header .site-bar {
