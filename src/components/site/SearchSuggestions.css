@@ -26,7 +26,7 @@
   border: 1px solid var(--line);
   border-top: 0;
   border-radius: 0 0 24px 24px;
-  background: light-dark(#f1f1f2, #252528);
+  background: #f1f1f2;
   color: var(--ink);
   box-shadow: 0 18px 50px #08173638;
   overflow: hidden;
@@ -66,7 +66,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  color: light-dark(#586475, #bfc3cd);
+  color: #586475;
   text-transform: uppercase;
   letter-spacing: .1em;
   font-size: .75rem;
@@ -75,7 +75,7 @@
 .suggestions-heading span {
   padding: 4px 10px;
   border-radius: 20px;
-  background: light-dark(#183253, #414147);
+  background: #183253;
   color: white;
   text-transform: none;
   letter-spacing: normal;
@@ -94,10 +94,16 @@
   position: relative;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: light-dark(#fff, #171719);
+  background: #fff;
   overflow: hidden;
   transition: border-color .2s, background .2s, opacity .16s, transform .2s;
 }
+/* Explicit theme colors keep the production build opaque in both modes. */
+[data-bs-theme="dark"] .hs-suggestions { background: #252528; }
+[data-bs-theme="dark"] .suggestions-heading { color: #bfc3cd; }
+[data-bs-theme="dark"] .suggestions-heading span { background: #414147; }
+:where([data-bs-theme="dark"]) .suggestion { background: #171719; }
+
 @starting-style {
   .suggestion { opacity: .4; transform: translateY(5px); }
 }
