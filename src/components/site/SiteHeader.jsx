@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Mail, MapPin, Menu, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -22,28 +22,35 @@ export default function SiteHeader({ overlay }) {
   const close = () => setOpen(false)
   // Keep the same navigation mounted as it settles into the floating bar.
   const stuck = useScrolledPast(48)
+  const [intro, setIntro] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntro(false), 2400)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   return (
     <header className={`site-header ${overlay ? 'is-overlay' : 'is-solid'} ${stuck ? 'is-stuck' : ''}`}>
       {overlay && (
-        <div className="container" inert={stuck}>
-          <div className="site-topbar">
-            <div className="inner">
-              <div className="group">
-                <a href="mailto:hello@roomease.ph">
-                  <Mail size={16} aria-hidden="true" />
-                  hello@roomease.ph
-                </a>
-                <span className="d-inline-flex align-items-center gap-2 d-none d-sm-inline-flex">
-                  <MapPin size={16} aria-hidden="true" />
-                  Baybay City, Leyte
-                </span>
-              </div>
-              <div className="group right">
-                <Link viewTransition to="/signup" state={{ role: 'landlord' }}>
-                  List your property
-                </Link>
-                <Link viewTransition to="/contact#faq">FAQ</Link>
+        <div className={intro ? 'contact-strip is-intro' : 'contact-strip'}>
+          <div className="container">
+            <div className="site-topbar">
+              <div className="inner">
+                <div className="group">
+                  <a href="mailto:hello@roomease.ph">
+                    <Mail size={16} aria-hidden="true" />
+                    hello@roomease.ph
+                  </a>
+                  <span className="d-inline-flex align-items-center gap-2 d-none d-sm-inline-flex">
+                    <MapPin size={16} aria-hidden="true" />
+                    Baybay City, Leyte
+                  </span>
+                </div>
+                <div className="group right">
+                  <Link viewTransition to="/signup" state={{ role: 'landlord' }}>
+                    List your property
+                  </Link>
+                  <Link viewTransition to="/contact#faq">FAQ</Link>
+                </div>
               </div>
             </div>
           </div>
