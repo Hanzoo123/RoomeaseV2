@@ -206,7 +206,7 @@ export default function About() {
   const housesWithRooms = publicListings.filter((listing) => listing.availableRooms > 0).length
 
   return (
-    <div className="page-enter">
+    <>
       <PageBanner
         current="About Us"
         title="About"
@@ -220,6 +220,6 @@ export default function About() {
       <Team />
       <WhyChoose />
       <CtaCard image={photo('pages/about-cta')} title="Find a room in Baybay City" body="Search by barangay, room type and budget, and see what is free before you go." />
-    </div>
+    </>
   )
 }

@@ -644,10 +644,6 @@ body {
   }
 }
 
-.page-enter {
-  animation: fade-up 0.35s ease-out backwards;
-}
-
 .toast-enter {
   animation: fade-up 0.25s ease-out backwards;
 }
@@ -1167,6 +1163,23 @@ body {
   animation-duration: 0.22s;
 }
 
+/* Keep the previous page opaque while the incoming snapshot fades in. Otherwise a
+   delayed first frame can expose the canvas behind both pages. */
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: page-crossfade 0.22s ease both;
+  mix-blend-mode: normal;
+}
+
+@keyframes page-crossfade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 ::view-transition-group(room-photo) {
   animation-duration: 0.45s;
   animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
@@ -1199,19 +1212,12 @@ body {
    the new picture). The old picture stays put underneath, and the header joins the page's picture so
    it changes with the circle instead of before it. One-time, runs in the browser's compositor layers,
    not on the page itself. */
-:root[data-theme-switching]::view-transition-old(root),
 :root[data-theme-switching]::view-transition-new(root) {
   animation: none;
-  mix-blend-mode: normal;
 }
 
 :root[data-theme-switching] .site-header {
   view-transition-name: none;
-}
-
-/* The page's own fade-in would play on top of the transition. */
-:root:active-view-transition .page-enter {
-  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

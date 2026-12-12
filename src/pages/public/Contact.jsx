@@ -150,7 +150,7 @@ export default function Contact() {
   const [open, setOpen] = useState(0)
 
   return (
-    <div className="page-enter">
+    <>
       <PageBanner
         current="Contact Us"
         title="Contact"
@@ -271,6 +271,6 @@ export default function Contact() {
           </div>
         </div>
       </section>
-    </div>
+    </>
   )
 }

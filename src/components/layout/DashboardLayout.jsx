@@ -45,7 +45,7 @@ export default function DashboardLayout({ role }) {
       <div className="app-shell">
         <Topbar role={role} onMenu={() => setMenuOpen(true)} />
         <main className={`flex-grow-1 px-3 px-sm-4 px-lg-5 py-4 ${compareBarVisible ? 'pb-compare' : ''}`}>
-          <div key={pathname} className="content-width page-enter">
+          <div key={pathname} className="content-width">
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />
             </Suspense>

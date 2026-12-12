@@ -7,7 +7,7 @@ export default function Services() {
   const { publicListings, listingsReady } = useData()
 
   return (
-    <div className="page-enter">
+    <>
       <PageBanner
         current="Services"
         title="Our"
@@ -23,6 +23,6 @@ export default function Services() {
       <WhyChoose />
       <Gallery listings={publicListings} ready={listingsReady} />
       <CtaCard />
-    </div>
+    </>
   )
 }

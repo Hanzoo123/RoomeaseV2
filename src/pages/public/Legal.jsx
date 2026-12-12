@@ -152,7 +152,7 @@ const PAGES = {
 export default function Legal({ page }) {
   const { title, accent, lede, Body } = PAGES[page]
   return (
-    <div className="page-enter">
+    <>
       <PageBanner current={`${title} ${accent}`} title={title} accent={accent} lede={lede} image={photo('pages/about-header')} />
       <section className="py-5">
         <div className="container" style={{ maxWidth: '48rem' }}>
@@ -169,6 +169,6 @@ export default function Legal({ page }) {
           </p>
         </div>
       </section>
-    </div>
+    </>
   )
 }
