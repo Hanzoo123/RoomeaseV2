@@ -21,7 +21,8 @@ export default function RoomsBanner() {
       title="Find a Place"
       accent="to Stay"
       lede="Search approved boarding houses by name, barangay, budget and room type, then compare them side by side."
-      image={photo('room-types/private-room')}
+      image={photo('pages/rooms-day-night')}
+      dayNight
     >
       <div className={animateEntry ? 'rooms-search-enter' : undefined}>
         <HeroSearch key={searchKey} params={params} onMore={setDraft} filterCount={activeFilterCount(params)} />
