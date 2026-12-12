@@ -18,7 +18,7 @@ import RoomDirectory from '../../components/listings/RoomDirectory'
 import RoomProfile from './RoomProfile'
 import useListingRooms from '../../components/listings/useListingRooms'
 import { freeSlotsOf, lowestAvailableRoom } from '../../data/rooms'
-import { activeReservationFor, awaitingMoveIn, moveInMessage, reservationLink } from '../../data/reservations'
+import { activeReservationFor, awaitingMoveIn, manilaDate, moveInMessage, reservationLink } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { RatingBadge } from '../../components/reviews/Stars'
 import Avatar from '../../components/ui/Avatar'
@@ -67,7 +67,7 @@ function SignInToReserve({ isFull }) {
   )
 }
 
-function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, todayIso, requestedRoomId, fixedRoom }) {
+function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, requestedRoomId, fixedRoom }) {
   const { user } = useAuth()
   const arrangeArrival = awaitingMoveIn(active)
   const isFull = freeBeds === 0
@@ -91,7 +91,7 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
             </>
           )}
           {isBoarder ? (
-            <ReservePanel key={listing.id} listing={listing} rooms={rooms} active={active} todayIso={todayIso} requestedRoomId={requestedRoomId} />
+            <ReservePanel key={listing.id} listing={listing} rooms={rooms} active={active} requestedRoomId={requestedRoomId} />
           ) : (
             <SignInToReserve isFull={isFull} />
           )}
@@ -124,10 +124,28 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
 }
 
 // A boarder's request for one of the rooms with a free bed, or their request in progress.
-function ReservePanel({ listing, rooms, active, todayIso, requestedRoomId }) {
+function ReservePanel({ listing, rooms, active, requestedRoomId }) {
   const { myReservationsReady, createReservation, setReservationStatus } = useData()
   const [roomId, setRoomId] = useState('')
   const [moveIn, setMoveIn] = useState('')
+  const [todayIso, setTodayIso] = useState(manilaDate)
+  useEffect(() => {
+    let timer
+    function refreshDate() {
+      clearTimeout(timer)
+      const now = Date.now()
+      const today = manilaDate(now)
+      setTodayIso(today)
+      const nextMidnight = Date.parse(today + 'T00:00:00+08:00') + 86400000
+      timer = setTimeout(refreshDate, nextMidnight - now)
+    }
+    refreshDate()
+    window.addEventListener('focus', refreshDate)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', refreshDate)
+    }
+  }, [])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -139,7 +157,7 @@ function ReservePanel({ listing, rooms, active, todayIso, requestedRoomId }) {
     event.preventDefault()
     if (!room) return setError('Choose a room.')
     if (!moveIn) return setError('Choose your preferred move-in date.')
-    if (moveIn < todayIso) return setError('The move-in date can’t be in the past.')
+    if (moveIn < manilaDate()) return setError('The move-in date can’t be in the past.')
     setBusy(true)
     const result = await createReservation({ listing, room, moveIn, message: message.trim() })
     setBusy(false)
@@ -362,7 +380,6 @@ export default function RoomDetails() {
   const [params] = useSearchParams()
   const requestedRoomId = params.get('room')
   const bookingHeading = useRef(null)
-  const [todayIso] = useState(() => new Date().toLocaleDateString('en-CA'))
   const navigate = useNavigate()
   const { user } = useAuth()
   const paths = useSitePaths()
@@ -430,7 +447,7 @@ export default function RoomDetails() {
     return <RoomProfile listing={listing} room={room}>
       <BookingCard listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room} freeBeds={freeSlotsOf(room)}
         owner={owner} onMessage={active ? messageLandlord : (draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}
-        headingRef={bookingHeading} active={active} todayIso={todayIso} requestedRoomId={roomId} />
+        headingRef={bookingHeading} active={active} requestedRoomId={roomId} />
     </RoomProfile>
   }
 
@@ -509,7 +526,6 @@ export default function RoomDetails() {
           onMessage={messageLandlord}
           headingRef={bookingHeading}
           active={active}
-          todayIso={todayIso}
           requestedRoomId={requestedRoomId}
         />
 

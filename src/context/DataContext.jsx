@@ -486,17 +486,29 @@ export function DataProvider({ children }) {
         let rooms = fields.rooms
         if (existing) {
           const current = state.listings.find((l) => l.id === existing.id)?.rooms ?? []
-          const original = new Map(existing.rooms.map((r) => [r.id, r.slotsTaken]))
-          const live = new Map(current.map((r) => [r.id, r.slotsTaken]))
+          const original = new Map(existing.rooms.map((room) => [room.id, room]))
+          const live = new Map(current.map((room) => [room.id, room]))
           const conflict = { ok: false, error: 'Room inventory changed. Reload the listing before editing bed counts.' }
-          if (original.size !== live.size || current.some((r) => !original.has(r.id))) return conflict
+          if (original.size !== live.size || current.some((room) => !original.has(room.id))) return conflict
+          const kept = new Set(fields.rooms.map((room) => room.id))
+          if (state.reservations.some((r) => r.listingId === existing.id && live.has(r.roomId) && !kept.has(r.roomId) && ['Pending', 'Approved'].includes(r.status))) {
+            return { ok: false, error: 'A room you removed has a reservation. Reload the listing and close the room instead.' }
+          }
           rooms = []
           for (const room of fields.rooms) {
             const before = original.get(room.id)
-            const now = live.get(room.id)
-            const taken = room.id && room.slotsTaken === before ? now : room.slotsTaken
-            if (taken > room.capacity || (room.id && before !== now && taken !== now)) return conflict
-            rooms.push({ ...room, slotsTaken: taken })
+            const latest = live.get(room.id)
+            if (!before) {
+              rooms.push(room)
+              continue
+            }
+            const taken = room.slotsTaken === before.slotsTaken ? latest.slotsTaken : room.slotsTaken
+            if (taken > room.capacity || (before.slotsTaken !== latest.slotsTaken && taken !== latest.slotsTaken)) return conflict
+            const rent = room.rent === before.rent ? latest.rent : room.rent
+            if (before.rent !== latest.rent && rent !== latest.rent) {
+              return { ok: false, error: 'Room rent changed. Reload the listing before editing the price.' }
+            }
+            rooms.push({ ...room, slotsTaken: taken, rent })
           }
         }
         return { ok: true, id: saveListing(actor, { ...fields, rooms }, existing?.id), resubmitted: existing?.approval === 'Rejected' }
@@ -507,7 +519,7 @@ export function DataProvider({ children }) {
       reloadPublic()
       return { ok: true, id: result.listing.id, resubmitted: result.resubmitted }
     },
-    [state.listings, saveListing, putMine, reloadPublic],
+    [state.listings, state.reservations, saveListing, putMine, reloadPublic],
   )
 
   const saveRoom = useCallback(async (listing, existing, fields, photos) => {

@@ -1,3 +1,6 @@
+const propertyCalendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' })
+export const manilaDate = (instant = Date.now()) => propertyCalendar.format(instant)
+
 export const reservationAnchor = (reservationId) => `reservation-${reservationId}`
 export const reservationLink = (reservationId) => `/boarder/reservations#${reservationAnchor(reservationId)}`
 
@@ -6,7 +9,7 @@ export function activeReservationFor(reservations, listingId, now = Date.now()) 
   const atProperty = reservations.filter((item) => item.listingId === listingId)
   const resident = atProperty.find((item) => item.status === 'Approved' && item.stayStatus === 'moved_in')
   if (resident) return resident
-  const cutoff = new Date(now - 30 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
+  const cutoff = manilaDate(now - 30 * 86400000)
   return atProperty.find((item) => item.status === 'Pending' || (
     item.status === 'Approved' && item.stayStatus !== 'moved_out' &&
     (item.stayStatus === 'reserved' || !item.moveIn || item.moveIn >= cutoff)

@@ -47,3 +47,4 @@ docker exec "$api_id" php /app/tests/password-reset-response.test.php
 docker exec "$api_id" curl --noproxy '*' --retry 5 --retry-connrefused -fsS -o /dev/null http://127.0.0.1:9080/backend/api/auth/me
 docker exec "$api_id" php /app/tests/account-security.test.php
 docker exec "$api_id" php /app/tests/avatar-storage.test.php
+docker exec "$api_id" php /app/tests/booking-inventory.test.php

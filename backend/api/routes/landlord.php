@@ -400,6 +400,7 @@ function read_listing_form($user, $existing)
     }
   }
 
+  $form['originalRents'] = $body['originalRents'] ?? [];
   $form['originalOccupancy'] = $body['originalOccupancy'] ?? null;
   $form['rooms'] = read_rooms($body['rooms'] ?? null, $existing, $errors);
   $form['photos'] = read_photos($body['photos'] ?? [], $existing, $errors);
@@ -531,19 +532,28 @@ function read_photos($photos, $existing, &$errors, $roomId = null)
   return ['list' => $list, 'delete' => array_diff_key($saved, array_flip($kept))];
 }
 
-// Merge untampered form counts with current inventory while the house and rooms are locked.
-function merge_listing_occupancy($listingId, &$rooms, $original)
+// Merge the original form values with the inventory under the room locks.
+function merge_listing_inventory($listingId, &$rooms, $original, $originalRents)
 {
-  $q = db()->prepare('SELECT room_id, slots_taken FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
+  $q = db()->prepare('SELECT room_id, slots_taken, monthly_rent FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
   $q->execute([$listingId]);
-  $current = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+  $current = array_column($q->fetchAll(), null, 'room_id');
   $conflict = 'Room inventory changed. Reload the listing before editing bed counts.';
   if ($original !== null && (!is_array($original) || array_diff_key($current, $original) || array_diff_key($original, $current))) fail(409, $conflict);
   foreach ($rooms as &$room) {
     $id = $room['id'];
     if (!$id) continue;
     if (!isset($current[$id])) fail(409, $conflict);
-    $live = (int) $current[$id];
+    $storedRent = $current[$id]['monthly_rent'];
+    $liveRent = (int) round($storedRent);
+    $beforeRent = $originalRents[$id] ?? null;
+    if ($room['rent'] === $liveRent || $room['rent'] === $beforeRent) {
+      $room['rent'] = $storedRent;
+    } elseif ($beforeRent !== $liveRent) {
+      // An older client without a baseline must reload before changing the price.
+      fail(409, 'Room rent changed or could not be verified. Reload the listing before editing the price.');
+    }
+    $live = (int) $current[$id]['slots_taken'];
     if ($room['slotsTaken'] === ($original[$id] ?? null)) {
       $room['slotsTaken'] = $live;
     } elseif ($room['slotsTaken'] !== $live && ($original[$id] ?? null) !== $live) {
@@ -578,7 +588,7 @@ function save_listing_atomically($form, $saveHouse)
     $add = $pdo->prepare('INSERT INTO boarding_house_utilities (boarding_house_id, utility_id, billing_policy) VALUES (?, ?, ?)');
     foreach ($form['utilities'] as $utilityId => $billing) $add->execute([$id, $utilityId, $billing]);
 
-    if ($form['id']) merge_listing_occupancy($id, $form['rooms']['list'], $form['originalOccupancy']);
+    if ($form['id']) merge_listing_inventory($id, $form['rooms']['list'], $form['originalOccupancy'], $form['originalRents']);
     $roomFiles = save_rooms($id, $form['rooms']);
     $oldFiles = save_photos($id, $form['photos'], $newFiles);
     $pdo->commit();
@@ -599,10 +609,16 @@ function save_rooms($listingId, $rooms)
   $user = current_user();
   $files = [];
   if ($rooms['delete']) {
-    $query = $pdo->prepare('SELECT image_path FROM images WHERE boarding_house_id = ? AND room_id IN (' . implode(',', array_map('intval', $rooms['delete'])) . ') FOR UPDATE');
+    // The listing save already holds the room locks used by reservation creation.
+    // A locking read sees any request committed after the form was validated.
+    $deleteIds = implode(',', array_map('intval', $rooms['delete']));
+    $active = $pdo->query("SELECT reservation_id FROM reservations
+      WHERE room_id IN ($deleteIds) AND status IN ('pending', 'accepted') LIMIT 1 FOR UPDATE");
+    if ($active->fetchColumn()) fail(409, 'A room you removed has a reservation. Reload the listing and close the room instead.');
+    $query = $pdo->prepare("SELECT image_path FROM images WHERE boarding_house_id = ? AND room_id IN ($deleteIds) FOR UPDATE");
     $query->execute([$listingId]);
     $files = $query->fetchAll(PDO::FETCH_COLUMN);
-    $pdo->prepare('DELETE FROM rooms WHERE boarding_house_id = ? AND room_id IN (' . implode(',', array_map('intval', $rooms['delete'])) . ')')
+    $pdo->prepare("DELETE FROM rooms WHERE boarding_house_id = ? AND room_id IN ($deleteIds)")
       ->execute([$listingId]);
   }
   // Renaming "Room 1" to "Room 2" while another room gives up "Room 2" would trip the
