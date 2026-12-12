@@ -75,17 +75,10 @@
   color: var(--accent);
 }
 
-.sp-field > span:not(.sp-peso) {
+.sp-field > span {
   display: block;
   flex: 1;
   min-width: 0;
-}
-
-.sp-peso {
-  width: 20px;
-  text-align: center;
-  font-size: 1.15rem;
-  font-weight: 700;
 }
 
 .sp-divider {

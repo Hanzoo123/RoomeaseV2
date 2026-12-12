@@ -1,74 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useBannerParallax, useRoomPhotoTransition } from '../hooks/useMotion'
-import { Link, useNavigate } from 'react-router-dom'
-import { BadgeCheck, CalendarCheck, MapPin, Quote, Search, Star } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BadgeCheck, CalendarCheck, Quote, Star } from 'lucide-react'
 import { fetchReviewHighlights } from '../api/reviews'
 import { USE_API } from '../config/api'
 import { useData } from '../context/DataContext'
-import { AREAS, availabilityOf, distanceKm, formatDistance, formatPeso, LOCATIONS, rentLabel, VSU_COORDS } from '../data/mockData'
+import { availabilityOf, distanceKm, formatDistance, formatPeso, LOCATIONS, rentLabel, VSU_COORDS } from '../data/mockData'
 import StreetArt from '../components/illustrations/StreetArt'
 import { ListingsLoading } from '../components/listings/ListingsStatus'
 import { ArrowLink, CountUp, Dots, Eyebrow, PillLink, photo } from '../components/site/SiteParts'
 import { CtaCard, Gallery, ServiceCards, WhyChoose } from '../components/site/Sections'
 import { Stars } from '../components/reviews/Stars'
 import { ListingImage } from '../components/ui'
-
-// Where / budget search that sits at the bottom of the banner, like the template's search bar.
-function HeroSearch() {
-  const navigate = useNavigate()
-  const [location, setLocation] = useState('')
-  const [budget, setBudget] = useState('')
-
-  return (
-    <form
-      className="search-pill"
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const params = new URLSearchParams(Object.entries({ location, max: budget }).filter(([, value]) => value))
-        navigate(`/rooms${params.size ? `?${params}` : ''}`, { viewTransition: true })
-      }}
-    >
-      <label className="sp-field">
-        <MapPin size={20} aria-hidden="true" />
-        <span>
-          <span className="sp-label">Where</span>
-          <select value={location} onChange={(event) => setLocation(event.target.value)} aria-label="Location">
-            <option value="">Anywhere</option>
-            {AREAS.map((area) => (
-              <option key={area}>{area}</option>
-            ))}
-          </select>
-        </span>
-      </label>
-      <span className="sp-divider" aria-hidden="true" />
-      <label className="sp-field">
-        <span className="sp-peso" aria-hidden="true">
-          ₱
-        </span>
-        <span>
-          <span className="sp-label">Monthly budget</span>
-          <select value={budget} onChange={(event) => setBudget(event.target.value)} aria-label="Monthly budget">
-            <option value="">Any budget</option>
-            <option value="2000">Up to ₱2,000</option>
-            <option value="3000">Up to ₱3,000</option>
-            <option value="4000">Up to ₱4,000</option>
-          </select>
-        </span>
-      </label>
-      <button type="submit" className="pill pill-primary">
-        <Search size={16} aria-hidden="true" />
-        Search rooms
-      </button>
-    </form>
-  )
-}
+import HeroSearch from '../components/site/HeroSearch'
 
 function Hero({ stats }) {
   const banner = useBannerParallax()
   return (
     <header ref={banner} className="site-banner home-hero">
-      <img src={photo('pages/about-cta')} alt="" fetchPriority="high" decoding="async" />
+      <div className="hero-image">
+        <img src={photo('pages/about-cta')} alt="" fetchPriority="high" decoding="async" />
+      </div>
       <div className="shade" />
       <div className="container body">
         <Eyebrow>Boarding houses in Baybay City, Leyte</Eyebrow>
