@@ -359,6 +359,11 @@
   color: var(--ink);
 }
 
+.site-header.is-stuck .site-bar :is(.site-nav a, .site-link, .pill) {
+  font-size: 0.75rem;
+  letter-spacing: 0.075em;
+}
+
 .site-header.is-stuck .site-nav a:is(:hover, :focus-visible, .active) {
   color: var(--bs-link-color);
   --nav-line-color: currentColor;
@@ -379,6 +384,11 @@
 
   .site-header .site-nav {
     transition: gap 320ms ease;
+  }
+
+  .site-header .site-bar :is(.site-nav a, .site-link, .pill) {
+    transition: font-size 320ms ease, letter-spacing 320ms ease,
+      transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease, scale 120ms ease-out;
   }
 
   .site-header .brand-logo {
