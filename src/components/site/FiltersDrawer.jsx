@@ -24,8 +24,8 @@ function readDraft(params) {
 // The side panel behind the Filters button. Changes stay in a draft until "Apply filters",
 // which writes them to the address (?min=&max=&within=&from=&stay=&amenities=&available=),
 // the same filters the page already reads. The search words, area and room type stay in the bar.
-export default function FiltersDrawer({ onClose, leaving = false }) {
-  const [params, setParams] = useSearchParams()
+export default function FiltersDrawer({ params, onClose, leaving = false }) {
+  const [, setParams] = useSearchParams()
   const [draft, setDraft] = useState(() => readDraft(params))
   const titleId = useId()
   const panelRef = useRef(null)
@@ -57,8 +57,8 @@ export default function FiltersDrawer({ onClose, leaving = false }) {
   function apply() {
     if (priceError) return
     setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
+      () => {
+        const next = new URLSearchParams(params)
         const put = (key, value) => (value ? next.set(key, value) : next.delete(key))
         put('min', draft.min)
         put('max', draft.max)

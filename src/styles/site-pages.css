@@ -17,77 +17,6 @@
   max-width: 46rem;
 }
 
-.search-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: 44rem;
-  margin-top: 3.25rem;
-  padding: 0.6rem 0.6rem 0.6rem 1.75rem;
-  border-radius: 999px;
-  background: #fff;
-  color: #0f1b33;
-  box-shadow: 0 22px 50px rgba(10, 28, 72, 0.38);
-  transition: box-shadow 0.2s ease;
-}
-
-/* Choosing a place or a budget lights the whole bar up. */
-.search-pill:focus-within {
-  box-shadow:
-    0 22px 50px rgba(10, 28, 72, 0.38),
-    0 0 0 4px rgba(255, 255, 255, 0.4);
-}
-
-.sp-field {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  gap: 0.9rem;
-  min-width: 0;
-  margin: 0;
-  color: var(--accent);
-  cursor: pointer;
-}
-
-.sp-label {
-  transition: color 0.15s ease;
-  display: block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #66728a;
-}
-
-.sp-field select {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #0f1b33;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.sp-field:hover .sp-label,
-.sp-field:focus-within .sp-label {
-  color: var(--accent);
-}
-
-.sp-field > span {
-  display: block;
-  flex: 1;
-  min-width: 0;
-}
-
-.sp-divider {
-  align-self: stretch;
-  width: 1px;
-  margin: 0.35rem 0.5rem;
-  background: #e4e8f1;
-}
-
 .hero-proof {
   display: flex;
   flex-wrap: wrap;
@@ -111,18 +40,6 @@
     padding: 9.5rem 0 4rem;
   }
 
-  .search-pill {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 1.1rem;
-    border-radius: 28px;
-  }
-
-  .sp-divider {
-    width: auto;
-    height: 1px;
-    margin: 0.35rem 0;
-  }
 }
 
 /* ---------- Home: numbers ---------- */
@@ -1295,31 +1212,6 @@
 }
 
 /* ---------- Find Place to Stay ---------- */
-.rooms-search {
-  max-width: 70rem;
-  margin-top: 2.5rem;
-}
-
-.rooms-search .sp-grow {
-  flex: 2;
-}
-
-.rooms-search input[type="search"] {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #0f1b33;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.rooms-search input::placeholder {
-  color: #66728a;
-  font-weight: 500;
-}
-
 .browse-toolbar,
 .browse-tools {
   display: flex;
@@ -1466,99 +1358,7 @@
 
 }
 
-/* ---------- Filters button in the search bar, and the "More filters" side panel ---------- */
-.sp-filters {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: 0.25rem;
-  padding: 0.85rem 1.15rem;
-  border: 1.5px solid #e4e8f1;
-  border-radius: 999px;
-  background: #fff;
-  color: #0f1b33;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.sp-filters:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.sp-count {
-  display: grid;
-  place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.35rem;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-@media (max-width: 767.98px) {
-  .sp-filters {
-    justify-content: center;
-    margin: 0;
-  }
-}
-
-@media (max-width: 1199.98px) {
-  .rooms-search {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
-    gap: 0.75rem 1rem;
-    padding: 1rem;
-    border-radius: 24px;
-  }
-
-  .rooms-search .sp-divider {
-    display: none;
-  }
-
-  .rooms-search .sp-field {
-    min-height: 44px;
-    padding-inline: 0.5rem;
-  }
-
-  .rooms-search .sp-grow {
-    grid-column: 1 / -1;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid #e4e8f1;
-  }
-
-  .rooms-search .sp-filters {
-    margin: 0;
-  }
-}
-
-@media (max-width: 767.98px) {
-  .rooms-search {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
-  }
-
-  .rooms-search .sp-field {
-    grid-column: 1 / -1;
-    border-bottom: 1px solid #e4e8f1;
-    padding-bottom: 0.5rem;
-  }
-
-  .rooms-search :is(select, input[type="search"]) {
-    font-size: 1rem;
-  }
-
-  .rooms-search .pill {
-    padding-inline: 1rem;
-  }
-}
-
+/* ---------- More filters side panel ---------- */
 @keyframes drawer-in {
   from {
     transform: translateX(100%);

@@ -686,13 +686,18 @@
 /* ---------- Banner (inner pages) ---------- */
 .site-banner {
   position: relative;
-  overflow: hidden;
   color: #fff;
   background: var(--site-dark);
   padding: 11.5rem 0 6rem;
 }
 
-.site-banner > img,
+/* Clip the parallax photo without clipping the search menus. */
+.hero-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
 .hero-image > img {
   position: absolute;
   inset: 0;
@@ -876,7 +881,6 @@
 
 /* The banner photo is taller than the banner and anchored to its bottom edge; useBannerParallax
    slides it down as the page scrolls, which reaches the top edge exactly when the banner leaves. */
-.site-banner > img,
 .hero-image > img {
   top: auto;
   bottom: 0;

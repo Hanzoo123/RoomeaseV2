@@ -41,7 +41,7 @@ export function PageBanner({ current, title, accent, lede, image, children }) {
   return (
     <header ref={banner} className="site-banner">
       {/* The banner photo is what the page paints first, so fetch it ahead of everything else. */}
-      {image && <img src={image} alt="" fetchPriority="high" decoding="async" />}
+      {image && <div className="hero-image"><img src={image} alt="" fetchPriority="high" decoding="async" /></div>}
       <div className="shade" />
       <div className="container body">
         <nav className="crumbs" aria-label="Breadcrumb">

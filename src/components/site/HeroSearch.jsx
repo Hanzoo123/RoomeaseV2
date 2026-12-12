@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BedDouble, Building2, Check, MapPin, Mic, Search, Square, Wallet } from 'lucide-react'
+import { BedDouble, Building2, Check, MapPin, Mic, Search, SlidersHorizontal, Square, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { AREAS, ROOM_TYPES, formatPeso } from '../../data/mockData'
 import './HeroSearch.css'
@@ -55,23 +55,31 @@ function VoiceSearch({ onResult }) {
   )
 }
 
-export default function HeroSearch() {
+export default function HeroSearch({ params, onMore, filterCount = 0 }) {
   const navigate = useNavigate()
   const id = useId()
   const input = useRef(null)
-  const [selected, setSelected] = useState({})
+  const [selected, setSelected] = useState(() =>
+    Object.fromEntries(filters.map(({ key }) => [key, params?.get(key) || ''])),
+  )
   const [open, setOpen] = useState(null)
   const [above, setAbove] = useState(false)
 
+  function searchParams() {
+    // Keep advanced filters, sort order and map settings on the results page.
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries({ q: input.current.value.trim(), ...selected })) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    return next
+  }
+
   function submit(event) {
     event.preventDefault()
-    const params = new URLSearchParams()
-    const query = input.current.value.trim()
-    if (query) params.set('q', query)
-    for (const [key, value] of Object.entries(selected)) {
-      if (value) params.set(key, value)
-    }
-    navigate(`/rooms${params.size ? `?${params}` : ''}`, { viewTransition: true })
+    const next = searchParams()
+    const url = `/rooms${next.size ? `?${next}` : ''}`
+    navigate(url, params ? { replace: true, preventScrollReset: true } : { viewTransition: true })
   }
 
   function close(group) {
@@ -82,7 +90,7 @@ export default function HeroSearch() {
   return (
     <form className="hero-search" role="search" onSubmit={submit}>
       <label className="hs-query">
-        <input ref={input} type="search" aria-label="Search by house name, street or barangay" placeholder=" " />
+        <input ref={input} defaultValue={params?.get('q') ?? ''} type="search" aria-label="Search by house name, street or barangay" placeholder=" " />
         <span aria-hidden="true">
           <span>House name, street or barangay</span>
           <span>Try “Poblacion”</span>
@@ -92,7 +100,7 @@ export default function HeroSearch() {
       {filters.map(({ key, label, icon: Icon, options }) => {
         const expanded = open === key
         const value = selected[key] || ''
-        const text = value ? options.find(([v]) => v === value)[1] : label
+        const text = options.find(([v]) => v === value)?.[1] ?? (key === 'max' ? `Up to ${formatPeso(value)}` : value)
         return (
           <div key={key} className="hs-filter"
             onBlur={(event) => {
@@ -112,7 +120,7 @@ export default function HeroSearch() {
               }}
             >
               <Icon size={19} />
-              <span><span>{text}</span></span>
+              <span><span>{value ? text : label}</span></span>
             </button>
             <div id={id + key} className="hs-options" role="group" aria-label={label} inert={!expanded} data-above={above}>
               <strong>{label}</strong>
@@ -131,6 +139,14 @@ export default function HeroSearch() {
           </div>
         )
       })}
+      {onMore && (
+        <button type="button" className="hs-more" aria-label={`More filters (${filterCount} active)`}
+          aria-haspopup="dialog" onClick={() => onMore(searchParams())}>
+          <SlidersHorizontal size={19} />
+          <span>Filters</span>
+          {filterCount > 0 && <b>{filterCount}</b>}
+        </button>
+      )}
       <VoiceSearch onResult={(text) => {
         input.current.value = text
         input.current.focus()
