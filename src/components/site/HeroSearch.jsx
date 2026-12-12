@@ -87,8 +87,9 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
     group.querySelector('button').focus({ preventScroll: true })
   }
 
+  const compact = !params && Object.values(selected).filter(Boolean).length >= 3
   return (
-    <form className="hero-search" role="search" onSubmit={submit}>
+    <form className={compact ? 'hero-search is-compact' : 'hero-search'} role="search" onSubmit={submit}>
       <label className="hs-query">
         <input ref={input} defaultValue={params?.get('q') ?? ''} type="search" aria-label="Search by house name, street or barangay" placeholder=" " />
         <span aria-hidden="true">

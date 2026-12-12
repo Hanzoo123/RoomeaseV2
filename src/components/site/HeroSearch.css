@@ -5,7 +5,8 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  max-width: 61rem;
+  --search-width: min(100%, 61rem);
+  width: var(--search-width);
   margin-top: 2.5rem;
   padding: 7px;
   border-radius: 50px;
@@ -131,6 +132,15 @@
 .hs-options button svg:nth-child(2) { margin-left: auto; }
 .hero-search .hs-error { padding: 14px; }
 .hero-search .hs-error:hover { background: var(--site-surface); }
+
+/* The shared view transition grows the Home pill into the full results bar. */
+@media (min-width: 992px) {
+  .home-hero .hero-search { width: calc(var(--search-width) * .8); }
+  /* Keep typing space when three or more filter labels would fill the bar. */
+  .home-hero .hero-search.is-compact .hs-trigger:not(:hover,:focus-visible,[aria-expanded=true]) > span {
+    grid-template-columns: 0fr;
+  }
+}
 
 @media (max-width: 991.98px) {
   .hero-search { border-radius: 28px; flex-wrap: wrap; justify-content: space-between; }
