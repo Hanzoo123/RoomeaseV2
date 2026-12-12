@@ -171,6 +171,7 @@ function MockAuthProvider({ children }) {
   const logout = useCallback(async () => {
     clearSession()
     setSession(null)
+    return { ok: true }
   }, [])
 
   const findAccount = useCallback((id) => toSessionUser(accounts.find((account) => account.id === id)), [accounts])

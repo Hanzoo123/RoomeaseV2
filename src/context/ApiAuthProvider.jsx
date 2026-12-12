@@ -29,6 +29,7 @@ export default function ApiAuthProvider({ children }) {
   // Whether "Continue with Google" is set up on the server (.env).
   const [googleSignIn, setGoogleSignIn] = useState(false)
   const userRef = useRef(null)
+  const sessionVersion = useRef(0)
   // Password reset tokens from step 2, kept until step 3 (never stored).
   const resetTokens = useRef({})
   const toast = useToast()
@@ -36,6 +37,7 @@ export default function ApiAuthProvider({ children }) {
   const applyUser = useCallback((next) => {
     // Skip identical answers so the whole app doesn't re-render every minute.
     if (JSON.stringify(next) === JSON.stringify(userRef.current)) return
+    if (userRef.current?.dbId !== next?.dbId) sessionVersion.current += 1
     userRef.current = next
     setUser(next)
   }, [])
@@ -97,20 +99,22 @@ export default function ApiAuthProvider({ children }) {
   )
 
   const logout = useCallback(async () => {
-    await api('/auth/logout', { method: 'POST' })
-    applyUser(null)
+    const response = await api('/auth/logout', { method: 'POST' })
+    if (response.ok) applyUser(null)
+    return result(response)
   }, [applyUser])
 
   // { name, email, phone } updates the details; { avatar } uploads a photo, { avatar: null } removes it.
   const updateProfile = useCallback(
     async (changes) => {
+      const session = sessionVersion.current
       const response =
         'avatar' in changes
           ? changes.avatar
             ? await api('/me/avatar', { method: 'POST', body: { image: changes.avatar } })
             : await api('/me/avatar', { method: 'DELETE' })
           : await api('/me', { method: 'PATCH', body: { name: changes.name, email: changes.email, phone: changes.phone, emailCode: changes.emailCode } })
-      if (response.ok) applyUser(toAppUser(response.data.user))
+      if (response.ok && session === sessionVersion.current) applyUser(toAppUser(response.data.user))
       return result(response)
     },
     [applyUser],
@@ -121,11 +125,15 @@ export default function ApiAuthProvider({ children }) {
   // The switch moves at once and goes back if saving fails.
   const updatePreferences = useCallback(
     async (changes) => {
-      const before = userRef.current
-      if (before) applyUser({ ...before, preferences: { ...before.preferences, ...changes } })
+      const session = sessionVersion.current
       const response = await api('/me/preferences', { method: 'PATCH', body: changes })
-      if (response.ok) applyUser(toAppUser(response.data.user))
-      else if (before) applyUser(before)
+      const current = userRef.current
+      if (!current || session !== sessionVersion.current) return { ok: false, stale: true }
+      if (response.ok && response.data.user.id === current.dbId) {
+        const preferences = { ...current.preferences }
+        for (const key of Object.keys(changes)) preferences[key] = response.data.user.preferences[key]
+        applyUser({ ...current, preferences })
+      }
       return result(response)
     },
     [applyUser],

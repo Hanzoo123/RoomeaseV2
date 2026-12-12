@@ -45,3 +45,11 @@ npm run build
 The shell runner starts PHP 8.3 and MariaDB 11.4 with an isolated database in memory and no published ports. It imports the schema **only inside its new container**. The API runs with production-mode account checks. Only mail delivery is substituted with a private capture inside the test container. HTTP requests exercise the real router, CSRF validation, PHP sessions, password hashing and InnoDB queries. The runner removes its containers and test mail when it exits.
 
 The suite checks password proof and mailbox confirmation, the notice to the previous address, revocation of earlier grants, fixed reset deadlines, and simultaneous requests for the same remember cookie, reset code and reset token. It also runs the existing generic-response test for password-reset requests. Real SMTP and Google OAuth delivery or sign-in require separate deployment checks.
+
+## Sign-out, notification settings and profile photos
+
+- The account menu and Settings confirm sign-out after the API acknowledges it. If the request fails, the user stays on the page and can retry. A lost response can leave the server session uncertain until the next session check.
+- In Settings, a notification switch shows the requested value while the save is pending. A failed save reveals the last confirmed value. A response from a previous sign-in is discarded, including when the same person signs in again after logging out.
+- Avatar replacement and removal update the database only if the stored path still matches the one the request read. After a successful write, the API removes the previous file. A rejected write discards the new upload and preserves the current photo. If two devices race, the losing request receives HTTP 409 and can retry after refreshing the profile.
+
+The Docker account suite also exercises avatar storage against MariaDB and temporary files. It covers failed replacement and removal, stale edits, and successful cleanup. To check the sign-out UI, use a test account, block the logout request in browser developer tools, and try signing out from each entry point. The page should show a retry message. Unblock the request and retry to reach the sign-in page.

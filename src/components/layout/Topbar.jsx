@@ -36,7 +36,8 @@ function UserMenu({ role }) {
   const displayName = role === 'boarder' ? `Hi, ${user.firstName}` : user.name
 
   async function handleLogout() {
-    await logout()
+    const outcome = await logout()
+    if (!outcome.ok) return toast('Sign-out could not be confirmed. Please try again.', 'error')
     toast('You’ve been signed out.', 'info')
     navigate('/login', { replace: true, state: { role } })
   }

@@ -81,9 +81,14 @@ export default function Settings() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetDialog, resetLeaving] = useLingering(confirmReset)
   const toast = useToast()
+  const [pending, setPending] = useState(null)
+  const displayedPreferences = { ...preferences, ...pending }
   const copy = TOGGLE_COPY[user.role]
   const save = async (changes) => {
+    setPending(changes)
     const result = await setPreferences(changes)
+    setPending(null)
+    if (result.stale) return
     toast(result.ok ? 'Notification settings saved.' : result.error, result.ok ? 'success' : 'error')
   }
 
@@ -92,14 +97,14 @@ export default function Settings() {
       <PageHeader title="Settings" subtitle="Manage notifications, security and your account." />
 
       <section className="card">
-        <div className="card-body px-4 py-2">
+        <fieldset className="card-body px-4 py-2" disabled={Boolean(pending)} aria-label="Notifications">
           <h2 className="fs-6 fw-semibold py-2 mb-0">Notifications</h2>
           <div className="border-top">
             <Toggle
               id="pref-reservations"
               label={copy.reservations[0]}
               description={copy.reservations[1]}
-              checked={preferences.reservationAlerts}
+              checked={displayedPreferences.reservationAlerts}
               onChange={(value) => save({ reservationAlerts: value })}
             />
           </div>
@@ -108,7 +113,7 @@ export default function Settings() {
               id="pref-email"
               label="Email updates"
               description={copy.email(user.email)}
-              checked={preferences.emailUpdates}
+              checked={displayedPreferences.emailUpdates}
               onChange={(value) => save({ emailUpdates: value })}
             />
           </div>
@@ -117,11 +122,11 @@ export default function Settings() {
               id="pref-tips"
               label={copy.tips[0]}
               description={copy.tips[1]}
-              checked={preferences.listingTips}
+              checked={displayedPreferences.listingTips}
               onChange={(value) => save({ listingTips: value })}
             />
           </div>
-        </div>
+        </fieldset>
       </section>
 
       <PasswordForm />
@@ -149,7 +154,8 @@ export default function Settings() {
           <button
             type="button"
             onClick={async () => {
-              await logout()
+              const outcome = await logout()
+              if (!outcome.ok) return toast('Sign-out could not be confirmed. Please try again.', 'error')
               toast('You’ve been signed out.', 'info')
               navigate('/login', { replace: true, state: { role: user.role } })
             }}

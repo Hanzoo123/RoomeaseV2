@@ -96,8 +96,7 @@ function route_upload_avatar()
   imagedestroy($source);
   imagedestroy($avatar);
 
-  remove_photo($user['avatar_path'], 'avatars');
-  db()->prepare('UPDATE users SET avatar_path = ?, updated_by = user_id WHERE user_id = ?')->execute([$path, $user['user_id']]);
+  replace_avatar_path($user, $path);
   ok(['user' => public_user(load_account($user['user_id']))]);
 }
 
@@ -105,9 +104,29 @@ function route_upload_avatar()
 function route_delete_avatar()
 {
   $user = require_user();
-  remove_photo($user['avatar_path'], 'avatars');
-  db()->prepare('UPDATE users SET avatar_path = NULL, updated_by = user_id WHERE user_id = ?')->execute([$user['user_id']]);
+  replace_avatar_path($user, null);
   ok(['user' => public_user(load_account($user['user_id']))]);
+}
+
+function replace_avatar_path($user, $newPath)
+{
+  $oldPath = $user['avatar_path'];
+  if ($oldPath === $newPath) return;
+
+  // Only the request that replaces this exact path may delete its file.
+  try {
+    $update = db()->prepare('UPDATE users SET avatar_path = ?, updated_by = user_id
+      WHERE user_id = ? AND avatar_path <=> ?');
+    $update->execute([$newPath, $user['user_id'], $oldPath]);
+  } catch (PDOException $error) {
+    remove_photo($newPath, 'avatars');
+    throw $error;
+  }
+  if (!$update->rowCount()) {
+    remove_photo($newPath, 'avatars');
+    fail(409, 'Your profile photo changed. Reload your profile and try again.');
+  }
+  remove_photo($oldPath, 'avatars');
 }
 
 // PATCH /me/preferences { emailUpdates?, reservationAlerts?, listingTips? } (booleans)

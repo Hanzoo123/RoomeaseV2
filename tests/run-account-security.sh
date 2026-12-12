@@ -38,7 +38,7 @@ function send_mail($to, $subject, $text, $html = null)
 }
 PHP
 api_id=$(docker run -d --rm --network "container:$db_id" --user "$(id -u):$(id -g)" \
-  -v "$project/backend:/app/backend:ro" -v "$project/tests:/app/tests:ro" -v "$fixture/router.php:/tmp/router.php:ro" \
+  --tmpfs /app/backend/uploads:mode=1777 -v "$project/backend:/app/backend:ro" -v "$project/tests:/app/tests:ro" -v "$fixture/router.php:/tmp/router.php:ro" \
   -v "$fixture/mail.php:/app/backend/lib/mailer.php:ro" \
   -e PHP_CLI_SERVER_WORKERS=4 -e ROOMEASE_ENV=production -e ROOMEASE_DB_HOST=127.0.0.1 \
   -e ROOMEASE_DB_NAME=roomease -e ROOMEASE_DB_USER=root \
@@ -46,3 +46,4 @@ api_id=$(docker run -d --rm --network "container:$db_id" --user "$(id -u):$(id -
 docker exec "$api_id" php /app/tests/password-reset-response.test.php
 docker exec "$api_id" curl --noproxy '*' --retry 5 --retry-connrefused -fsS -o /dev/null http://127.0.0.1:9080/backend/api/auth/me
 docker exec "$api_id" php /app/tests/account-security.test.php
+docker exec "$api_id" php /app/tests/avatar-storage.test.php
