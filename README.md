@@ -121,6 +121,27 @@ Before other people use RoomEase (on your network, through ngrok, or on a host),
 
 See the [security checklist](docs/security-checklist.md) for the security review findings and verification steps.
 
+### InfinityFree deployment
+
+The **RoomEase InfinityFree** workflow tests and builds pushes to `main` on GitHub Actions.
+It expects an existing HTTPS installation with the root `index.php`, `dist/index.html`,
+`backend/api`, `backend/admin` and `backend/lib` in place.
+
+1. Under **Settings → Secrets and variables → Actions**, set repository secrets
+   `FTP_SERVER` (hostname only), `FTP_USERNAME` and `FTP_PASSWORD`. Set the repository variable
+   `FTP_SITE_ROOT` to the site's absolute FTP folder, such as `/htdocs`.
+2. Back up the site. In **Actions → RoomEase InfinityFree → Run workflow**, select `main`
+   and leave upload unchecked to test the FTPS connection and folders without writing.
+3. Run again with upload checked for a one-time release. Set the repository variable
+   `AUTO_DEPLOY` to `true` to publish successful builds automatically. Set it to `false` to pause.
+4. Check the **deploy** job for upload success. Verify sign-in, listings and the admin dashboard.
+
+Deployment overwrites the built frontend, PHP API, shared libraries and admin application files.
+It leaves server configuration (including both config folders, root files and dotfiles), uploads,
+logs, tools and backups alone. Apply schema migrations separately. FTPS updates files in place.
+If interrupted, rerun the latest release. Review obsolete server files manually because the workflow
+never deletes them.
+
 ### Vercel frontend
 
 The checked-in `vercel.json` builds the React frontend and serves direct links such as `/rooms` and `/rooms/sunrise`. The PHP API, admin panel, uploaded photos, and MySQL run on your PHP hosting. Vercel cannot reach a backend running only at `localhost` on your computer. While the API is unavailable, Browse shows a retry message.

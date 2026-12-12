@@ -1,14 +1,13 @@
-name: RoomEase InfinityFree frontend
+name: RoomEase InfinityFree
 on:
   workflow_dispatch:
     inputs:
       upload:
-        description: Upload frontend files after checking the folder
+        description: Upload frontend, PHP API, shared libraries and admin dashboard
         type: boolean
         default: false
   push:
     branches: [main]
-    paths: ['dist/**']
 
 permissions:
   contents: read
@@ -17,56 +16,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  frontend:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY == 'true')
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check folder and optionally upload tracked frontend over FTPS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: node --test
+      - name: Check PHP syntax and password recovery
+        run: |
+          find backend/api backend/admin backend/lib -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/password-reset-response.test.php
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend
+          path: built-frontend
+      - name: Check InfinityFree and deploy over FTPS when enabled
         env:
           HOST: ${{ secrets.FTP_SERVER }}
           USERNAME: ${{ secrets.FTP_USERNAME }}
           PASSWORD: ${{ secrets.FTP_PASSWORD }}
           ROOT: ${{ vars.FTP_SITE_ROOT }}
           UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
-        run: |
-          python3 - <<'PY'
-          import os, ssl
-          from ftplib import FTP_TLS, error_perm
-          from pathlib import Path
-
-          root = os.environ['ROOT'].rstrip('/')
-          if not root.startswith('/') or '..' in root or not Path('dist/index.html').is_file():
-              raise SystemExit('Check FTP_SITE_ROOT and the dist build.')
-          files = sorted(p for p in Path('dist').rglob('*') if p.is_file())
-          if any(p.is_symlink() or p.suffix.lower() not in {'.html','.css','.js','.woff','.woff2','.ttf','.webp','.jpg','.jpeg','.png','.svg','.ico','.gif','.avif'} for p in files):
-              raise SystemExit('Unexpected file in dist. Review the build before uploading.')
-          with FTP_TLS(context=ssl.create_default_context(), timeout=45) as ftp:
-              ftp.connect(os.environ['HOST'], 21)
-              ftp.login(os.environ['USERNAME'], os.environ['PASSWORD'])
-              ftp.prot_p()
-              ftp.cwd(root)
-              if not {'index.php','backend','dist'} <= {Path(s).name for s in ftp.nlst()}:
-                  raise SystemExit('Expected index.php, backend and dist in FTP_SITE_ROOT.')
-              ftp.cwd('dist')
-              if 'index.html' not in {Path(s).name for s in ftp.nlst()}:
-                  raise SystemExit('Expected dist/index.html.')
-              print('RoomEase folder found. Frontend files:', len(files))
-              if os.environ['UPLOAD'] != 'true':
-                  print('Check only. Nothing uploaded.')
-              else:
-                  for folder in sorted(p for p in Path('dist').rglob('*') if p.is_dir()):
-                      name = folder.relative_to('dist').as_posix()
-                      try:
-                          ftp.mkd(name)
-                      except error_perm:
-                          ftp.cwd(name)
-                          ftp.cwd(root + '/dist')
-                  for path in sorted(files, key=lambda p: p == Path('dist/index.html')):
-                      with path.open('rb') as stream:
-                          ftp.storbinary('STOR ' + path.relative_to('dist').as_posix(), stream)
-                  print('Frontend uploaded.')
-          PY
+        run: python3 .github/deploy.py
