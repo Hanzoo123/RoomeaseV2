@@ -3,8 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpDown, LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Navigation, Scale, Search, SearchX, Users } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
-import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, ROOM_TYPES, VSU_COORDS } from '../../data/mockData'
-import { matchListingRooms } from '../../data/rooms'
+import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, ROOM_TYPES } from '../../data/mockData'
+import { searchListings, SORTS } from '../../components/listings/searchListings'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
 import { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
 import useMyLocation from '../../components/map/useMyLocation'
@@ -14,32 +14,7 @@ import { EmptyState, PageHeader } from '../../components/ui'
 
 const ResultsMap = lazy(() => import('../../components/map/ResultsMap'))
 
-const SORTS = {
-  recommended: { label: 'Recommended', compare: () => 0 },
-  nearest: { label: 'Nearest first', compare: (a, b, { distanceOf }) => distanceOf(a) - distanceOf(b) },
-  rating: { label: 'Top rated', compare: (a, b, { ratingOf }) => ratingOf(b.id).average - ratingOf(a.id).average },
-  'price-asc': { label: 'Price: low to high', compare: (a, b) => (a.searchRoom?.rent ?? a.price) - (b.searchRoom?.rent ?? b.price) },
-  'price-desc': { label: 'Price: high to low', compare: (a, b) => (b.searchRoom?.rent ?? b.price) - (a.searchRoom?.rent ?? a.price) },
-  availability: { label: 'Most rooms available', compare: (a, b) => b.matchingOpenRooms - a.matchingOpenRooms },
-}
-
-// Distances are measured from one of these points ("me" needs the visitor's location).
-const ORIGINS = {
-  vsu: { label: 'VSU', coords: VSU_COORDS },
-  center: { label: 'the town center', coords: BAYBAY_CENTER },
-  me: { label: 'you', coords: null },
-}
 const FAR_FROM_BAYBAY_KM = 30
-
-function matches(listing, filters, distanceOf) {
-  const query = filters.q.trim().toLowerCase()
-  if (query && !`${listing.name} ${listing.area} ${listing.address ?? ''}`.toLowerCase().includes(query)) return false
-  if (filters.location && listing.area !== filters.location) return false
-  if (filters.amenities.some((amenity) => !listing.amenities.includes(amenity))) return false
-  if (filters.stay && !STAY_OPTIONS[filters.stay].allows.includes(listing.genderPolicy)) return false
-  if (filters.within && distanceOf(listing) > Number(filters.within)) return false
-  return true
-}
 
 export default function BrowseRooms() {
   const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, ratingOf, compare } = useData()
@@ -47,22 +22,7 @@ export default function BrowseRooms() {
   const [params, setParams] = useSearchParams()
   const { position, locating, locate } = useMyLocation()
 
-  const filters = {
-    q: params.get('q') ?? '',
-    location: params.get('location') ?? '',
-    min: params.get('min') ?? '',
-    max: params.get('max') ?? '',
-    roomType: params.get('roomType') ?? '',
-    amenities: params.get('amenities')?.split(',').filter(Boolean) ?? [],
-    availableOnly: params.get('available') === '1',
-    stay: STAY_OPTIONS[params.get('stay')] ? params.get('stay') : '',
-    within: WITHIN_OPTIONS.includes(params.get('within')) ? params.get('within') : '',
-    // "me" falls back to VSU until the browser shares a location (e.g. after a reload in a new tab).
-    from: ORIGINS[params.get('from')] && (params.get('from') !== 'me' || position) ? params.get('from') : 'vsu',
-    sort: SORTS[params.get('sort')] ? params.get('sort') : 'recommended',
-  }
-  const origin = filters.from === 'me' ? { ...ORIGINS.me, coords: position } : ORIGINS[filters.from]
-  const distanceOf = (listing) => distanceKm(listing.coords, origin.coords)
+  const { filters, origin, distanceOf, results } = searchListings(publicListings, params, position, ratingOf)
   const farAway = filters.from === 'me' && distanceKm(position, BAYBAY_CENTER) > FAR_FROM_BAYBAY_KM
 
   function setFilter(key, value) {
@@ -98,11 +58,6 @@ export default function BrowseRooms() {
 
   const clearFilters = () => setParams(params.get('view') === 'map' ? { view: 'map' } : {}, { replace: true })
   const priceError = filters.min && filters.max && Number(filters.min) > Number(filters.max)
-  const results = publicListings
-    .filter((listing) => matches(listing, filters, distanceOf))
-    .map((listing) => matchListingRooms(listing, filters))
-    .filter(Boolean)
-    .sort((a, b) => SORTS[filters.sort].compare(a, b, { ratingOf, distanceOf }))
   const distanceText = (listing) => `${formatDistance(distanceOf(listing))} from ${origin.label}`
   const hasFilters = [...params.keys()].some((key) => key !== 'sort' && key !== 'view')
   const view = params.get('view') === 'map' ? 'map' : 'grid'

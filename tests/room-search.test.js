@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formRoom, listingRoomPath, matchListingRooms, roomValues } from '../src/data/rooms.js'
+import { searchListings, topSuggestions } from '../src/components/listings/searchListings.js'
 
 const mixedHouse = {
   id: 'baybay',
@@ -47,4 +48,29 @@ test('editing a room preserves its description and supports older rooms without 
   const room = { id: 7, name: 'Corner room', type: 'Single Room', rent: 3200, capacity: 1 }
   assert.equal(roomValues(formRoom({ ...room, description: 'Desk by the window.' })).description, 'Desk by the window.')
   assert.equal(roomValues(formRoom(room)).description, '')
+})
+
+test('suggestions and results use the same room when searching within filters', () => {
+  const listing = { ...mixedHouse, name: 'Cedar House', area: 'Baybay', amenities: ['Wi-Fi'], genderPolicy: 'any' }
+  const params = new URLSearchParams({ q: 'CEDAR', available: '1', amenities: 'Wi-Fi', max: '3000', stay: 'female' })
+  const { filters, results } = searchListings([listing], params)
+  assert.equal(topSuggestions(results, filters, () => ({ average: 0 }))[0].searchRoom.id, 3)
+  params.set('roomType', 'Single Room')
+  assert.deepEqual(searchListings([listing], params).results, [])
+})
+
+test('suggestions rank name matches first, respect explicit sorting and leave results intact', () => {
+  const listings = [
+    { name: 'Oak', address: 'Sun Street', rooms: [{ rent: 1000, freeSlots: 1 }] },
+    { name: 'Sunrise', rooms: [{ rent: 2000, freeSlots: 1 }] },
+    { name: 'Sunset', rooms: [{ rent: 1500, freeSlots: 0 }] },
+  ]
+  const ratingOf = () => ({ average: 4 })
+  const params = new URLSearchParams({ q: 'sun' })
+  const { results, filters } = searchListings(listings, params)
+  assert.deepEqual(topSuggestions(results, filters, ratingOf).map((l) => l.name), ['Sunrise', 'Sunset', 'Oak'])
+  assert.equal(results[0].name, 'Oak')
+  params.set('sort', 'price-asc')
+  const sorted = searchListings(listings, params)
+  assert.equal(topSuggestions(sorted.results, sorted.filters, ratingOf)[0].name, 'Oak')
 })

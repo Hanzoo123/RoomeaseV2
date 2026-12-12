@@ -44,8 +44,8 @@
   pointer-events: none;
   color: color-mix(in srgb, var(--ink) 64%, var(--site-surface));
 }
-.hs-query input:not(:placeholder-shown) + span,
-.hs-query input:focus + span { visibility: hidden; }
+.hs-query input:not(:placeholder-shown) + span { visibility: hidden; }
+.hs-query input:focus + span span { animation: none; }
 .hs-query span span:not(:first-child) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .hs-query span span { animation: search-example 15s infinite; }
