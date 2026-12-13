@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { useBannerParallax, useRoomPhotoTransition } from '../hooks/useMotion'
+import { useBannerParallax } from '../hooks/useMotion'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, CalendarCheck, Quote, Star } from 'lucide-react'
+import { BadgeCheck, CalendarCheck, Star } from 'lucide-react'
 import { fetchReviewHighlights } from '../api/reviews'
 import { USE_API } from '../config/api'
 import { useData } from '../context/DataContext'
-import { availabilityOf, distanceKm, formatDistance, formatPeso, LOCATIONS, rentLabel, VSU_COORDS } from '../data/mockData'
+import { lowestAvailableRoom } from '../data/rooms'
+import { formatPeso, LOCATIONS } from '../data/mockData'
 import StreetArt from '../components/illustrations/StreetArt'
-import { ListingsLoading } from '../components/listings/ListingsStatus'
+import FeaturedRooms from '../components/site/FeaturedRooms'
 import { ArrowLink, BannerPhoto, CountUp, Dots, Eyebrow, PillLink, photo } from '../components/site/SiteParts'
 import { CtaCard, Gallery, ServiceCards, WhyChoose } from '../components/site/Sections'
 import { Stars } from '../components/reviews/Stars'
-import { ListingImage } from '../components/ui'
 import HeroSearch from '../components/site/HeroSearch'
 
 function Hero({ stats }) {
@@ -70,64 +70,6 @@ function StatsBand({ stats, shown }) {
             <CountUp value={stats.reviews} />
           </Stat>
         </div>
-      </div>
-    </section>
-  )
-}
-
-// One photo tile. Its photo flies to the room's page when the tile is opened.
-function FavoriteTile({ listing, ratingOf }) {
-  const to = `/rooms/${listing.id}`
-  const photoTransition = useRoomPhotoTransition(to)
-  const rating = ratingOf(listing.id)
-  return (
-    <Link viewTransition to={to} className="frame who-photo" aria-label={`${listing.name}, ${rentLabel(listing)} a month`}>
-      <ListingImage listing={listing} kind="room" style={photoTransition} />
-      <span className="who-tag">{availabilityOf(listing)}</span>
-      <span className="who-caption">
-        <strong>{listing.name}</strong>
-        <span>
-          {rentLabel(listing)} / month · {formatDistance(distanceKm(listing.coords, VSU_COORDS))} to VSU
-        </span>
-        <span className="d-inline-flex align-items-center gap-1">
-          <Star size={13} fill="currentColor" aria-hidden="true" />
-          {rating.count ? rating.average.toFixed(1) : 'New'}
-        </span>
-      </span>
-    </Link>
-  )
-}
-
-// The three best-rated houses and a boarder quote.
-function Favorites({ listings, ready, ratingOf, quote }) {
-  return (
-    <section id="rooms" className="s-pad position-relative">
-      <Dots style={{ top: '4.5rem', left: '48%' }} />
-      <div className="container">
-        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5 reveal">
-          <div>
-            <Eyebrow>Top rated</Eyebrow>
-            <h2 className="s-title" style={{ maxWidth: '30rem' }}>
-              Boarders’ favorite rooms right now.
-            </h2>
-          </div>
-          <ArrowLink to="/rooms">See all rooms</ArrowLink>
-        </div>
-
-        {ready ? (
-          <div className="who-grid reveal-stagger">
-            <aside className="who-quote">
-              <Quote size={44} fill="currentColor" aria-hidden="true" />
-              <p className="who-quote-text">“{quote.text}”</p>
-              <p className="who-quote-by">{quote.by}</p>
-            </aside>
-            {listings.map((listing) => (
-              <FavoriteTile key={listing.id} listing={listing} ratingOf={ratingOf} />
-            ))}
-          </div>
-        ) : (
-          <ListingsLoading className="col-md-6 col-lg-4" />
-        )}
       </div>
     </section>
   )
@@ -313,21 +255,18 @@ export default function Landing() {
     rooms: publicListings.reduce((sum, listing) => sum + listing.availableRooms, 0),
     reviews: USE_API ? (highlights?.count ?? '—') : publicReviews.length,
     rating: USE_API ? (highlights?.average ?? 0) : publicReviews.length ? publicReviews.reduce((sum, item) => sum + item.rating, 0) / publicReviews.length : 0,
-    // What it costs to move in somewhere today, not the cheapest full house.
-    lowestOpen: Math.min(...publicListings.filter((listing) => listing.availableRooms > 0).map((listing) => listing.price)),
+    lowestOpen: Math.min(...publicListings
+      .filter((listing) => listing.availableRooms > 0)
+      .map((listing) => lowestAvailableRoom(listing.roomOptions ?? listing.rooms ?? [])?.rent ?? listing.price)),
   }
   const testimonials = USE_API ? (highlights?.reviews ?? []).filter((item) => publicIds.has(item.listingId)) : publicReviews.filter((item) => item.rating === 5).slice(0, 3)
-  const first = testimonials[0]
-  const quote = first
-    ? { text: first.comment, by: `${first.name}, ${listingById(first.listingId)?.name ?? ''}` }
-    : { text: 'Only boarders with an approved stay can leave a review.', by: 'How reviews work' }
 
   return (
     <>
       <Hero stats={stats} />
       <StatsBand stats={stats} shown={shown} />
       <div className="home-sections">
-        <Favorites listings={featured} ready={listingsReady} ratingOf={ratingOf} quote={quote} />
+        <FeaturedRooms listings={featured} ready={listingsReady} ratingOf={ratingOf} reviews={testimonials} />
         <About openRooms={stats.rooms} ready={listingsReady} />
         <Services />
         <WhyChoose />
