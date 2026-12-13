@@ -1,3 +1,4 @@
+import StatusPage from '../StatusPage'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BedSingle, CalendarCheck, CalendarRange, CircleHelp, DoorOpen, GraduationCap, Link2, LoaderCircle, LocateFixed, LogIn, MapPin, MessageCircle, Navigation, Phone, SearchX, Wallet } from 'lucide-react'
@@ -426,10 +427,9 @@ export default function RoomDetails() {
   if (listingsError) return <ListingsError error={listingsError} onRetry={reloadListings} />
   if (!listing) {
     return (
-      <EmptyState
-        icon={SearchX}
-        title="This listing isn’t available"
-        body="It may have been removed or is still waiting for approval."
+      <StatusPage status={404} embedded
+        heading="This listing isn’t available"
+        message="It may have been removed or is still waiting for approval."
         action={
           <Link to={{ pathname: paths.browse, search: state?.browseSearch }} state={{ restoreScrollKey: state?.browseKey }} className="btn btn-primary">
             Browse rooms
@@ -467,7 +467,7 @@ export default function RoomDetails() {
     if (rooms.loading) return <PageSkeleton />
     if (rooms.error) return <EmptyState icon={SearchX} title="Room details couldn’t be loaded" body={rooms.error} action={<button className="btn btn-primary" onClick={rooms.retry}>Try again</button>} />
     const room = rooms.rooms.find((item) => String(item.id) === roomId)
-    if (!room) return <EmptyState icon={SearchX} title="Room unavailable" body="Check the other rooms at this boarding house." action={<Link className="btn btn-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
+    if (!room) return <StatusPage status={404} embedded heading="Room unavailable" message="Check the other rooms at this boarding house." action={<Link className="btn btn-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
     return <RoomProfile listing={listing} room={room}>
       <BookingCard listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room} freeBeds={freeSlotsOf(room)}
         owner={owner} onMessage={active ? messageLandlord : (draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}

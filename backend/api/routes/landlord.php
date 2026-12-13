@@ -320,7 +320,7 @@ function own_listing_row($landlordId, $id)
   if (!ctype_digit((string) $id)) fail(404, 'Listing not found.');
   $stmt = db()->prepare('SELECT b.* FROM boarding_houses b WHERE ' . OWN_LISTING . ' AND b.boarding_house_id = ?');
   $stmt->execute([$landlordId, (int) $id]);
-  return $stmt->fetch() ?: fail(404, 'Listing not found. It may have been deleted, or it belongs to another landlord.');
+  return $stmt->fetch() ?: fail(404, 'Listing not found. It may have been deleted, or it belongs to another landlord.', null, 'listing_missing');
 }
 
 // ---------- Saving ----------

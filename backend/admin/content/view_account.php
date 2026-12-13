@@ -8,7 +8,8 @@ $stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ? AND deleted_at IS N
 $stmt->execute([$id]);
 $account = $stmt->fetch();
 if (!$account) {
-  go('404');
+  require __DIR__ . '/404.php';
+  return;
 }
 // Admin accounts are edited on the super admin's User Management page.
 if (in_array($account['role'], ADMIN_ROLES, true) && is_super_admin()) {

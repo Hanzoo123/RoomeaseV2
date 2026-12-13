@@ -1,3 +1,4 @@
+import StatusPage from '../StatusPage'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../../context/DataContext'
@@ -138,6 +139,6 @@ export default function RoomEditorPage() {
   if (myListingsError) return <ListingsError error={myListingsError} onRetry={reloadMyListings} />
   const listing = myListings.find((item) => item.id === listingId && !item.removed)
   const room = listing?.rooms.find((item) => String(item.id) === roomId)
-  if (!listing || (roomId !== 'new' && !room)) return <p>Room unavailable. <Link to="/landlord/availability">Back to Manage Rooms</Link></p>
+  if (!listing || (roomId !== 'new' && !room)) return <StatusPage status={404} embedded heading="Room unavailable" action={<Link className="btn btn-primary" to="/landlord/availability">Back to Manage Rooms</Link>} />
   return <RoomForm resetForm={() => setRevision((n) => n + 1)} key={`${listingId}/${roomId}/${revision}`} listing={listing} room={room} />
 }

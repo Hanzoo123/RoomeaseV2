@@ -1,7 +1,6 @@
 <?php
-require_once 'includes/bootstrap.php';
-// Buffer the page so content pages can still redirect after a form is submitted.
-ob_start();
+const ADMIN_HTML_PAGE = true;
+require_once __DIR__ . '/includes/bootstrap.php';
 
 if (!isset($_SESSION['user_id'])) {
   header("Location: index.php");
@@ -48,16 +47,16 @@ $pages = [
   'update_user'  => ['content/update_user.php', 'super_admin'],
   'activity'     => ['content/activity.php', 'super_admin'],
   '404'          => ['content/404.php', 'admin'],
+  '403'          => ['content/403.php', 'admin'],
   'forbidden'    => ['content/403.php', 'admin'],
 ];
 
 $page = $_GET['page'] ?? '404';
-if (!isset($pages[$page])) {
+if (!is_string($page) || !isset($pages[$page])) {
   $page = '404';
 }
 if ($pages[$page][1] === 'super_admin' && !is_super_admin()) {
-  header("Location: dashboard.php?page=forbidden");
-  exit;
+  $page = 'forbidden';
 }
 // An admin given a temporary password sets their own before doing anything else.
 if ($_SESSION['must_change_password'] && $page !== 'profile') {

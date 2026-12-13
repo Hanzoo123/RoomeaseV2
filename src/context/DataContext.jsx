@@ -1,3 +1,4 @@
+import { deletionConfirmed } from '../api/response'
 import { reservationTerms } from '../data/moveInCosts'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -569,7 +570,7 @@ export function DataProvider({ children }) {
         return { ok: true }
       }
       const result = await deleteMyListing(listing)
-      if (result.ok || result.status === 404) {
+      if (deletionConfirmed(result)) {
         mutateMine((listings) => listings.filter((item) => item.dbId !== listing.dbId))
         reloadPublic()
         return { ok: true }

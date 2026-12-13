@@ -1,3 +1,4 @@
+import statusPages from './vite-status.js'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
@@ -15,6 +16,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? './' : '/',
     plugins: [
       react(),
+      statusPages,
       // The two fonts the public site paints its first screen with start downloading with the HTML,
       // instead of after the CSS has been parsed, so the headline doesn't swap fonts a moment later.
       {

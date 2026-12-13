@@ -5,6 +5,7 @@ import { API_URL, backendFileUrl } from '../config/api'
 import { BASE_PATH } from '../config/base'
 import { DEMO_USERS } from '../data/mockData'
 import { AuthContext } from './authStore'
+import StatusPage from '../pages/StatusPage'
 import { useToast } from './ToastContext'
 
 // How often to ask the server whether this person is still signed in, so an account an
@@ -26,6 +27,9 @@ const result = (response, extra = {}) => (response.ok ? { ok: true, ...extra } :
 export default function ApiAuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
+  const [sessionFailure, setSessionFailure] = useState(null)
+  const [maintenance, setMaintenance] = useState(false)
+  const connected = useRef(false)
   // Whether "Continue with Google" is set up on the server (.env).
   const [googleSignIn, setGoogleSignIn] = useState(false)
   const userRef = useRef(null)
@@ -46,8 +50,18 @@ export default function ApiAuthProvider({ children }) {
     const previousUser = userRef.current
     const response = await api('/auth/me')
     setReady(true)
-    // Offline or a server error: keep things as they are and try again later.
-    if (!response.ok) return
+    // A failed initial check is not a sign-out. Later polling errors must not
+    // unmount the active screen or discard unsaved work.
+    if (!response.ok) {
+      if (!connected.current) {
+        setSessionFailure(response.status === 500 ? 500 : 503)
+        setMaintenance(response.status === 503 && response.code === 'maintenance')
+      }
+      return
+    }
+    connected.current = true
+    setSessionFailure(null)
+    setMaintenance(false)
     setGoogleSignIn(Boolean(response.data.googleSignIn))
     if (userRef.current !== previousUser) return
     const next = toAppUser(response.data.user)
@@ -201,6 +215,7 @@ export default function ApiAuthProvider({ children }) {
     () => ({
       user,
       ready,
+      sessionFailure,
       accounts,
       login,
       register,
@@ -223,6 +238,7 @@ export default function ApiAuthProvider({ children }) {
       updatePreferences,
       user,
       ready,
+      sessionFailure,
       accounts,
       login,
       register,
@@ -241,5 +257,6 @@ export default function ApiAuthProvider({ children }) {
       finishGoogleSignup,
     ],
   )
+  if (maintenance && !user) return <StatusPage status={503} />
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

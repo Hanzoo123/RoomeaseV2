@@ -1,6 +1,7 @@
 <?php
 // Used by the Add User form to say right away if a username or email is taken.
-require_once 'includes/bootstrap.php';
+const ADMIN_JSON_RESPONSE = true;
+require_once __DIR__ . '/includes/bootstrap.php';
 header('Content-Type: application/json');
 
 // Only a signed-in super admin may ask, so this can't be used to probe for accounts.

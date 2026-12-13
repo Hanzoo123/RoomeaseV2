@@ -1,6 +1,7 @@
+import StatusPage from '../StatusPage'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Ban, CircleAlert, ImagePlus, LoaderCircle, SearchX, Star, X } from 'lucide-react'
+import { ArrowLeft, Ban, CircleAlert, ImagePlus, LoaderCircle, Star, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { AMENITIES, AREA_CENTERS, AREAS, GENDER_POLICIES, PAYMENT_METHODS, UTILITIES } from '../../data/mockData'
@@ -540,10 +541,9 @@ export default function ListingFormPage() {
     if (!myListingsReady) return <PageSkeleton />
     if (myListingsError) return <ListingsError error={myListingsError} onRetry={reloadMyListings} />
     return (
-      <EmptyState
-        icon={SearchX}
-        title="Listing not found"
-        body="It may have been deleted, or it belongs to another landlord."
+      <StatusPage status={404} embedded
+        heading="Listing not found"
+        message="It may have been deleted, or it belongs to another landlord."
         action={
           <Link to="/landlord/listings" className="btn btn-primary">
             Back to my listings

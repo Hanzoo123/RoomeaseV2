@@ -121,16 +121,20 @@ Before other people use RoomEase (on your network, through ngrok, or on a host),
 
 See the [security checklist](docs/security-checklist.md) for the security review findings and verification steps.
 
+### Error pages and maintenance
+
+See [Error pages and maintenance](docs/error-pages.md) for the four status pages, rollout files and checks. To temporarily pause the PHP site, set `ROOMEASE_MAINTENANCE=1` in the root `.env`. Set it back to `0` to resume.
+
 ### Vercel frontend
 
 The checked-in `vercel.json` builds the React frontend and serves direct links such as `/rooms` and `/rooms/sunrise`. The PHP API, admin panel, uploaded photos, and MySQL run on your PHP hosting. Vercel cannot reach a backend running only at `localhost` on your computer. While the API is unavailable, Browse shows a retry message.
 
-The simplest full deployment serves the built frontend and PHP together from an HTTPS PHP host. To keep the frontend on Vercel, deploy the PHP app on a public HTTPS origin and add two rewrites **before** the existing fallback in `vercel.json`. Replace the example origin and folder with your PHP deployment address.
+The simplest full deployment serves the built frontend and PHP together from an HTTPS PHP host. To keep the frontend on Vercel, deploy the PHP app on a public HTTPS origin and insert these two entries into the `routes` array in `vercel.json` immediately after `{"handle":"filesystem"}`, before the backend exclusion. Replace the example origin and folder with your PHP deployment address. These entries use the same route syntax as the status rules.
 
 ```json
 [
-  { "source": "/backend/api/:path*", "destination": "https://php.example.org/RoomeaseV2/backend/api/:path*" },
-  { "source": "/backend/uploads/:path*", "destination": "https://php.example.org/RoomeaseV2/backend/uploads/:path*" }
+  { "src": "/backend/api/(.*)", "dest": "https://php.example.org/RoomeaseV2/backend/api/$1" },
+  { "src": "/backend/uploads/(.*)", "dest": "https://php.example.org/RoomeaseV2/backend/uploads/$1" }
 ]
 ```
 

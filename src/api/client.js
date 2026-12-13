@@ -41,6 +41,8 @@ async function request(path, { method = 'GET', body } = {}) {
   try {
     response = await fetch(API_URL + path, {
       method,
+      // Never block a protected page indefinitely on a stalled session check.
+      signal: path === '/auth/me' ? AbortSignal.timeout?.(15000) : undefined,
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',

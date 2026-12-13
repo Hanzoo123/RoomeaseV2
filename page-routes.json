@@ -1,0 +1,9 @@
+[
+  "/",
+  "/(?:index\\.html|index\\.php|about|contact|services|privacy|terms|login|signup|forgot-password|auth/google)",
+  "/rooms(?:/[^/]+){0,2}",
+  "/boarder(?:/(?:browse|compare|my-room|reservations|favorites|rooms/[^/]+(?:/[^/]+)?))?",
+  "/landlord(?:/(?:listings(?:/[^/]+(?:/edit|/rooms/[^/]+)?)?|add-listing|availability|reservations|analytics))?",
+  "/(?:boarder|landlord)/(?:messages(?:/[^/]+)?|notifications|profile|settings)",
+  "/admin(?:/.*)?"
+]

@@ -71,7 +71,8 @@ if ($_SERVER['REQUEST_METHOD']=="POST") {
       $toast_type = "success";
       $added = true;
       } catch (PDOException $e) {
-      $toast_message = 'Database Error: ' . error_text($e);
+      error_log('Admin account update: ' . $e->getMessage());
+      $toast_message = 'Could not save this account. Please try again.';
       $toast_type = "error";
       }
     }

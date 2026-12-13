@@ -12,7 +12,8 @@ $stmt = $pdo->prepare("SELECT b.*, u.first_name, u.last_name, u.email, u.phone_n
 $stmt->execute([$id]);
 $listing = $stmt->fetch();
 if (!$listing) {
-  go('404');
+  require __DIR__ . '/404.php';
+  return;
 }
 
 $rooms = $pdo->prepare("SELECT r.*, t.room_type_name FROM rooms r JOIN room_types t ON t.room_type_id = r.room_type_id WHERE r.boarding_house_id = ? ORDER BY r.room_id");

@@ -1,5 +1,6 @@
 <?php
-require_once 'includes/bootstrap.php';
+const ADMIN_HTML_PAGE = true;
+require_once __DIR__ . '/includes/bootstrap.php';
 $error = '';
 
 if (isset($_SESSION['user_id'])) {

@@ -5,18 +5,37 @@
 
 // The folder's address, e.g. "/RoomeaseV2-main/".
 $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/';
-$html = is_file(__DIR__ . '/dist/index.html') ? file_get_contents(__DIR__ . '/dist/index.html') : false;
+ini_set('display_errors', '0');
+require __DIR__ . '/backend/lib/status-page.php';
+set_exception_handler(function (Throwable $error) use ($base) {
+  error_log('RoomEase website: ' . $error);
+  render_status_page(500, $base);
+});
+require_once __DIR__ . '/backend/lib/runtime.php';
+if (env_value('ROOMEASE_MAINTENANCE') === '1') render_status_page(503, $base);
 
-if ($html === false) {
-  http_response_code(503);
-  header('Content-Type: text/html; charset=utf-8');
-  echo '<!doctype html><meta charset="utf-8"><title>RoomEase</title>'
-    . '<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;line-height:1.6">'
-    . '<h1>The website hasn\'t been built yet</h1>'
-    . '<p>Open a terminal in this folder and run <code>npm install</code> and then <code>npm run build</code>. Then reload this page.</p>'
-    . '<p>The admin panel works without it: <a href="' . htmlspecialchars($base) . 'backend/admin/">open the admin panel</a>.</p>';
-  exit;
+$html = is_readable(__DIR__ . '/dist/index.html') ? file_get_contents(__DIR__ . '/dist/index.html') : false;
+if ($html === false || trim($html) === '') render_status_page(500, $base);
+
+// Match the React routes even when installed in a subfolder. Resource existence
+// (e.g. a particular listing) still belongs to the API.
+$requestPath = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/');
+$path = '/' . substr($requestPath, strlen($base));
+$patterns = json_decode(file_get_contents(__DIR__ . '/page-routes.json'), true, 512, JSON_THROW_ON_ERROR);
+if (in_array($path, ['/403', '/404', '/500', '/503'], true)) {
+  $status = (int) substr($path, 1);
+} elseif (!preg_match('~^(?:' . implode('|', $patterns) . ')$~iD', $path)) {
+  $status = 404;
+} else {
+  $status = 200;
+  if (preg_match('~^/(boarder|landlord)(?:/|$)~i', $path, $dashboard)) {
+    $role = dashboard_session_role();
+    if ($role !== null && $role !== strtolower($dashboard[1])) $status = 403;
+  }
 }
+http_response_code($status);
+if ($status === 503) header('Retry-After: 300');
+if ($status !== 200) header('X-Robots-Tag: noindex');
 
 // The build uses relative paths ("./assets/…"). Make them absolute for this folder so they
 // also load on deeper pages such as /rooms/sunrise, and tell the app where it lives.
@@ -28,9 +47,8 @@ $html = str_replace(
 );
 
 // Start fetching public room data and the browse banner before the app renders.
-$requestPath = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '', '/');
 $browsePath = $base . 'rooms';
-if ($requestPath === $browsePath || str_starts_with($requestPath, $browsePath . '/')) {
+if ($status === 200 && ($requestPath === $browsePath || str_starts_with($requestPath, $browsePath . '/'))) {
   $preloads = '<link rel="preload" as="fetch" href="' . $safeBase . 'backend/api/listings/catalog" crossorigin>';
   if ($requestPath === $browsePath) {
     $preloads .= "\n" . '<link rel="preload" as="image" href="' . $safeBase . 'images/room-types/private-room.webp" fetchpriority="high">';
@@ -40,5 +58,22 @@ if ($requestPath === $browsePath || str_starts_with($requestPath, $browsePath . 
 
 header('Content-Type: text/html; charset=utf-8');
 // The page changes with every build; the files in dist/assets have the build in their names.
-header('Cache-Control: no-cache');
+header($status === 200 ? 'Cache-Control: private, no-cache' : 'Cache-Control: no-store');
 echo $html;
+
+// Only inspect an existing API session. Leave sign-in, remember-me restoration,
+// invalidation and data authorization to the API.
+function dashboard_session_role(): ?string
+{
+  if (empty($_COOKIE['ROOMEASE_API'])) return null;
+  session_name('ROOMEASE_API');
+  if (!session_start(['read_and_close' => true, 'cache_limiter' => '']) || empty($_SESSION['user_id'])) return null;
+  require_once __DIR__ . '/backend/api/lib/auth.php';
+  require __DIR__ . '/backend/config/database.php';
+  $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $username, $password);
+  $query = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
+  $query->execute([$_SESSION['user_id']]);
+  $account = $query->fetch(PDO::FETCH_ASSOC);
+  if (!account_can_sign_in($account) || !hash_equals(password_fingerprint($account), (string) ($_SESSION['password'] ?? ''))) return null;
+  return $account['role'];
+}

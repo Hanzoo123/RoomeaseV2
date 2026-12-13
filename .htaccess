@@ -28,6 +28,12 @@ RedirectMatch 404 (?i)/\.git(/|$)
   RewriteRule ^index\.php$ - [L]
   RewriteRule ^index\.html$ index.php [L]
 
+  # An old HTML link should show the app's 404, including a dotted URL.
+  # Asset requests and dotfiles stay out of the HTML fallback.
+  RewriteCond %{HTTP_ACCEPT} text/html [NC]
+  RewriteCond %{REQUEST_URI} !/\.
+  RewriteRule ^(?!assets/|images/).+\.[^/]+$ index.php [L]
+
   # Scripts, styles, images and other files come from the build.
   # (This also keeps the source, database and config files out of reach.)
   RewriteRule ^(.+\.[A-Za-z0-9]+)$ dist/$1 [L]

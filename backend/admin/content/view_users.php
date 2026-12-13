@@ -1,12 +1,8 @@
 <?php
 // Admin accounts (super admins only). Same page as the template's View Users.
-try {
-  $stmt = $pdo->query("SELECT user_id, username, email, first_name, last_name, role, is_active, last_login_at FROM users
+$stmt = $pdo->query("SELECT user_id, username, email, first_name, last_name, role, is_active, last_login_at FROM users
     WHERE role IN ('super_admin', 'administrator') AND deleted_at IS NULL ORDER BY created_at DESC");
-  $users = $stmt->fetchALL(PDO::FETCH_ASSOC);
-  } catch (PDOException $e) {
-    die('Database Error: ' . htmlspecialchars(error_text($e)));
-  }
+$users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
   <!-- Content Wrapper. Contains page content -->
   <div class="content-wrapper">

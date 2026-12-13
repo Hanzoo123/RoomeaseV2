@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { createRoutesFromElements, Navigate, Outlet, Route, useLocation } from 'react-router-dom'
+import StatusPage from './pages/StatusPage'
 import { ADMIN_PANEL_URL } from './config/navigation'
 import { useAuth } from './context/AuthContext'
 import DashboardLayout from './components/layout/DashboardLayout'
@@ -26,7 +27,6 @@ const Login = lazyPage(() => import('./pages/Login'))
 const Signup = lazyPage(() => import('./pages/Signup'))
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'))
 const GoogleReturn = lazyPage(() => import('./pages/GoogleReturn'))
-const NotFound = lazyPage(() => import('./pages/NotFound'))
 const About = lazyPage(() => import('./pages/public/About'), true)
 const Contact = lazyPage(() => import('./pages/public/Contact'), true)
 const Services = lazyPage(() => import('./pages/public/Services'), true)
@@ -53,13 +53,14 @@ const Analytics = lazyPage(() => import('./pages/landlord/Analytics'))
 
 // Sends signed-out visitors to /login and keeps each role inside its own dashboard.
 function RequireRole({ role, children }) {
-  const { user, ready } = useAuth()
+  const { user, ready, sessionFailure } = useAuth()
   const location = useLocation()
 
   // Wait for the server to say who is signed in before sending anyone to /login.
   if (!ready) return <FullPageSpinner />
+  if (!user && sessionFailure) return <StatusPage status={sessionFailure} />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search, role }} />
-  if (user.role !== role) return <Navigate to={`/${user.role}`} replace />
+  if (user.role !== role) return <StatusPage status={403} role={user.role} />
   return children
 }
 
@@ -140,7 +141,7 @@ export const routes = createRoutesFromElements(
       <Route path="notifications" element={<Notifications />} />
       <Route path="profile" element={<Profile />} />
       <Route path="settings" element={<Settings />} />
-      <Route path="*" element={<NotFound role="boarder" />} />
+      <Route path="*" element={<StatusPage status={404} embedded role="boarder" />} />
     </Route>
 
     <Route
@@ -165,12 +166,13 @@ export const routes = createRoutesFromElements(
       <Route path="notifications" element={<Notifications />} />
       <Route path="profile" element={<Profile />} />
       <Route path="settings" element={<Settings />} />
-      <Route path="*" element={<NotFound role="landlord" />} />
+      <Route path="*" element={<StatusPage status={404} embedded role="landlord" />} />
     </Route>
 
     {/* Admins and super admins use the AdminLTE panel (backend/admin, PHP + MySQL). */}
     <Route path="/admin/*" element={<AdminPanelRedirect />} />
 
-    <Route path="*" element={<Navigate to="/" replace />} />
+    <Route path="/index.html" element={<Navigate to="/" replace />} />
+    <Route path="/index.php" element={<Navigate to="/" replace />} />
   </>,
 )

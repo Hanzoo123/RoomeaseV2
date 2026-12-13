@@ -10,7 +10,8 @@ try {
   $pdo->exec("SET time_zone = '+08:00'");
 } catch (PDOException $e) {
   error_log('RoomEase API: ' . $e->getMessage());
-  fail(503, 'The database is not reachable. Is WAMP running, and was database/roomease.sql imported?');
+  header('Retry-After: 300');
+  fail(503, 'RoomEase is temporarily unavailable. Please try again in a few minutes.');
 }
 
 function db()

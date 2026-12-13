@@ -20,7 +20,8 @@ $stmt->execute(['id' => $target_user_id]);
 $target_user = $stmt->fetch(PDO:: FETCH_ASSOC);
 
 if (!$target_user) {
-  go('404');
+  require __DIR__ . '/404.php';
+  return;
 }
 $is_me = $target_user_id === current_admin_id();
 
@@ -93,7 +94,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->execute(['id' => $target_user_id]);
     $target_user = $stmt->fetch(PDO:: FETCH_ASSOC);
     } catch (Exception $e) {
-      $toast_message = 'Database Error: ' . error_text($e);
+      error_log('Admin account update: ' . $e->getMessage());
+      $toast_message = 'Could not save this account. Please try again.';
       $toast_type = "error";
     }
   }
