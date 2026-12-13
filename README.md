@@ -297,3 +297,11 @@ See [PLAN.md](PLAN.md) for what has been built so far, and [BACKEND_PLAN.md](BAC
 In **Landlord → Manage Rooms → Edit room**, use the approved reservation to record arrival or departure. Approval holds a bed. Recording arrival enables roommate visibility. Recording departure releases the bed and keeps the reservation in the boarder's history. My Room refreshes on focus and during its regular refresh interval.
 
 Existing approvals keep their recorded inventory until the landlord confirms a stay. The PHP API creates the additive `room_stays` table on first use with an existing database. The database account needs permission to create that table once. New installations include it in the schema.
+
+### Reservation prices
+
+Each new request records the monthly rent and move-in charges the boarder reviewed. If any amount changes before submission, the API returns HTTP 409 with `terms_changed`. Review the updated figures and send the request again. Earlier reservations without a recorded quote show the current listing price.
+
+See the [boarder and landlord fixes, screenshots and rollout checklist](docs/boarder-landlord-fixes.md).
+
+Deploy the rebuilt frontend and PHP API together. The API creates `reservation_terms` on first use. If the database account lacks `CREATE` permission, run only the `CREATE TABLE IF NOT EXISTS reservation_terms` statement from [database/roomease.sql](database/roomease.sql) with a migration account before deployment. **Do not import the full schema into an existing database.** It drops existing tables.

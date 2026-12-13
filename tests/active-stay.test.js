@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activeReservationFor, awaitingMoveIn, manilaDate, moveInMessage } from '../src/data/reservations.js'
+import { activeReservationFor, awaitingMoveIn, hasStayed, manilaDate, moveInMessage } from '../src/data/reservations.js'
 
 const now = Date.parse('2026-12-11T04:00:00Z')
 const old = { listingId: 'house', status: 'Approved', moveIn: '2026-09-01' }
@@ -26,4 +26,15 @@ test('a tracked hold lasts until released, and the legacy cutoff is inclusive', 
 test('the booking calendar rolls over at midnight in Manila', () => {
   assert.equal(manilaDate(Date.parse('2026-12-31T15:59:59.999Z')), '2026-12-31')
   assert.equal(manilaDate(Date.parse('2026-12-31T16:00:00.000Z')), '2027-01-01')
+})
+
+test('reviews require a recorded move-in by this boarder at this property', () => {
+  const allowed = (stayStatus, changes = {}) => hasStayed([{ ...old, boarderId: 'guest', stayStatus, ...changes }], 'guest', 'house')
+  assert.equal(allowed('reserved'), false)
+  assert.equal(allowed(undefined), false)
+  assert.equal(allowed('moved_in'), true)
+  assert.equal(allowed('moved_out'), true)
+  assert.equal(allowed('moved_in', { listingId: 'other' }), false)
+  assert.equal(allowed('moved_in', { boarderId: 'other' }), false)
+  assert.equal(allowed('moved_in', { status: 'Cancelled' }), false)
 })

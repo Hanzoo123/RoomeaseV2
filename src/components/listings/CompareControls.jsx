@@ -16,7 +16,7 @@ export function CompareButton({ listing, className = '' }) {
       toast(`You can compare up to ${MAX_COMPARE} rooms. Remove one first.`, 'info')
       return
     }
-    toggleCompare(listing.id)
+    toggleCompare(listing.id, listing.searchRoom?.id)
     toast(selected ? `${listing.name} removed from compare.` : `Added to compare (${compare.length + 1} of ${MAX_COMPARE}).`, selected ? 'info' : 'success')
   }
 

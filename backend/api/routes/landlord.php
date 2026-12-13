@@ -103,9 +103,11 @@ function route_delete_listing($params)
 }
 
 // Compare the editable row, including bed counts that can change during reservation approval.
-function room_revision($row)
+function room_revision($row, $detailsOnly = false)
 {
+  // Full listing edits merge rent and occupancy separately. The room editor guards every field.
   $fields = ['name', 'room_type_id', 'monthly_rent', 'capacity', 'slots_taken', 'is_open', 'description', 'move_in_advance', 'move_in_deposit', 'move_in_fees'];
+  if ($detailsOnly) $fields = array_diff($fields, ['monthly_rent', 'slots_taken', 'is_open']);
   return hash('sha256', json_encode(array_map(fn ($key) => $row[$key], $fields)));
 }
 
@@ -259,7 +261,8 @@ function own_listings($landlordId, $listingId = null)
   }
   $rooms = [];
   foreach (db()->query("SELECT r.*, t.room_type_name,
-      (SELECT COUNT(*) FROM reservations v WHERE v.room_id = r.room_id AND v.status IN ('pending', 'accepted')) AS active_requests
+      (SELECT COUNT(*) FROM reservations v WHERE v.room_id = r.room_id AND v.status IN ('pending', 'accepted')) AS active_requests,
+      EXISTS (SELECT 1 FROM reservations v WHERE v.room_id = r.room_id) AS has_history
     FROM rooms r JOIN room_types t ON t.room_type_id = r.room_type_id
     WHERE r.boarding_house_id IN ($in) ORDER BY r.room_id") as $room) {
     $rooms[$room['boarding_house_id']][] = [
@@ -274,10 +277,11 @@ function own_listings($landlordId, $listingId = null)
       'isOpen' => (bool) $room['is_open'],
       'availabilityConfirmedAt' => $room['availability_confirmed_at'] ? date(DATE_ATOM, strtotime($room['availability_confirmed_at'])) : null,
       'description' => $room['description'],
-      // Pending or accepted requests: such a room can be closed but not deleted.
       'coverPath' => $covers[$room['room_id']][0]['path'] ?? null,
       'gallery' => $covers[$room['room_id']] ?? [],
       'revision' => room_revision($room),
+      'detailsRevision' => room_revision($room, true),
+      'hasReservationHistory' => (bool) $room['has_history'],
       'activeRequests' => (int) $room['active_requests'],
     ];
   }
@@ -411,6 +415,7 @@ function read_listing_form($user, $existing)
     }
   }
 
+  $form['originalRoomDetails'] = $body['originalRoomDetails'] ?? [];
   $form['originalOpen'] = $body['originalOpen'] ?? [];
   $form['originalRents'] = $body['originalRents'] ?? [];
   $form['originalOccupancy'] = $body['originalOccupancy'] ?? null;
@@ -435,7 +440,7 @@ function read_rooms($rooms, $existing, &$errors)
   $types = db()->query('SELECT room_type_name, room_type_id FROM room_types')->fetchAll(PDO::FETCH_KEY_PAIR);
   $saved = [];
   if ($existing) {
-    $stmt = db()->prepare("SELECT r.room_id, r.name, (SELECT COUNT(*) FROM reservations v WHERE v.room_id = r.room_id AND v.status IN ('pending', 'accepted')) AS active
+    $stmt = db()->prepare("SELECT r.room_id, r.name, EXISTS (SELECT 1 FROM reservations v WHERE v.room_id = r.room_id) AS has_history
       FROM rooms r WHERE r.boarding_house_id = ?");
     $stmt->execute([$existing['boarding_house_id']]);
     foreach ($stmt as $row) $saved[(int) $row['room_id']] = $row;
@@ -504,8 +509,8 @@ function read_rooms($rooms, $existing, &$errors)
   // Rooms left out are deleted, which would delete their requests too, so those stay.
   $kept = array_filter(array_column($out, 'id'));
   foreach ($saved as $id => $row) {
-    if (!in_array($id, $kept, true) && $row['active'] > 0) {
-      $errors['rooms'] = "{$row['name']} has booking requests or boarders, so it can’t be deleted. Close it instead.";
+    if (!in_array($id, $kept, true) && $row['has_history']) {
+      $errors['rooms'] = "{$row['name']} has reservation history. Turn off Taking boarders to close it instead.";
     }
   }
   return ['list' => $out, 'delete' => array_values(array_diff(array_keys($saved), $kept))];
@@ -545,13 +550,19 @@ function read_photos($photos, $existing, &$errors, $roomId = null)
 }
 
 // Merge the original form values with the inventory under the room locks.
-function merge_listing_inventory($listingId, &$rooms, $original, $originalRents, $originalOpen)
+function merge_listing_inventory($listingId, &$rooms, $original, $originalRents, $originalOpen, $originalRoomDetails)
 {
-  $q = db()->prepare('SELECT room_id, slots_taken, monthly_rent, is_open FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
+  $q = db()->prepare('SELECT * FROM rooms WHERE boarding_house_id = ? FOR UPDATE');
   $q->execute([$listingId]);
   $current = array_column($q->fetchAll(), null, 'room_id');
   $conflict = 'Room inventory changed. Reload the listing before editing bed counts.';
   if ($original !== null && (!is_array($original) || array_diff_key($current, $original) || array_diff_key($original, $current))) fail(409, $conflict);
+  // Check removed rooms too, so an older tab cannot delete a newly edited room.
+  foreach ($current as $id => $row) {
+    if (($originalRoomDetails[$id] ?? null) !== room_revision($row, true)) {
+      fail(409, 'Room details changed or could not be verified. Reload the listing before saving.');
+    }
+  }
   foreach ($rooms as &$room) {
     $id = $room['id'];
     if (!$id) continue;
@@ -607,7 +618,7 @@ function save_listing_atomically($form, $saveHouse)
     $add = $pdo->prepare('INSERT INTO boarding_house_utilities (boarding_house_id, utility_id, billing_policy) VALUES (?, ?, ?)');
     foreach ($form['utilities'] as $utilityId => $billing) $add->execute([$id, $utilityId, $billing]);
 
-    if ($form['id']) merge_listing_inventory($id, $form['rooms']['list'], $form['originalOccupancy'], $form['originalRents'], $form['originalOpen']);
+    if ($form['id']) merge_listing_inventory($id, $form['rooms']['list'], $form['originalOccupancy'], $form['originalRents'], $form['originalOpen'], $form['originalRoomDetails']);
     $roomFiles = save_rooms($id, $form['rooms']);
     $oldFiles = save_photos($id, $form['photos'], $newFiles);
     $pdo->commit();
@@ -631,9 +642,9 @@ function save_rooms($listingId, $rooms)
     // The listing save already holds the room locks used by reservation creation.
     // A locking read sees any request committed after the form was validated.
     $deleteIds = implode(',', array_map('intval', $rooms['delete']));
-    $active = $pdo->query("SELECT reservation_id FROM reservations
-      WHERE room_id IN ($deleteIds) AND status IN ('pending', 'accepted') LIMIT 1 FOR UPDATE");
-    if ($active->fetchColumn()) fail(409, 'A room you removed has a reservation. Reload the listing and close the room instead.');
+    $history = $pdo->query("SELECT reservation_id FROM reservations
+      WHERE room_id IN ($deleteIds) LIMIT 1 FOR UPDATE");
+    if ($history->fetchColumn()) fail(409, 'A room you removed has reservation history. Reload the listing and turn off Taking boarders instead.');
     $query = $pdo->prepare("SELECT image_path FROM images WHERE boarding_house_id = ? AND room_id IN ($deleteIds) FOR UPDATE");
     $query->execute([$listingId]);
     $files = $query->fetchAll(PDO::FETCH_COLUMN);

@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { formatPeso } from '../../data/mockData'
 
 export default function MobileReservationBar({ headingRef, availableRent, active }) {
-  const { pathname, search } = useLocation()
+  const { pathname, search, state } = useLocation()
   const [page, setPage] = useState(null)
   const [bookingVisible, setBookingVisible] = useState(true)
 
@@ -35,6 +35,7 @@ export default function MobileReservationBar({ headingRef, availableRent, active
         </p>
       )}
       <Link
+        state={state}
         to={{ pathname, search, hash: '#reservation' }}
         onClick={() => headingRef.current?.focus({ preventScroll: true })}
         className="btn btn-primary"

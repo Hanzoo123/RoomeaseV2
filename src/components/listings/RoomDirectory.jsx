@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, BedSingle } from 'lucide-react'
 import { formatPeso } from '../../data/mockData'
 import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
@@ -13,6 +13,7 @@ export function RoomStatus({ room }) {
 }
 
 export default function RoomDirectory({ rooms, listingPath }) {
+  const { state } = useLocation()
   const [type, setType] = useState('')
   const [available, setAvailable] = useState(false)
   const types = [...new Set(rooms.map((room) => room.type))]
@@ -36,7 +37,7 @@ export default function RoomDirectory({ rooms, listingPath }) {
       <ul className="list-unstyled d-grid gap-2 mb-0">
         {visible.map((room) => (
           <li key={room.id}>
-            <Link className="inventory-link" to={roomProfilePath(listingPath, room.id)}>
+            <Link state={state} className="inventory-link" to={roomProfilePath(listingPath, room.id)}>
               {room.photos?.[0] ? <img src={room.photos[0]} alt="" loading="lazy" /> : <span className="inventory-icon"><BedSingle size={22} aria-hidden="true" /></span>}
               <div className="flex-grow-1">
                 <div className="d-flex align-items-center flex-wrap gap-2"><strong>{room.name}</strong><RoomStatus room={room} /></div>

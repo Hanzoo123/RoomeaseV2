@@ -61,14 +61,20 @@ function route_listings()
     // Options are ordered by rent. One room must satisfy the combination of filters.
     $matching = [];
     foreach ($listings as $listing) {
+      $best = null;
       foreach ($listing['roomOptions'] as $room) {
         if (($type !== '' && $room['type'] !== $type) ||
             ($min !== null && $room['rent'] < $min) ||
             ($max !== null && $room['rent'] > $max) ||
             ($availableOnly && $room['freeSlots'] === 0)) continue;
-        $matching[] = $listing + ['matchingRoom' => $room];
-        break;
+        // Prefer the cheapest bookable match, then fall back to the cheapest full one.
+        $best ??= $room;
+        if ($room['freeSlots'] > 0) {
+          $best = $room;
+          break;
+        }
       }
+      if ($best) $matching[] = $listing + ['matchingRoom' => $best];
     }
     $listings = $matching;
     if ($sort === 'price-asc' || $sort === 'price-desc') {
@@ -158,11 +164,22 @@ function route_listing_reviews($params)
   ok(listing_reviews($id, $user));
 }
 
+// Apply the same visibility rule to reviews, search ratings and home page totals.
+// Keep anonymous reviews and historical stays from before check-in tracking.
+// A no-show is cancelled, and a future approval has no recorded move-in.
+const VISIBLE_REVIEW = "(v.boarder_id IS NULL OR EXISTS (
+  SELECT 1 FROM reservations a JOIN rooms r ON r.room_id = a.room_id
+  LEFT JOIN room_stays s ON s.reservation_id = a.reservation_id
+  WHERE a.boarder_id = v.boarder_id AND r.boarding_house_id = v.boarding_house_id
+    AND a.status = 'accepted' AND (s.moved_in_at <= v.created_at
+      OR (s.reservation_id IS NULL AND a.move_in_date <= v.created_at))))";
+
 // A listing's reviews and rating, plus what the signed-in boarder may do:
-// mine marks their review; canReview is true after an approved stay.
+// mine marks their review; canReview is true after a recorded move-in.
 function listing_reviews($listingId, $user)
 {
-  $stmt = db()->prepare('SELECT * FROM reviews WHERE boarding_house_id = ? ORDER BY created_at DESC, review_id DESC');
+  ensure_stays();
+  $stmt = db()->prepare('SELECT v.* FROM reviews v WHERE v.boarding_house_id = ? AND ' . VISIBLE_REVIEW . ' ORDER BY created_at DESC, review_id DESC');
   $stmt->execute([$listingId]);
   $rows = $stmt->fetchAll();
   $userId = $user ? (int) $user['user_id'] : 0;
@@ -194,11 +211,12 @@ function public_review($review)
 // recent five-star reviews, for the home page.
 function route_review_highlights()
 {
+  ensure_stays();
   $totals = db()->query('SELECT COUNT(*) AS n, AVG(v.rating) AS average FROM reviews v
-    JOIN boarding_houses b ON b.boarding_house_id = v.boarding_house_id WHERE ' . PUBLIC_LISTING)->fetch();
+    JOIN boarding_houses b ON b.boarding_house_id = v.boarding_house_id WHERE ' . PUBLIC_LISTING . ' AND ' . VISIBLE_REVIEW)->fetch();
   $rows = db()->query('SELECT v.*, b.name AS listing_name, u.first_name, u.last_name FROM reviews v
     JOIN boarding_houses b ON b.boarding_house_id = v.boarding_house_id JOIN users u ON u.user_id = b.landlord_id
-    WHERE ' . PUBLIC_LISTING . ' AND v.rating = 5 ORDER BY v.created_at DESC, v.review_id DESC LIMIT 3')->fetchAll();
+    WHERE ' . PUBLIC_LISTING . ' AND ' . VISIBLE_REVIEW . ' AND v.rating = 5 ORDER BY v.created_at DESC, v.review_id DESC LIMIT 3')->fetchAll();
   ok([
     'count' => (int) $totals['n'],
     'average' => $totals['n'] ? round((float) $totals['average'], 2) : 0,
@@ -266,8 +284,9 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
     JOIN utilities u ON u.utility_id = bu.utility_id WHERE bu.boarding_house_id IN ($in) ORDER BY u.utility_id");
   $photos = $grouped("SELECT boarding_house_id AS id, image_path AS path FROM images
     WHERE boarding_house_id IN ($in) AND room_id IS NULL ORDER BY is_primary DESC, image_id");
-  $ratings = $grouped("SELECT boarding_house_id AS id, AVG(rating) AS average, COUNT(*) AS n FROM reviews
-    WHERE boarding_house_id IN ($in) GROUP BY boarding_house_id");
+  ensure_stays();
+  $ratings = $grouped("SELECT boarding_house_id AS id, AVG(rating) AS average, COUNT(*) AS n FROM reviews v
+    WHERE boarding_house_id IN ($in) AND " . VISIBLE_REVIEW . " GROUP BY boarding_house_id");
 
   return array_map(function ($row) use ($types, $roomOptions, $amenities, $utilities, $photos, $ratings) {
     $id = $row['boarding_house_id'];

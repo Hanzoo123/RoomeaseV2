@@ -181,10 +181,10 @@ function ReviewItem({ review, landlordMode, ownerName, onEdit, onDelete, onReply
             )}
             {isMine && (
               <>
-                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={onEdit}>
+                {onEdit && <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={onEdit}>
                   <Pencil size={14} aria-hidden="true" />
                   Edit
-                </button>
+                </button>}
                 <button
                   type="button"
                   className="btn btn-link btn-sm p-0 link-danger text-decoration-none"
@@ -234,14 +234,14 @@ export default function ReviewsSection({ listing, landlordMode = false }) {
             {!landlordMode && (
               <div className="mt-4">
                 {eligible && (!mine || editing) && <ReviewForm key={mine?.id ?? 'new'} listing={listing} existing={mine} onSave={save} onDone={mine ? () => setEditing(false) : undefined} />}
-                {!eligible && <p className="small text-body-secondary bg-page rounded-3 px-3 py-2 mb-0">Only boarders who have stayed here (an approved reservation) can leave a review.</p>}
+                {!eligible && <p className="small text-body-secondary bg-page rounded-3 px-3 py-2 mb-0">Boarders can review this place once the landlord records their move-in.</p>}
               </div>
             )}
 
             {reviews.length > 0 ? (
               <ul className="list-unstyled mt-4 mb-0">
                 {visible.map((review) => (
-                  <ReviewItem key={review.id} review={review} landlordMode={landlordMode} ownerName={ownerName} onEdit={() => setEditing(true)} onDelete={remove} onReply={reply} />
+                  <ReviewItem key={review.id} review={review} landlordMode={landlordMode} ownerName={ownerName} onEdit={eligible ? () => setEditing(true) : undefined} onDelete={remove} onReply={reply} />
                 ))}
               </ul>
             ) : (

@@ -123,6 +123,7 @@ export function useScrollRestoration() {
       return
     }
 
+    const restoreKey = navigationType === 'POP' ? key : state?.restoreScrollKey
     if (hash) {
       const id = decodeURIComponent(hash.slice(1))
       const smooth = samePage && navigationType === 'PUSH' && !prefersReducedMotion()
@@ -138,8 +139,8 @@ export function useScrollRestoration() {
         const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
         return target.getBoundingClientRect().top + window.scrollY - margin
       }, done)
-    } else if (navigationType === 'POP' && positions.has(key)) {
-      const wanted = positions.get(key)
+    } else if (positions.has(restoreKey)) {
+      const wanted = positions.get(restoreKey)
       if (wanted > 0) seeking.current = seek(() => wanted, done)
       else window.scrollTo({ top: 0, behavior: 'instant' })
     } else if (navigationType === 'REPLACE' || (samePage && navigationType === 'PUSH')) {

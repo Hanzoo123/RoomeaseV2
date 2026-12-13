@@ -68,7 +68,7 @@ function ListingForm({ existing: listingAtRender }) {
   const navigate = useNavigate()
   const { hash } = useLocation()
   const editingRooms = Boolean(existing && (hash === '#edit-rooms' || hash.startsWith('#edit-room-')))
-  const { saveListing } = useData()
+  const { saveListing, incomingReservations } = useData()
   const toast = useToast()
 
   const [form, setForm] = useState(() =>
@@ -77,7 +77,10 @@ function ListingForm({ existing: listingAtRender }) {
           ...EMPTY,
           ...existing,
           photos: existing.photos ?? [],
-          rooms: (existing.rooms ?? []).map(formRoom),
+          rooms: (existing.rooms ?? []).map((room) => ({
+            ...formRoom(room),
+            hasReservationHistory: room.hasReservationHistory || incomingReservations.some((r) => r.listingId === existing.id && r.roomId === room.id),
+          })),
           curfew: existing.curfew ?? '',
           minimumStayMonths: existing.minimumStayMonths ? String(existing.minimumStayMonths) : '',
           houseRulesText: (existing.houseRules ?? []).join('\n'),

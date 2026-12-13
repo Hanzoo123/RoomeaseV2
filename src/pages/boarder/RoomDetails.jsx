@@ -7,7 +7,7 @@ import { useData } from '../../context/DataContext'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
 import { BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, rentLabel, SHARED_ROOM_TYPES, UTILITIES, VSU_COORDS } from '../../data/mockData'
-import { moveInTotal } from '../../data/moveInCosts'
+import { moveInTotal, sameReservationTerms } from '../../data/moveInCosts'
 import useMyLocation from '../../components/map/useMyLocation'
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import LivingHere, { IncludedUtilities } from '../../components/listings/LivingHere'
@@ -17,8 +17,8 @@ import ReviewsSection from '../../components/reviews/ReviewsSection'
 import RoomDirectory from '../../components/listings/RoomDirectory'
 import RoomProfile from './RoomProfile'
 import useListingRooms from '../../components/listings/useListingRooms'
-import { freeSlotsOf, lowestAvailableRoom } from '../../data/rooms'
-import { activeReservationFor, awaitingMoveIn, manilaDate, moveInMessage, reservationLink } from '../../data/reservations'
+import { freeSlotsOf, reservationRoom } from '../../data/rooms'
+import { activeReservationFor, awaitingMoveIn, latestMoveIn, manilaDate, moveInMessage, reservationLink } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { RatingBadge } from '../../components/reviews/Stars'
 import Avatar from '../../components/ui/Avatar'
@@ -41,8 +41,8 @@ const DETAIL_SECTIONS = [
 ]
 
 function SectionLink({ section, ...props }) {
-  const { pathname, search } = useLocation()
-  return <Link to={{ pathname, search, hash: `#${section}` }} {...props} />
+  const { pathname, search, state } = useLocation()
+  return <Link state={state} to={{ pathname, search, hash: `#${section}` }} {...props} />
 }
 
 // Shown instead of the reservation form to guests and landlord accounts.
@@ -72,7 +72,7 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
   const arrangeArrival = awaitingMoveIn(active)
   const isFull = freeBeds === 0
   const isBoarder = user?.role === 'boarder'
-  const featured = fixedRoom ?? (!isBoarder && (rooms.rooms.find((room) => String(room.id) === requestedRoomId && freeSlotsOf(room) > 0) ?? lowestAvailableRoom(rooms.rooms)))
+  const featured = fixedRoom ?? (!isBoarder && reservationRoom(rooms.rooms, requestedRoomId))
 
   return (
     <aside className="room-details-booking">
@@ -91,7 +91,7 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
             </>
           )}
           {isBoarder ? (
-            <ReservePanel key={listing.id} listing={listing} rooms={rooms} active={active} requestedRoomId={requestedRoomId} />
+            <ReservePanel key={JSON.stringify([listing.id, requestedRoomId])} listing={listing} rooms={rooms} active={active} requestedRoomId={requestedRoomId} />
           ) : (
             <SignInToReserve isFull={isFull} />
           )}
@@ -151,17 +151,29 @@ function ReservePanel({ listing, rooms, active, requestedRoomId }) {
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const openRooms = rooms.rooms.filter((room) => freeSlotsOf(room) > 0)
-  const room = openRooms.find((item) => String(item.id) === (roomId || requestedRoomId)) ?? openRooms[0]
+  const room = reservationRoom(openRooms, roomId || requestedRoomId)
+
+  // Keep the quote the boarder saw while filling out the form, even across catalog refreshes.
+  const [quote, setQuote] = useState(null)
+  const changed = room && quote && !sameReservationTerms(quote, room)
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (!room) return setError('Choose a room.')
+    if (changed) return
     if (!moveIn) return setError('Choose your preferred move-in date.')
-    if (moveIn < manilaDate()) return setError('The move-in date can’t be in the past.')
+    const today = manilaDate()
+    if (moveIn < today) return setError('The move-in date can’t be in the past.')
+    if (moveIn > latestMoveIn(today)) return setError('Choose a date within the next year.')
     setBusy(true)
     const result = await createReservation({ listing, room, moveIn, message: message.trim() })
     setBusy(false)
+    if (result.code === 'terms_changed') {
+      setQuote(room)
+      rooms.retry?.()
+    }
     if (!result.ok) return setError(result.fields?.moveIn ?? result.error)
+    setQuote(null)
     setError('')
     setMessage('')
     toast('Reservation request sent! You’ll be notified when the landlord responds.')
@@ -198,9 +210,15 @@ function ReservePanel({ listing, rooms, active, requestedRoomId }) {
         </div>
       ) : rooms.error ? (
         <p className="small text-body-secondary mb-0">{rooms.error}</p>
-      ) : !room ? null : (
-        <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3">
-          <SelectField id="room" label="Room" value={String(room.id)} onChange={(event) => setRoomId(event.target.value)}>
+      ) : !openRooms.length ? null : (
+        <form onSubmit={handleSubmit} onChange={(event) => { if (event.target.id !== 'room' && !quote && room) setQuote(room) }} noValidate className="d-flex flex-column gap-3">
+          {!room && <Notice tone="error">The selected room is no longer available. Choose another room to continue.</Notice>}
+          <SelectField id="room" label="Room" value={room ? String(room.id) : ''} onChange={(event) => {
+            setRoomId(event.target.value)
+            setQuote(reservationRoom(openRooms, event.target.value))
+            setError('')
+          }}>
+            {!room && <option value="" disabled>Choose another room</option>}
             {openRooms.map((item) => {
               const free = freeSlotsOf(item)
               return (
@@ -210,8 +228,8 @@ function ReservePanel({ listing, rooms, active, requestedRoomId }) {
               )
             })}
           </SelectField>
-          <MoveInCost room={room} detailed />
-          <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} />
+          {room && <MoveInCost room={room} detailed />}
+          <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} max={latestMoveIn(todayIso)} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} />
           <TextArea
             id="message"
             label="Message to landlord (optional)"
@@ -220,8 +238,13 @@ function ReservePanel({ listing, rooms, active, requestedRoomId }) {
             value={message}
             onChange={(event) => setMessage(event.target.value)}
           />
-          {error && <Notice tone="error">{error}</Notice>}
-          <button type="submit" className="btn btn-primary w-100" disabled={busy}>
+          {changed ? (
+            <div role="alert" className="alert alert-warning mb-0">
+              <p>The room or its terms changed. Your previous selection was {quote.name} at {formatPeso(quote.rent)} per month. Check the new rent and move-in costs above.</p>
+              <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => { setQuote(room); setError('') }}>Accept updated terms</button>
+            </div>
+          ) : error && <Notice tone="error">{error}</Notice>}
+          <button type="submit" className="btn btn-primary w-100" disabled={busy || !room || changed}>
             {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
             {busy ? 'Sending…' : 'Request reservation'}
           </button>
@@ -378,6 +401,7 @@ function WorthAsking({ listing, onAsk }) {
 export default function RoomDetails() {
   const { listingId, roomId } = useParams()
   const [params] = useSearchParams()
+  const { state } = useLocation()
   const requestedRoomId = params.get('room')
   const bookingHeading = useRef(null)
   const navigate = useNavigate()
@@ -407,7 +431,7 @@ export default function RoomDetails() {
         title="This listing isn’t available"
         body="It may have been removed or is still waiting for approval."
         action={
-          <Link to={paths.browse} className="btn btn-primary">
+          <Link to={{ pathname: paths.browse, search: state?.browseSearch }} state={{ restoreScrollKey: state?.browseKey }} className="btn btn-primary">
             Browse rooms
           </Link>
         }
@@ -454,7 +478,7 @@ export default function RoomDetails() {
   return (
     <div ref={rootRef} className="room-details">
       <header className="room-details-header">
-        <Link to={paths.browse} className="room-details-back d-inline-flex align-items-center gap-1 small fw-medium mb-3">
+        <Link to={{ pathname: paths.browse, search: state?.browseSearch }} state={{ restoreScrollKey: state?.browseKey }} className="room-details-back d-inline-flex align-items-center gap-1 small fw-medium mb-3">
           <ArrowLeft size={16} aria-hidden="true" />
           {paths.isPublic ? 'Back to all places' : 'Back to browse'}
         </Link>

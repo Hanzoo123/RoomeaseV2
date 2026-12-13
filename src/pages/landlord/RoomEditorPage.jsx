@@ -23,6 +23,13 @@ function RoomForm({ listing, room, resetForm }) {
   const [message, setMessage] = useState('')
   const people = incomingReservations.filter((r) => r.status === 'Approved' && r.listingId === listing.id && r.roomId === room?.id)
   const [dirty, setDirty] = useState(false)
+  const otherRooms = listing.rooms.filter((item) => item.id !== room?.id)
+  function editRoom(next) {
+    setDirty(true)
+    setFields(next)
+    if (Object.keys(errors).length) setErrors(roomErrors(next, otherRooms))
+  }
+
   async function move(person, action) {
     if (action === 'no_show') {
       const detail = person.stayStatus === 'reserved' ? 'Their reserved bed will reopen.' : 'This older approval has no tracked bed hold. Check the room count separately.'
@@ -61,7 +68,7 @@ function RoomForm({ listing, room, resetForm }) {
 
   async function submit(event) {
     event.preventDefault()
-    const invalid = roomErrors(fields)
+    const invalid = roomErrors(fields, otherRooms)
     setErrors(invalid)
     if (Object.keys(invalid).length) return
     setBusy(true)
@@ -100,7 +107,7 @@ function RoomForm({ listing, room, resetForm }) {
           </div>
           <label className="small">Add photos ({photos.length}/5)<input className="form-control mt-1" type="file" multiple disabled={photos.length >= 5} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
         </section>
-        <section className="card card-body"><h2 className="h5">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={(next) => { setDirty(true); setFields(next) }} /></section>
+        <section className="card card-body"><h2 className="h5">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={editRoom} /></section>
         {message && <p role="alert" className="alert alert-danger">{message}</p>}
         <button className="btn btn-primary justify-self-start">{busy ? 'Working…' : room ? 'Save room changes' : 'Add room'}</button>
       </fieldset>

@@ -50,3 +50,9 @@ docker exec "$api_id" php /app/tests/account-security.test.php
 docker exec "$api_id" php /app/tests/avatar-storage.test.php
 docker exec "$api_id" php /app/tests/booking-inventory.test.php
 docker exec "$api_id" php /app/tests/listing-inbox.test.php
+# Start the next fixture group with a fresh disposable schema. The sign-up limit
+# applies to all test actors sharing the same loopback address.
+docker exec -i "$db_id" mariadb -uroot < "$project/database/roomease.sql"
+docker exec "$api_id" php /app/tests/reservation-terms.test.php
+docker exec "$api_id" php /app/tests/review-stay.test.php
+docker exec "$api_id" php /app/tests/no-show.test.php

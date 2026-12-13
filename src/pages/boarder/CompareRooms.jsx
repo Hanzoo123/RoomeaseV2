@@ -4,7 +4,7 @@ import { MAX_COMPARE, useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, availabilityOf, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, VSU_COORDS } from '../../data/mockData'
 import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
-import { lowestAvailableRoom } from '../../data/rooms'
+import { reservationRoom } from '../../data/rooms'
 import { Stars } from '../../components/reviews/Stars'
 import { EmptyState, ListingImage, PageHeader, Tag } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
@@ -19,7 +19,7 @@ function BestBadge({ children }) {
 }
 
 export default function CompareRooms() {
-  const { compare, listingById, toggleCompare, clearCompare, ratingOf, ownerOf, listingsReady } = useData()
+  const { compare, comparedRoomIds, listingById, toggleCompare, clearCompare, ratingOf, ownerOf, listingsReady } = useData()
   const paths = useSitePaths()
   const rooms = compare.map(listingById).filter(Boolean)
 
@@ -44,10 +44,14 @@ export default function CompareRooms() {
   }
 
   const stats = rooms.map((room) => {
-    const availableRoom = lowestAvailableRoom(room.roomOptions ?? room.rooms ?? [])
+    const selectedId = comparedRoomIds[room.id]
+    const availableRoom = reservationRoom(room.roomOptions ?? room.rooms ?? [], selectedId)
+    const roomId = selectedId ?? availableRoom?.id
     return {
       room,
       availableRoom,
+      selectedUnavailable: selectedId != null && !availableRoom,
+      path: paths.room(room.id) + (roomId == null ? '' : `?room=${encodeURIComponent(roomId)}`),
       rating: ratingOf(room.id),
       toVsu: distanceKm(room.coords, VSU_COORDS),
       toTown: distanceKm(room.coords, BAYBAY_CENTER),
@@ -61,7 +65,7 @@ export default function CompareRooms() {
   const rows = [
     {
       label: 'Monthly rent',
-      cell: ({ room, availableRoom }) => (
+      cell: ({ room, availableRoom, selectedUnavailable }) => selectedUnavailable ? 'Room unavailable' : (
         <>
           <span className="fw-bold">{formatPeso(availableRoom?.rent ?? room.price)}</span>
           {availableRoom?.name && <span className="d-block small text-body-secondary">{availableRoom.name}</span>}
@@ -96,7 +100,7 @@ export default function CompareRooms() {
     },
     { label: 'Distance to town center', cell: ({ toTown }) => formatDistance(toTown) },
     { label: 'Location', cell: ({ room }) => room.area },
-    { label: 'Room type', cell: ({ room, availableRoom }) => availableRoom?.type ?? room.roomType },
+    { label: 'Room type', cell: ({ room, availableRoom, selectedUnavailable }) => selectedUnavailable ? '—' : availableRoom?.type ?? room.roomType },
     {
       label: 'Availability',
       cell: ({ room }) => (
@@ -149,7 +153,7 @@ export default function CompareRooms() {
                 <th scope="col" className="compare-label">
                   <span className="visually-hidden">Feature</span>
                 </th>
-                {stats.map(({ room }) => (
+                {stats.map(({ room, path }) => (
                   <th key={room.id} scope="col" className="fw-normal">
                     <div className="position-relative">
                       <div className="ratio rounded-3 overflow-hidden mb-2" style={{ '--bs-aspect-ratio': '62.5%' }}>
@@ -164,7 +168,7 @@ export default function CompareRooms() {
                         <X size={14} />
                       </button>
                     </div>
-                    <Link to={paths.room(room.id)} className="fw-semibold text-reset-link">
+                    <Link to={path} className="fw-semibold text-reset-link">
                       {room.name}
                     </Link>
                   </th>
@@ -186,10 +190,10 @@ export default function CompareRooms() {
               ))}
               <tr>
                 <th scope="row" className="compare-label" />
-                {stats.map(({ room }) => (
+                {stats.map(({ room, path, availableRoom }) => (
                   <td key={room.id}>
-                    <Link to={paths.room(room.id)} className="btn btn-primary btn-sm w-100">
-                      View & reserve
+                    <Link to={path} className="btn btn-primary btn-sm w-100">
+                      {availableRoom ? 'View & reserve' : 'View rooms'}
                     </Link>
                   </td>
                 ))}

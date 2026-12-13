@@ -30,6 +30,8 @@ function user_preferences(PDO $pdo, $userId)
     $stmt->execute([$userId]);
   } catch (PDOException $error) {
     if ($error->getCode() !== '42S02') throw $error; // only "table doesn't exist"
+    // Legacy installations have no settings yet. DDL would commit a booking in progress.
+    if ($pdo->inTransaction()) return array_map('boolval', PREFERENCE_DEFAULTS);
     ensure_preferences_table($pdo);
     return user_preferences($pdo, $userId);
   }

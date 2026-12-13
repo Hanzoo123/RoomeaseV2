@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { useSitePaths } from '../../context/SitePaths'
 import { formatDateTime, formatPeso } from '../../data/mockData'
@@ -9,6 +9,7 @@ import { RoomStatus } from '../../components/listings/RoomDirectory'
 import { FeatureList } from '../../components/listings/RoomCard'
 
 export default function RoomProfile({ listing, room, children }) {
+  const { state } = useLocation()
   const path = useSitePaths().room(listing.id)
   const facts = [
     ['Monthly rent', formatPeso(room.rent)],
@@ -19,7 +20,7 @@ export default function RoomProfile({ listing, room, children }) {
   return (
     <div className="room-details">
       <header className="room-details-header">
-        <Link className="room-details-back d-inline-flex align-items-center gap-1 small mb-3" to={`${path}#rooms`}><ArrowLeft size={16} />{listing.name}</Link>
+        <Link state={state} className="room-details-back d-inline-flex align-items-center gap-1 small mb-3" to={`${path}#rooms`}><ArrowLeft size={16} />{listing.name}</Link>
         <h1 className="room-details-title mb-2">{room.name}</h1>
         <div className="d-flex align-items-center flex-wrap gap-3">{room.type}<RoomStatus room={room} /></div>
       </header>
@@ -43,8 +44,8 @@ export default function RoomProfile({ listing, room, children }) {
           <section className="room-details-section">
             <h2 className="h5">{listing.name}</h2>
             <p className="small"><MapPin size={16} className="me-2" />{[listing.address, listing.area, listing.city].filter(Boolean).join(', ')}</p>
-            <div className="d-flex flex-wrap gap-2"><Link className="btn btn-outline-secondary btn-sm" to={`${path}#location`}>View map</Link>
-              <Link className="btn btn-outline-primary btn-sm" to={`${path}#rooms`}>See all rooms</Link></div>
+            <div className="d-flex flex-wrap gap-2"><Link state={state} className="btn btn-outline-secondary btn-sm" to={`${path}#location`}>View map</Link>
+              <Link state={state} className="btn btn-outline-primary btn-sm" to={`${path}#rooms`}>See all rooms</Link></div>
           </section>
         </div>
       </div>

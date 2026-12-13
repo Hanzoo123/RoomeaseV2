@@ -1,6 +1,7 @@
+import { latestMoveIn } from '../src/data/reservations.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formRoom, listingRoomPath, matchListingRooms, roomValues } from '../src/data/rooms.js'
+import { formRoom, reservationRoom, listingRoomPath, matchListingRooms, roomValues } from '../src/data/rooms.js'
 import { searchListings, topSuggestions } from '../src/components/listings/searchListings.js'
 
 const mixedHouse = {
@@ -73,4 +74,24 @@ test('suggestions rank name matches first, respect explicit sorting and leave re
   params.set('sort', 'price-asc')
   const sorted = searchListings(listings, params)
   assert.equal(topSuggestions(sorted.results, sorted.filters, ratingOf)[0].name, 'Oak')
+})
+
+test('a budget with open and full matches shows an open room even without the availability toggle', () => {
+  const house = matchListingRooms(mixedHouse, { roomType: 'Single Room', max: 4000 })
+  assert.equal(house.searchRoom.id, 2)
+  assert.equal(house.searchRoom.freeSlots, 1)
+  assert.equal(reservationRoom(house.roomOptions, house.searchRoom.id).rent, 3600)
+})
+
+test('a requested room never falls back to a different bed after it closes or disappears', () => {
+  const rooms = mixedHouse.roomOptions
+  assert.equal(reservationRoom(rooms, '2').id, 2)
+  assert.equal(reservationRoom(rooms, '1'), null)
+  assert.equal(reservationRoom(rooms, 'missing'), null)
+  assert.equal(reservationRoom(rooms, null).id, 3)
+})
+
+test('move-in requests are limited to one calendar year from the Manila date', () => {
+  assert.equal(latestMoveIn('2026-12-13'), '2027-12-13')
+  assert.equal(latestMoveIn('2028-02-29'), '2029-03-01')
 })

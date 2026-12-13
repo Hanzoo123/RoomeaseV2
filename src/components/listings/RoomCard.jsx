@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, ChevronRight, CookingPot, DoorClosed, Heart, Hourglass, LayoutGrid, MapPin, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
+import useBrowseState from '../../hooks/useBrowseState'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
 import { availabilityOf, formatDate, formatPeso, GENDER_POLICIES, rentLabel } from '../../data/mockData'
@@ -110,6 +111,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const extra = listing.amenities.length - 2
   const room = listing.searchRoom
+  const browseState = useBrowseState()
   const roomPath = listingRoomPath(paths.room(listing.id), room)
   const features = [room?.type ?? listing.roomType, ...listing.amenities.slice(0, 2)]
   return (
@@ -145,7 +147,7 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
         <RuleChips listing={listing} limit={4} className="mb-3" />
         {reasons?.length > 0 && <Reasons reasons={reasons} />}
         <div className="d-flex gap-2 mt-auto">
-          <Link viewTransition to={roomPath} className="btn btn-primary flex-grow-1">
+          <Link viewTransition state={browseState} to={roomPath} className="btn btn-primary flex-grow-1">
             View Details
           </Link>
           <CompareButton listing={listing} />
@@ -162,6 +164,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const rating = ratingOf(listing.id)
   const room = listing.searchRoom
+  const browseState = useBrowseState()
   const roomPath = listingRoomPath(paths.room(listing.id), room)
   const policy = listing.genderPolicy === 'any' ? 'All genders' : GENDER_POLICIES[listing.genderPolicy]
   const rent = room?.rent ?? (listing.totalRooms > 0 ? listing.price : null)
@@ -176,7 +179,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
       </div>
       <div className="list-card-summary">
         <div className="list-card-title">
-          <h3><Link viewTransition to={roomPath} title={listing.name}>{listing.name}</Link></h3>
+          <h3><Link viewTransition state={browseState} to={roomPath} title={listing.name}>{listing.name}</Link></h3>
           {rating.count > 0 && (
             <span className="small text-nowrap" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
               <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" /> {rating.average.toFixed(1)} ({rating.count})
@@ -197,7 +200,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
       <footer className="list-card-footer">
         <span className="me-auto"><LayoutGrid size={16} aria-hidden="true" /> {listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}</span>
         <CompareButton listing={listing} />
-        <Link viewTransition to={roomPath} className="pill pill-primary pill-sm" aria-label={`View ${listing.name}`}>View <ChevronRight size={16} aria-hidden="true" /></Link>
+        <Link viewTransition state={browseState} to={roomPath} className="pill pill-primary pill-sm" aria-label={`View ${listing.name}`}>View <ChevronRight size={16} aria-hidden="true" /></Link>
       </footer>
     </article>
   )

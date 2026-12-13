@@ -40,6 +40,7 @@ DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS remember_tokens;
 DROP TABLE IF EXISTS password_resets;
 DROP TABLE IF EXISTS room_stays;
+DROP TABLE IF EXISTS reservation_terms;
 DROP TABLE IF EXISTS reservations;
 DROP TABLE IF EXISTS favorites;
 DROP TABLE IF EXISTS images;
@@ -388,6 +389,17 @@ CREATE TABLE reservations (
 
 
 -- =========================================================
+-- Request-time quotes. Existing installations can run just this CREATE statement.
+-- No row means the original quote was never recorded.
+CREATE TABLE IF NOT EXISTS reservation_terms (
+    reservation_id INT PRIMARY KEY,
+    monthly_rent DECIMAL(10,2) NOT NULL,
+    move_in_advance DECIMAL(8,2) DEFAULT NULL,
+    move_in_deposit DECIMAL(8,2) DEFAULT NULL,
+    move_in_fees DECIMAL(8,2) DEFAULT NULL,
+    FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Bed holds and confirmed arrivals/departures
 CREATE TABLE room_stays (
     reservation_id INT PRIMARY KEY,

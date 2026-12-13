@@ -1,3 +1,4 @@
+import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
 import { formatDate, formatPeso } from '../../data/mockData'
 import { StatusPill } from '../ui'
 
@@ -29,8 +30,20 @@ export default function ReservationReceipt({ reservation, children, landlordName
         </div>
         {rent && (
           <div className="col-12">
-            <dt className="text-body-secondary fw-normal">Listed monthly rent</dt>
+            <dt className="text-body-secondary fw-normal">{reservation.hasSnapshot ? 'Monthly rent at request' : 'Current listed monthly rent'}</dt>
             <dd className="mb-0">{rent}</dd>
+            {reservation.hasSnapshot && reservation.currentRent != null && reservation.currentRent !== reservation.rent && (
+              <>
+                <dt className="text-body-secondary fw-normal">Current listed monthly rent</dt>
+                <dd className="mb-0">{formatPeso(reservation.currentRent)}</dd>
+              </>
+            )}
+          </div>
+        )}
+        {reservation.hasSnapshot && (
+          <div className="col-12">
+            <dt className="text-body-secondary fw-normal">Move-in total at request</dt>
+            <dd className="mb-0">{formatMoveInAmount(moveInTotal(reservation))}</dd>
           </div>
         )}
       </dl>

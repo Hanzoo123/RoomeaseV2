@@ -21,7 +21,7 @@ function Privacy() {
         <li>Listings, for landlords: the boarding house name, address, map pin, description, house rules, stay terms, bills included, rooms, rent and photos.</li>
         <li>Saved rooms, recently viewed rooms and rooms picked for comparison, for boarders.</li>
         <li>Room requests: the room asked for, the move-in date, the note to the landlord, and the landlord’s answer, with any reason they give.</li>
-        <li>Messages between a boarder and a landlord about a listing, and reviews written after an approved stay.</li>
+        <li>Messages between a boarder and a landlord about a listing, and reviews written after a recorded move-in.</li>
         <li>Messages sent through the contact form: your name, email, topic and message.</li>
         <li>An activity log of moderation and account actions (for example, a listing approved or an account deactivated), so administrators can see who changed what and when.</li>
       </ul>

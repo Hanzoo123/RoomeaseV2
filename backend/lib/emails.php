@@ -101,10 +101,11 @@ function email_listing_decision(PDO $pdo, $listingId, $action, $reason = '')
 // reason if not.
 function email_new_request(PDO $pdo, $reservationId)
 {
-  $stmt = $pdo->prepare('SELECT v.move_in_date, v.message, r.name AS room, r.monthly_rent, t.room_type_name AS type, b.name AS listing,
+  $stmt = $pdo->prepare('SELECT v.move_in_date, v.message, r.name AS room, q.monthly_rent, t.room_type_name AS type, b.name AS listing,
       u.first_name AS b_first, u.last_name AS b_last,
       l.user_id, l.email, l.first_name, l.is_active, l.deleted_at
     FROM reservations v JOIN rooms r ON r.room_id = v.room_id JOIN room_types t ON t.room_type_id = r.room_type_id
+    JOIN reservation_terms q ON q.reservation_id = v.reservation_id
     JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
     JOIN users u ON u.user_id = v.boarder_id JOIN users l ON l.user_id = b.landlord_id WHERE v.reservation_id = ?');
   $stmt->execute([$reservationId]);

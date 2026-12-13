@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import useBrowseState from '../../hooks/useBrowseState'
 import { useSitePaths } from '../../context/SitePaths'
 import { distanceKm, formatDate, formatDistance, formatPeso, rentLabel, VSU_COORDS } from '../../data/mockData'
 import { listingRoomPath, openBedsLabel } from '../../data/rooms'
@@ -13,6 +14,7 @@ import MapView from './MapView'
 export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', myLocation }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
+  const browseState = useBrowseState()
   const [hoveredId, setHoveredId] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const itemRefs = useRef({})
@@ -41,6 +43,7 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
           {listings.map((listing) => (
             <li key={listing.id} ref={(node) => (itemRefs.current[listing.id] = node)}>
               <Link
+                state={browseState}
                 to={listingRoomPath(paths.room(listing.id), listing.searchRoom)}
                 className={`card result-item card-hover p-2 d-flex flex-row align-items-center gap-3 text-reset-link ${listing.id === highlighted ? 'active' : ''}`}
                 onMouseEnter={() => setHoveredId(listing.id)}
@@ -89,7 +92,7 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
                       Availability confirmed <time dateTime={selected.searchRoom.availabilityConfirmedAt}>{formatDate(selected.searchRoom.availabilityConfirmedAt)}</time>
                     </p>
                   )}
-                  <Link to={listingRoomPath(paths.room(selected.id), selected.searchRoom)} className="btn btn-sm btn-primary">
+                  <Link state={browseState} to={listingRoomPath(paths.room(selected.id), selected.searchRoom)} className="btn btn-sm btn-primary">
                     View details
                   </Link>
                 </div>

@@ -34,11 +34,11 @@ export default function MyRoom() {
             const room = (listing?.rooms ?? listing?.roomOptions)?.find((item) => item.id === request.roomId)
             const photos = request.roomPhotos ?? room?.photos ?? []
             const owner = listing ? ownerOf(listing) : { name: request.landlordName, phone: request.landlordPhone }
-            const rent = room?.rent ?? request.rent
+            const rent = request.hasSnapshot ? request.rent : room?.rent ?? request.rent
             const capacity = room?.capacity ?? request.capacity
             const facts = [
               ['Stay status', request.stayStatus === 'moved_in' ? 'Moved in' : 'Awaiting move-in'],
-              ['Monthly rent', rent != null && formatPeso(rent)],
+              [request.hasSnapshot ? 'Monthly rent at request' : 'Current listed monthly rent', rent != null && formatPeso(rent)],
               ['Room type', room?.type ?? request.roomType],
               ['Capacity', capacity && `${capacity} ${capacity === 1 ? 'bed' : 'beds'}`],
               ['Requested move-in', request.moveIn && formatDate(request.moveIn)],
