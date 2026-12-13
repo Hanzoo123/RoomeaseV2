@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Quote, Star } from 'lucide-react'
 import { distanceKm, formatDistance, formatPeso, VSU_COORDS } from '../../data/mockData'
@@ -49,6 +49,77 @@ function FeaturedCard({ listing, rating }) {
   )
 }
 
+const phone = window.matchMedia('(max-width: 767.98px)')
+function watchPhone(update) {
+  phone.addEventListener('change', update)
+  return () => phone.removeEventListener('change', update)
+}
+
+function FeaturedList({ listings, ratingOf }) {
+  const mobile = useSyncExternalStore(watchPhone, () => phone.matches)
+  const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState(0)
+  const start = useRef(null)
+  const count = listings.length
+  const stacked = mobile && count > 1
+  const active = index % count
+
+  function shuffle(step) {
+    setDirection(step)
+    setIndex((i) => (i + step + count) % count)
+  }
+
+  function begin(event) {
+    start.current = event.touches.length === 1 ? event.touches[0] : null
+  }
+
+  function finish(event) {
+    const from = start.current
+    start.current = null
+    if (!from) return
+    const to = event.changedTouches[0]
+    const dx = to.clientX - from.clientX
+    const dy = to.clientY - from.clientY
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      shuffle(dx < 0 ? 1 : -1)
+    }
+  }
+
+  if (count === 1 && mobile) return <FeaturedCard listing={listings[0]} rating={ratingOf(listings[0].id)} />
+
+  if (!stacked) {
+    return (
+      <div className="featured-grid reveal-stagger">
+        {listings.map((listing) => <FeaturedCard key={listing.id} listing={listing} rating={ratingOf(listing.id)} />)}
+      </div>
+    )
+  }
+
+  return (
+    <div className="featured-deck" role="group" aria-label="Featured rooms" aria-roledescription="carousel">
+      <div className="featured-stack" data-step={direction} onTouchStart={begin} onTouchEnd={finish}
+        onTouchCancel={() => { start.current = null }}>
+        {listings.map((listing, i) => {
+          const depth = (i - active + count) % count
+          return (
+            <div className="featured-layer" key={listing.id} data-depth={depth} inert={depth !== 0}>
+              <FeaturedCard listing={listing} rating={ratingOf(listing.id)} />
+            </div>
+          )
+        })}
+      </div>
+      <div className="featured-pager">
+        <button type="button" aria-label="Previous room" onClick={() => shuffle(-1)}><ChevronLeft size={20} /></button>
+        <span className="visually-hidden" aria-live="polite" aria-atomic="true">
+          {listings[active].name}, {active + 1} of {count}
+        </span>
+        {listings.map((listing, i) => <span key={listing.id} className={active === i ? 'current' : ''} aria-hidden="true" />)}
+        <button type="button" aria-label="Next room" onClick={() => shuffle(1)}><ChevronRight size={20} /></button>
+      </div>
+    </div>
+  )
+}
+
 function ReviewSpotlight({ reviews }) {
   const [index, setIndex] = useState(0)
   const active = index % reviews.length
@@ -95,9 +166,7 @@ export default function FeaturedRooms({ listings, ready, ratingOf, reviews }) {
           <ArrowLink to="/rooms">See all rooms</ArrowLink>
         </div>
         {ready ? (
-          <div className="featured-grid reveal-stagger">
-            {listings.map((listing) => <FeaturedCard key={listing.id} listing={listing} rating={ratingOf(listing.id)} />)}
-          </div>
+          <FeaturedList listings={listings} ratingOf={ratingOf} />
         ) : (
           <ListingsLoading className="col-md-4" />
         )}
