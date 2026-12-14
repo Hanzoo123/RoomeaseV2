@@ -220,7 +220,7 @@ export default function ReviewsSection({ listing, landlordMode = false }) {
   return (
     <section className="card" id="reviews">
       <div className="card-body p-4">
-        <h2 className="h5 fw-semibold mb-4">Ratings & reviews</h2>
+        <h2 className="h5 fw-semibold mb-4"><Star aria-hidden="true" /> Ratings & reviews</h2>
         {loading ? (
           <div className="placeholder-glow" aria-busy="true" aria-label="Loading reviews">
             <span className="placeholder col-12 rounded-3" style={{ height: '7rem' }} />

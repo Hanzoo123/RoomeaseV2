@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useSitePaths } from '../../context/SitePaths'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
@@ -52,11 +52,11 @@ function Controls({ onPrev, onNext }) {
   return (
     <>
       <button className="carousel-control-prev" type="button" onClick={onPrev}>
-        <span className="carousel-control-prev-icon" aria-hidden="true" />
+        <ChevronLeft size={23} aria-hidden="true" />
         <span className="visually-hidden">Previous photo</span>
       </button>
       <button className="carousel-control-next" type="button" onClick={onNext}>
-        <span className="carousel-control-next-icon" aria-hidden="true" />
+        <ChevronRight size={23} aria-hidden="true" />
         <span className="visually-hidden">Next photo</span>
       </button>
     </>
@@ -137,7 +137,7 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
       <div className="photo-viewer-header">
         <div className="photo-viewer-title">
           <p className="fw-semibold mb-0">{title}</p>
-          <p className="photo-viewer-caption small mb-0" aria-live="polite">{slide.src ? 'Photo ' : `${slide.label} · `}{index + 1} / {slides.length}</p>
+          <p className="photo-viewer-caption small mb-0" aria-live="polite">{slide.src ? 'Photo ' : `Illustration · ${slide.label} · `}{index + 1} / {slides.length}</p>
         </div>
         <div className="d-flex flex-shrink-0 gap-2">
           <button type="button" className="photo-viewer-control" onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? 'Fit image' : 'Zoom in'} title={zoomed ? 'Fit image' : 'Zoom in'}>
@@ -266,14 +266,17 @@ export default function PhotoGallery({ listing, layout }) {
                 aria-haspopup="dialog"
                 onClick={openPhotos}
               >
-                <Slide slide={slides[active]} alt={`${listing.name}: ${slides[active].label}`} />
+                <Slide key={slides[active].key} slide={slides[active]} alt={`${listing.name}: ${slides[active].label}`} />
               </button>
             </div>
           </div>
           {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
           <span className="badge pe-none text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 z-3">
-            {active + 1} / {slides.length}
+            {!slides[active].src && 'Illustration · '}{active + 1} / {slides.length}
           </span>
+          <button type="button" className="gallery-expand" aria-haspopup="dialog" aria-label="Open gallery" onClick={openPhotos}>
+            <Expand size={18} aria-hidden="true" />
+          </button>
         </div>
 
         {wide && (

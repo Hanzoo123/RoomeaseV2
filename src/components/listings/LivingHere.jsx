@@ -1,5 +1,7 @@
-import { CalendarRange, Clock, CookingPot, ListChecks, PawPrint, Receipt, UserCheck, Users, Wallet } from 'lucide-react'
+import { CalendarRange, Clock, ClipboardList, CookingPot, Droplets, Flame, Trash2, Wifi, Zap, ListChecks, PawPrint, Receipt, UserCheck, Users, Wallet } from 'lucide-react'
 import { GENDER_POLICIES } from '../../data/mockData'
+
+const utilityIcons = { Water: Droplets, Electricity: Zap, 'Trash Collection': Trash2, 'Internet / Wi-Fi': Wifi, 'Cooking Gas': Flame }
 
 // null means the landlord didn't say (MySQL keeps "not stated" apart from "no").
 const yesNo = (value, yes, no) => (value == null ? 'Ask the landlord' : value ? yes : no)
@@ -11,12 +13,15 @@ export function IncludedUtilities({ listing, tiles = false }) {
 
   return (
     <ul className={`list-unstyled small mb-0 ${tiles ? 'room-details-utilities' : 'd-flex flex-column gap-2'}`}>
-      {listing.utilities.map(({ name, billing }) => (
-        <li key={name} className={tiles ? 'fact-tile' : 'd-flex justify-content-between gap-3 border-bottom pb-2'}>
-          <span className={tiles ? 'd-block fw-semibold' : undefined}>{name}</span>
-          <span className={`text-body-secondary ${tiles ? '' : 'text-end'}`}>{billing || 'Included'}</span>
-        </li>
-      ))}
+      {listing.utilities.map(({ name, billing }) => {
+        const Icon = utilityIcons[name] ?? Receipt
+        return (
+          <li key={name} className={tiles ? 'fact-tile' : 'd-flex justify-content-between gap-3 border-bottom pb-2'}>
+            <span className={tiles ? 'd-block fw-semibold' : undefined}>{tiles && <Icon size={17} className="text-primary me-1" aria-hidden="true" />}{name}</span>
+            <span className={`text-body-secondary ${tiles ? '' : 'text-end'}`}>{billing || 'Included'}</span>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -36,7 +41,7 @@ export default function LivingHere({ listing, title = 'Living here', id, showUti
   return (
     <section className={plain ? 'room-details-section' : 'card'} id={id}>
       <div className={plain ? undefined : 'card-body p-4'}>
-        <h2 className="h5 fw-semibold mb-3">{title}</h2>
+        <h2 className="h5 fw-semibold mb-3">{plain && <ClipboardList aria-hidden="true" />}{title}</h2>
         <dl className="row g-2 mb-0">
           {terms.map(({ icon: Icon, label, value }) => (
             <div key={label} className="col-6 col-md-4">

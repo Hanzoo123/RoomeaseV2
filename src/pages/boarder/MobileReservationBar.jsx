@@ -1,9 +1,10 @@
+import { CalendarCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { formatPeso } from '../../data/mockData'
 
-export default function MobileReservationBar({ headingRef, availableRent, active }) {
+export default function MobileReservationBar({ headingRef, availableRent, active, exact }) {
   const { pathname, search, state } = useLocation()
   const [page, setPage] = useState(null)
   const [bookingVisible, setBookingVisible] = useState(true)
@@ -30,16 +31,17 @@ export default function MobileReservationBar({ headingRef, availableRent, active
         </p>
       ) : (
         <p className="small mb-0">
-          <span className="text-body-secondary">From </span><strong className="fs-6">{formatPeso(availableRent)}</strong>
+          {!exact && <span className="text-body-secondary">From </span>}<strong className="fs-6">{formatPeso(availableRent)}</strong>
           <span className="text-body-secondary"> / mo</span>
         </p>
       )}
       <Link
-        state={state}
+        state={{ ...state, restoreScrollKey: undefined }}
         to={{ pathname, search, hash: '#reservation' }}
         onClick={() => headingRef.current?.focus({ preventScroll: true })}
         className="btn btn-primary"
       >
+        <CalendarCheck size={17} aria-hidden="true" />
         {active ? 'View request' : 'Request a room'}
       </Link>
     </aside>,
