@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
   <!-- RoomEase: accent colours, dark-mode touch-ups, bell, photo -->
   <link rel="stylesheet" href="dist/css/roomease-admin.css?v=6">
+  <?php if ($page === "inbox"): ?><link rel="stylesheet" href="dist/css/inbox.css?v=1"><?php endif; ?>
   <link rel="stylesheet" href="dist/css/dashboard-motion.css?v=1">
   <script src="dist/js/roomease-theme.js?v=4"></script>
 </head>

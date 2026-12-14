@@ -190,6 +190,9 @@ if (empty($toast_message) && ($flash = take_flash())) {
       }
     };
 
+    <?php if ($page === 'inbox'): ?>
+    <?php require 'includes/inbox_script.php'; ?>
+    <?php else: ?>
     $("#example1").DataTable({
       "responsive": true, "lengthChange": false, "autoWidth": false, "order": [],
       "buttons": [
@@ -201,6 +204,7 @@ if (empty($toast_message) && ($flash = take_flash())) {
         "colvis"
       ]
     }).buttons().container().appendTo('#example1_wrapper .col-md-6:eq(0)');
+    <?php endif; ?>
     <?php else: ?>
     $('#example2').DataTable({
       "paging": true,
