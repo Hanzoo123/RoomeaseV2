@@ -1,9 +1,9 @@
 import { lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Navigation, Scale, Search, SearchX, Users } from 'lucide-react'
+import { ArrowUpDown, LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Navigation, Scale, Search, SearchX, Users, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
-import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, ROOM_TYPES } from '../../data/mockData'
+import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, ROOM_TYPES } from '../../data/mockData'
 import { searchListings, SORTS } from '../../components/listings/searchListings'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
 import { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
@@ -15,6 +15,32 @@ import { EmptyState, PageHeader } from '../../components/ui'
 const ResultsMap = lazy(() => import('../../components/map/ResultsMap'))
 
 const FAR_FROM_BAYBAY_KM = 30
+
+function AppliedFilters({ filters, onRemove, onClear }) {
+  const active = [
+    ['q', filters.q && `“${filters.q}”`],
+    ['location', filters.location],
+    ['roomType', filters.roomType],
+    ['min', filters.min && `From ${formatPeso(filters.min)}`],
+    ['max', filters.max && `Up to ${formatPeso(filters.max)}`],
+    ['available', filters.availableOnly && 'Open beds only'],
+    ['stay', STAY_OPTIONS[filters.stay]?.label],
+    ['within', filters.within && `Within ${filters.within} km`],
+    ['from', filters.from === 'me' ? 'Near me' : filters.from === 'center' && 'Town center'],
+    ...filters.amenities.map((name) => ['amenities', name]),
+  ].filter(([, label]) => label)
+  if (!active.length) return null
+  return (
+    <div className="browse-applied" role="group" aria-label="Active filters">
+      {active.map(([key, label]) => (
+        <button key={key + label} type="button" aria-label={`Remove ${label}`} onClick={() => onRemove(key, label)}>
+          <span>{label}</span><X size={15} aria-hidden="true" />
+        </button>
+      ))}
+      <button type="button" className="clear-filters" onClick={onClear}>Clear filters</button>
+    </div>
+  )
+}
 
 export default function BrowseRooms() {
   const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, ratingOf, compare } = useData()
@@ -67,6 +93,7 @@ export default function BrowseRooms() {
       <ArrowUpDown size={16} className="text-body-secondary" aria-hidden="true" />
       <span className="visually-hidden">Sort by</span>
       <select
+        name="sort"
         value={filters.sort}
         onChange={(event) => setFilter('sort', event.target.value === 'recommended' ? '' : event.target.value)}
         className="form-select form-select-sm fw-medium"
@@ -98,10 +125,17 @@ export default function BrowseRooms() {
   return (
     <div>
       {paths.isPublic ? (
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-          <p className="lede-muted mb-0">{listingsReady ? `${publicListings.length} approved boarding houses in Baybay City` : 'Loading boarding houses…'}</p>
-          <div className="d-flex flex-wrap gap-2">{actions}</div>
-        </div>
+        <>
+          <div className="browse-heading">
+            <h2 aria-live="polite">
+              {listingsError ? 'Boarding houses' : !listingsReady ? 'Loading boarding houses…' :
+                `${results.length} ${results.length === 1 ? 'boarding house' : 'boarding houses'} in Baybay City`}
+            </h2>
+            <div className="d-flex flex-wrap gap-2">{actions}</div>
+          </div>
+          <AppliedFilters filters={filters} onClear={clearFilters}
+            onRemove={(key, label) => key === 'amenities' ? toggleAmenity(label) : setFilter(key, '')} />
+        </>
       ) : (
         <PageHeader
           title="Browse Rooms"
@@ -249,15 +283,10 @@ export default function BrowseRooms() {
 
       <div className={paths.isPublic ? 'browse-toolbar' : 'd-flex align-items-center justify-content-between gap-3 mt-4 mb-3'}>
         <p className="small text-body-secondary mb-0" aria-live="polite">
-          Showing <strong className="text-body">{results.length}</strong> {results.length === 1 ? 'boarding house' : 'boarding houses'}
-          {` · straight-line distance from ${origin.label}`}
+          {!paths.isPublic && <>Showing <strong className="text-body">{results.length}</strong> {results.length === 1 ? 'boarding house' : 'boarding houses'} · </>}
+          Straight-line distances from {origin.label}
         </p>
         <div className={paths.isPublic ? 'browse-tools' : 'd-flex flex-wrap align-items-center gap-3'}>
-          {paths.isPublic && hasFilters && (
-            <button type="button" onClick={clearFilters} className="btn btn-link p-0 small fw-medium text-decoration-none">
-              Clear filters
-            </button>
-          )}
           {paths.isPublic && sortControl}
           <div className="btn-group btn-group-sm" role="group" aria-label="Results view">
             {[
@@ -309,9 +338,9 @@ export default function BrowseRooms() {
       ) : (
         <EmptyState
           icon={SearchX}
-          title="No boarding houses match your filters"
-          body="Try another location, widen your budget or remove some amenities."
-          action={
+          title={hasFilters ? 'No boarding houses match your filters' : 'No boarding houses listed yet'}
+          body={hasFilters ? 'Try another location, widen your budget or remove some amenities.' : 'Check back for new listings in Baybay City.'}
+          action={hasFilters &&
             <button type="button" onClick={clearFilters} className="btn btn-primary">
               Clear filters
             </button>

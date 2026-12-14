@@ -335,6 +335,7 @@
   color: var(--accent-light);
 }
 
+.auth-panel h1 em { display: block; }
 .auth-panel h1 {
   margin: 0;
   color: #fff;
@@ -392,7 +393,8 @@
 
 .auth-card {
   padding: 2.5rem 2.25rem;
-  border-radius: 34px;
+  border-radius: 1.25rem;
+  border: 1px solid var(--line);
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
 }
@@ -417,8 +419,8 @@
 .auth-card .form-control,
 .auth-card .form-select {
   height: 3rem;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
   background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
 }
 
@@ -456,7 +458,10 @@
 }
 
 .auth-card .tabs-wrap .nav-link {
-  padding: 0.7rem 1rem;
+  padding: 0.7rem .5rem;
+  font-size: .875rem;
+  text-transform: none;
+  letter-spacing: -.01em;
 }
 
 /* ---------- Dashboards: next steps, queue, rates, property cards ---------- */

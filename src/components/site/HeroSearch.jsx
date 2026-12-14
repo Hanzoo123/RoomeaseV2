@@ -15,6 +15,10 @@ const filters = [
   { key: 'available', label: 'Availability', icon: BedDouble, options: [['', 'All houses'], ['1', 'Open beds only']] },
 ]
 
+function selectedLabel({ options, key }, value) {
+  return options.find(([option]) => option === value)?.[1] ?? (key === 'max' ? `Up to ${formatPeso(value)}` : value)
+}
+
 function VoiceSearch({ onResult }) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
   const session = useRef(null)
@@ -117,7 +121,7 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
     group.querySelector('button').focus({ preventScroll: true })
   }
 
-  const chosen = params ? [] : filters.filter(({ key }) => selected[key])
+  const chosen = filters.filter(({ key }) => selected[key])
   const compact = chosen.length >= 3
   return (
     <form className={compact ? 'hero-search is-compact' : 'hero-search'} role="search" onSubmit={submit}
@@ -140,16 +144,12 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
             setOpen('suggestions')
           }}
         />
-        <span aria-hidden="true">
-          <span>House name, street or barangay</span>
-          <span>Try “Poblacion”</span>
-          <span>Try “San Isidro”</span>
-        </span>
+        <span aria-hidden="true">House name, street or barangay</span>
       </label>
       {filters.map(({ key, label, icon: Icon, options }) => {
         const expanded = open === key
         const value = selected[key] || ''
-        const text = options.find(([v]) => v === value)?.[1] ?? (key === 'max' ? `Up to ${formatPeso(value)}` : value)
+        const text = selectedLabel({ options, key }, value)
         return (
           <div key={key} className="hs-filter"
             onBlur={(event) => {
@@ -170,7 +170,7 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
             >
               <Icon size={19} />
               <span><span>{value ? text : label}</span></span>
-              {!params && <small aria-hidden="true">{shortLabels[key]}</small>}
+              <small aria-hidden="true">{shortLabels[key]}</small>
             </button>
             <div id={id + key} className="hs-options" role="group" aria-label={label} inert={!expanded} data-above={above}>
               <strong>{label}</strong>
@@ -201,10 +201,10 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
         setQuery(text)
         input.current.focus()
       }} />
-      <button className="hs-submit" type="submit" aria-label="Search rooms"><Search size={21} />{!params && <span>Search</span>}</button>
+      <button className="hs-submit" type="submit" aria-label="Search rooms"><Search size={21} /><span>Search</span></button>
       {chosen.length > 0 && (
         <output className="hs-summary">
-          {chosen.map(({ key, options }) => options.find(([value]) => value === selected[key])?.[1]).join(' · ')}
+          {chosen.map((filter) => selectedLabel(filter, selected[filter.key])).join(' · ')}
         </output>
       )}
       {showPanel && <SearchSuggestions id={id} params={searchParams()} leaving={leaving} />}

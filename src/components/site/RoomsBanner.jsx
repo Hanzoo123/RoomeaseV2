@@ -17,10 +17,10 @@ export default function RoomsBanner() {
 
   return (
     <PageBanner
-      current="Find Place to Stay"
+      current="Find a Place to Stay"
       title="Find a Place"
       accent="to Stay"
-      lede="Search approved boarding houses by name, barangay, budget and room type, then compare them side by side."
+      lede="Filter by area, monthly rent and room type. Compare up to three boarding houses side by side."
       image={photo('pages/rooms-day-night')}
       dayNight
     >

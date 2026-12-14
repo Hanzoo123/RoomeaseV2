@@ -69,7 +69,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
         put('available', draft.available ? '1' : '')
         return next
       },
-      { replace: true },
+      { replace: true, state: { scrollToId: 'room-results' } },
     )
     onClose()
   }

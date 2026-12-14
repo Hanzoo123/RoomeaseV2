@@ -32,7 +32,7 @@ export default function CompareRooms() {
         <EmptyState
           icon={Scale}
           title={rooms.length ? 'Add one more room to compare' : 'No rooms selected yet'}
-          body={`Tap the compare button (the scale icon) on any room card in ${paths.isPublic ? 'Find Place to Stay' : 'Browse Rooms'}.`}
+          body={`Tap the compare button (the scale icon) on any room card in ${paths.isPublic ? 'Find a Place to Stay' : 'Browse Rooms'}.`}
           action={
             <Link to={paths.browse} className="btn btn-primary">
               Browse rooms

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { USE_API } from '../../config/api'
 import { Info } from 'lucide-react'
 import { PageBanner, photo } from '../../components/site/SiteParts'
 
@@ -155,17 +156,19 @@ export default function Legal({ page }) {
     <>
       <PageBanner current={`${title} ${accent}`} title={title} accent={accent} lede={lede} image={photo('pages/about-header')} />
       <section className="py-5">
-        <div className="container" style={{ maxWidth: '48rem' }}>
+        <div className="container" style={{ maxWidth: 'calc(46rem + 2 * var(--site-pad))' }}>
           <p className="small text-body-secondary">Last updated {UPDATED}</p>
-          <div className="alert alert-primary d-flex gap-2 small">
-            <Info size={16} className="flex-shrink-0 mt-1" aria-hidden="true" />
-            <span>This version of RoomEase is a demo: everything you enter is saved in this browser only, not on a server, and no email or SMS is sent.</span>
-          </div>
+          {!USE_API && (
+            <div className="alert alert-primary d-flex gap-2 small">
+              <Info size={16} className="flex-shrink-0 mt-1" aria-hidden="true" />
+              <span>You’re using a local demo. Changes stay in this browser and no email or SMS is sent.</span>
+            </div>
+          )}
           <article className="legal-body">
             <Body />
           </article>
           <p className="small text-body-secondary border-top pt-4 mt-5 mb-0">
-            See also: {page === 'privacy' ? <Link to="/terms">Terms &amp; Conditions</Link> : <Link to="/privacy">Privacy Policy</Link>} · <Link to="/contact">Contact us</Link>
+            {page === 'privacy' ? <Link to="/terms">Terms &amp; Conditions</Link> : <Link to="/privacy">Privacy Policy</Link>} · <Link to="/contact">Contact us</Link>
           </p>
         </div>
       </section>

@@ -29,7 +29,7 @@ export default defineConfig(({ command, mode }) => {
           handler(html, ctx) {
             if (!ctx.bundle) return
             return Object.keys(ctx.bundle)
-              .filter((file) => /(abril-fatface-latin-400|open-sans-latin-wght)-normal.*\.woff2$/.test(file))
+              .filter((file) => /(dm-serif-display-latin-400-italic|inter-latin-wght-normal).*\.woff2$/.test(file))
               .map((file) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: assetBase + file }, injectTo: 'head' }))
           },
         },

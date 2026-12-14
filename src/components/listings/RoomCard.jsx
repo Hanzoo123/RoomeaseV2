@@ -188,14 +188,27 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
         </div>
         {area && <p><MapPin size={16} aria-hidden="true" /> <span title={area}>{area}</span></p>}
         {distance && <p><Navigation size={16} aria-hidden="true" /> <span title={distance}>{distance}</span></p>}
-        <div className="d-flex flex-wrap gap-2 my-2">
-          {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
-          {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
-        </div>
-        <div className="mt-auto">
-          <strong className="fs-4 list-card-price">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
-          {rent != null && <> / month<small className="d-block text-body-secondary">Starting price</small></>}
-        </div>
+        {paths.isPublic ? (
+          <>
+            <p><BedDouble size={16} aria-hidden="true" />{room?.type ?? listing.roomType}{policy && ` · ${policy}`}</p>
+            <div className="mt-auto">
+              <div className="list-card-rent">
+                {rent > 0 ? <><strong className="list-card-price">{formatPeso(rent)}</strong> / month</> : 'Ask about rent'}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="d-flex flex-wrap gap-2 my-2">
+              {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
+              {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
+            </div>
+            <div className="mt-auto">
+              <strong className="fs-4 list-card-price">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
+              {rent != null && <> / month<small className="d-block text-body-secondary">Starting price</small></>}
+            </div>
+          </>
+        )}
       </div>
       <footer className="list-card-footer">
         <span className="me-auto"><LayoutGrid size={16} aria-hidden="true" /> {listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}</span>

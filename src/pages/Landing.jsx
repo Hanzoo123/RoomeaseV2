@@ -12,7 +12,6 @@ import { ListingsError, ListingsLoading } from '../components/listings/ListingsS
 import { BannerPhoto, photo } from '../components/site/SiteParts'
 import FeaturedRooms, { ReviewSpotlight } from '../components/site/FeaturedRooms'
 import HeroSearch from '../components/site/HeroSearch'
-import '@fontsource/dm-serif-display/latin-400-italic.css'
 import '../styles/home.css'
 
 function Hero() {

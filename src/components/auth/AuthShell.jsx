@@ -4,7 +4,7 @@ import { Building2, Check, Eye, EyeOff, Search } from 'lucide-react'
 import { ThemeToggle } from '../ui/feedback'
 import { ROLE_META } from '../../config/navigation'
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
-import { Dots, photo } from '../site/SiteParts'
+import { photo } from '../site/SiteParts'
 import Logo from '../ui/Logo'
 
 const YEAR = new Date().getFullYear()
@@ -16,14 +16,16 @@ const ROLES = {
 
 const PANEL_COPY = {
   boarder: {
-    heading: 'Find a room that feels like home.',
-    body: 'Compare boarding houses across Baybay City by location, budget and room type, then reserve in a few taps.',
-    points: ['Verified listings near VSU and Poblacion', 'Save favorites and track reservations', 'Clear monthly rates, no hidden fees'],
+    heading: 'Find a room in',
+    accent: 'Baybay City',
+    body: 'Compare rent and open beds near VSU and around town.',
+    points: ['Save houses to your favorites', 'Ask landlords about costs and house rules', 'Send and track room requests'],
   },
   landlord: {
-    heading: 'Manage your boarding houses in one place.',
+    heading: 'Manage your',
+    accent: 'boarding houses',
     body: 'List rooms, keep availability up to date and respond to reservation requests from boarders.',
-    points: ['Publish listings for admin approval', 'Track available slots per property', 'Approve or decline reservation requests'],
+    points: ['Submit listings for review', 'Update open beds and monthly rent', 'Approve or decline reservation requests'],
   },
 }
 
@@ -39,14 +41,13 @@ export default function AuthShell({ role, children }) {
         <aside className="col-lg-6 d-none d-lg-block auth-panel">
           <img src={photo(PANEL_PHOTO[role])} alt="" />
           <div className="shade" />
-          <Dots style={{ top: '4.5rem', right: '4rem', ['--site-dot']: 'rgba(255,255,255,.3)' }} />
           <div className="inner">
             <Link to="/" className="site-logo" aria-label="RoomEase home">
               <Logo tone="light" />
             </Link>
             <div style={{ maxWidth: '32rem' }}>
               <span className="eyebrow">{ROLE_META[role].tagline}</span>
-              <h1>{copy.heading}</h1>
+              <h1>{copy.heading} <em>{copy.accent}</em></h1>
               <p className="auth-lede">{copy.body}</p>
               <ul className="auth-points">
                 {copy.points.map((point) => (

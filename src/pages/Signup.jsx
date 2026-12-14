@@ -68,7 +68,7 @@ export default function Signup() {
   return (
     <AuthShell role={role}>
       <h2 className="h3 fw-bold tracking-tight mb-1">Create your account</h2>
-      <p className="small text-body-secondary mb-4">It takes less than a minute.</p>
+      <p className="small text-body-secondary mb-4">Choose how you’ll use RoomEase.</p>
 
       <RoleTabs role={role} onChange={setRole} label="I am a" />
       <p className="text-xs text-body-secondary mt-2 mb-0">{role === 'boarder' ? 'Looking for a room to rent.' : 'Renting out rooms in a boarding house.'}</p>
