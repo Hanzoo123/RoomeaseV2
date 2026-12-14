@@ -81,8 +81,8 @@
 }
 
 .ui-button:focus-visible, .ui-dismiss:focus-visible {
-  outline: 2px solid var(--ui-link-color);
-  outline-offset: 2px;
+  outline: var(--ui-focus-width) solid var(--ui-link-color);
+  outline-offset: var(--ui-focus-offset);
 }
 
 .ui-button:is(:disabled, .disabled), .ui-dismiss:disabled {
@@ -129,8 +129,8 @@
 [data-mode="dark"] { --ui-form-invalid-border-color: #ff919b; }
 
 .ui-label {
-  @apply tw:inline-block tw:mb-1.5 tw:font-medium;
-  font-size: .875rem;
+  @apply tw:inline-block tw:mb-2 tw:font-semibold;
+  font-size: var(--ui-label-size);
 }
 .ui-field, .ui-select {
   @apply tw:block tw:w-full tw:min-w-0 tw:rounded-lg tw:px-3 tw:py-1.5 tw:font-normal;

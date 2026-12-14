@@ -166,9 +166,11 @@
   }
 }
 
+.page-head > *, .dashboard-welcome > * { min-width: 0; max-width: 100%; }
+
 .page-head h1 {
   margin: 0 0 0.4rem;
-  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.6rem);
+  font-size: var(--ui-page-size);
 }
 
 .page-head p {
@@ -198,7 +200,7 @@
 
 .section-head h2 {
   margin: 0;
-  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+  font-size: var(--ui-section-size);
 }
 
 .tabs-wrap {
@@ -256,7 +258,7 @@
 }
 
 .dashboard-welcome h1 {
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-size: var(--ui-page-size);
 }
 
 .dashboard-welcome .ui-button {

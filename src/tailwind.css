@@ -64,6 +64,16 @@
     margin-top: var(--gy);
   }
 
+  .ui-page-title { font-size: var(--ui-page-size); letter-spacing: -.025em; }
+  .ui-card-title { font-size: var(--ui-card-size); font-weight: 650; line-height: 1.3; }
+  .ui-price {
+    font-size: var(--ui-price-size);
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
   .ui-media { @apply tw:relative tw:w-full tw:aspect-[8/5]; }
   .ui-wide { @apply tw:aspect-video; }
   .ui-media > * { @apply tw:absolute tw:inset-0 tw:size-full; }
