@@ -8,17 +8,17 @@ const yesNo = (value, yes, no) => (value == null ? 'Ask the landlord' : value ? 
 
 export function IncludedUtilities({ listing, tiles = false }) {
   if (!listing.utilities.length) {
-    return <p className="small text-body-secondary mb-0">The landlord hasn’t listed which bills are included.</p>
+    return <p className="ui-small tw:text-muted tw:mb-0">The landlord hasn’t listed which bills are included.</p>
   }
 
   return (
-    <ul className={`list-unstyled small mb-0 ${tiles ? 'room-details-utilities' : 'd-flex flex-column gap-2'}`}>
+    <ul className={`tw:list-none tw:pl-0 ui-small tw:mb-0 ${tiles ? 'room-details-utilities' : 'tw:flex tw:flex-col tw:gap-2'}`}>
       {listing.utilities.map(({ name, billing }) => {
         const Icon = utilityIcons[name] ?? Receipt
         return (
-          <li key={name} className={tiles ? 'fact-tile' : 'd-flex justify-content-between gap-3 border-bottom pb-2'}>
-            <span className={tiles ? 'd-block fw-semibold' : undefined}>{tiles && <Icon size={17} className="text-primary me-1" aria-hidden="true" />}{name}</span>
-            <span className={`text-body-secondary ${tiles ? '' : 'text-end'}`}>{billing || 'Included'}</span>
+          <li key={name} className={tiles ? 'fact-tile' : 'tw:flex tw:justify-between tw:gap-4 tw:border-b tw:pb-2'}>
+            <span className={tiles ? 'tw:block tw:font-semibold' : undefined}>{tiles && <Icon size={17} className="tw:text-action tw:me-1" aria-hidden="true" />}{name}</span>
+            <span className={`tw:text-muted ${tiles ? '' : 'tw:text-end'}`}>{billing || 'Included'}</span>
           </li>
         )
       })}
@@ -39,46 +39,46 @@ export default function LivingHere({ listing, title = 'Living here', id, showUti
   ]
 
   return (
-    <section className={plain ? 'room-details-section' : 'card'} id={id}>
-      <div className={plain ? undefined : 'card-body p-4'}>
-        <h2 className="h5 fw-semibold mb-3">{plain && <ClipboardList aria-hidden="true" />}{title}</h2>
-        <dl className="row g-2 mb-0">
+    <section className={plain ? 'room-details-section' : 'ui-panel'} id={id}>
+      <div className={plain ? undefined : 'ui-panel-body tw:p-6'}>
+        <h2 className="ui-title-5 tw:font-semibold tw:mb-4">{plain && <ClipboardList aria-hidden="true" />}{title}</h2>
+        <dl className="ui-grid tw:gutter-2 tw:mb-0">
           {terms.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="col-6 col-md-4">
-              <div className="fact-tile h-100 d-flex gap-2">
-                <Icon size={16} className="text-primary flex-shrink-0 mt-1" aria-hidden="true" />
+            <div key={label} className="tw:w-1/2 tw:md:w-1/3">
+              <div className="fact-tile tw:h-full tw:flex tw:gap-2">
+                <Icon size={16} className="tw:text-action tw:shrink-0 tw:mt-1" aria-hidden="true" />
                 <div>
-                  <dt className="text-xs fw-normal text-body-secondary">{label}</dt>
-                  <dd className="small fw-semibold mb-0">{value}</dd>
+                  <dt className="text-xs tw:font-normal tw:text-muted">{label}</dt>
+                  <dd className="ui-small tw:font-semibold tw:mb-0">{value}</dd>
                 </div>
               </div>
             </div>
           ))}
         </dl>
 
-        <div className="row g-4 mt-1">
+        <div className="ui-grid tw:gutter-6 tw:mt-1">
           {showUtilities && (
-            <div className="col-md-6">
-              <h3 className="d-flex align-items-center gap-2 fs-6 fw-semibold mb-2">
-                <Receipt size={16} className="text-primary" aria-hidden="true" />
+            <div className="tw:md:w-1/2">
+              <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-[1rem] tw:font-semibold tw:mb-2">
+                <Receipt size={16} className="tw:text-action" aria-hidden="true" />
                 What’s included
               </h3>
               <IncludedUtilities listing={listing} />
             </div>
           )}
-          <div className={showUtilities ? 'col-md-6' : 'col-12'}>
-            <h3 className="d-flex align-items-center gap-2 fs-6 fw-semibold mb-2">
-              <ListChecks size={16} className="text-primary" aria-hidden="true" />
+          <div className={showUtilities ? 'tw:md:w-1/2' : 'tw:w-full'}>
+            <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-[1rem] tw:font-semibold tw:mb-2">
+              <ListChecks size={16} className="tw:text-action" aria-hidden="true" />
               House rules
             </h3>
             {listing.houseRules.length ? (
-              <ul className="small ps-3 d-flex flex-column gap-1 mb-0">
+              <ul className="ui-small tw:ps-4 tw:flex tw:flex-col tw:gap-1 tw:mb-0">
                 {listing.houseRules.map((rule) => (
                   <li key={rule}>{rule}</li>
                 ))}
               </ul>
             ) : (
-              <p className="small text-body-secondary mb-0">No house rules listed yet.</p>
+              <p className="ui-small tw:text-muted tw:mb-0">No house rules listed yet.</p>
             )}
           </div>
         </div>

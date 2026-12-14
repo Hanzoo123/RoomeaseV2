@@ -22,7 +22,7 @@ export async function copyText(text) {
   }
 }
 
-export default function CopyButton({ text, children, copiedMessage = 'Copied.', icon: Icon = Copy, className = 'btn btn-outline-secondary' }) {
+export default function CopyButton({ text, children, copiedMessage = 'Copied.', icon: Icon = Copy, className = 'ui-button ui-button-secondary' }) {
   const toast = useToast()
   const [copied, setCopied] = useState(false)
   const timer = useRef(null)

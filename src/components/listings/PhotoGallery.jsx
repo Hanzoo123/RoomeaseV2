@@ -20,9 +20,9 @@ function slidesFor(listing) {
 }
 
 function Slide({ slide, alt, fit = 'cover' }) {
-  if (slide.src) return <img src={slide.src} alt={alt} className="w-100 h-100" style={{ objectFit: fit }} draggable="false" />
+  if (slide.src) return <img src={slide.src} alt={alt} className="tw:w-full tw:h-full" style={{ objectFit: fit }} draggable="false" />
   const Illustration = slide.art === 'room' ? RoomArt : HouseArt
-  return <Illustration variant={slide.variant} tone={slide.tone} className="w-100 h-100 d-block" preserveAspectRatio={fit === 'contain' ? 'xMidYMid meet' : undefined} />
+  return <Illustration variant={slide.variant} tone={slide.tone} className="tw:w-full tw:h-full tw:block" preserveAspectRatio={fit === 'contain' ? 'xMidYMid meet' : undefined} />
 }
 
 // Swipe left/right on touch screens.
@@ -51,13 +51,13 @@ function useSwipe(onPrev, onNext) {
 function Controls({ onPrev, onNext }) {
   return (
     <>
-      <button className="carousel-control-prev" type="button" onClick={onPrev}>
+      <button className="ui-gallery-back" type="button" onClick={onPrev}>
         <ChevronLeft size={23} aria-hidden="true" />
-        <span className="visually-hidden">Previous photo</span>
+        <span className="tw:sr-only">Previous photo</span>
       </button>
-      <button className="carousel-control-next" type="button" onClick={onNext}>
+      <button className="ui-gallery-next" type="button" onClick={onNext}>
         <ChevronRight size={23} aria-hidden="true" />
-        <span className="visually-hidden">Next photo</span>
+        <span className="tw:sr-only">Next photo</span>
       </button>
     </>
   )
@@ -136,10 +136,10 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
     >
       <div className="photo-viewer-header">
         <div className="photo-viewer-title">
-          <p className="fw-semibold mb-0">{title}</p>
-          <p className="photo-viewer-caption small mb-0" aria-live="polite">{slide.src ? 'Photo ' : `Illustration · ${slide.label} · `}{index + 1} / {slides.length}</p>
+          <p className="tw:font-semibold tw:mb-0">{title}</p>
+          <p className="photo-viewer-caption ui-small tw:mb-0" aria-live="polite">{slide.src ? 'Photo ' : `Illustration · ${slide.label} · `}{index + 1} / {slides.length}</p>
         </div>
-        <div className="d-flex flex-shrink-0 gap-2">
+        <div className="tw:flex tw:shrink-0 tw:gap-2">
           <button type="button" className="photo-viewer-control" onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? 'Fit image' : 'Zoom in'} title={zoomed ? 'Fit image' : 'Zoom in'}>
             {zoomed ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
           </button>
@@ -200,7 +200,7 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
   )
 }
 
-// Bootstrap carousel driven by React state (no bootstrap.js), with thumbnails and a full-screen view.
+// React photo carousel, with thumbnails and a full-screen view.
 export default function PhotoGallery({ listing, layout }) {
   const slides = slidesFor(listing)
   const paths = useSitePaths()
@@ -233,7 +233,7 @@ export default function PhotoGallery({ listing, layout }) {
     <div className={layout === 'wide' ? 'listing-gallery' : undefined}>
       <div className={layout === 'wide' ? `listing-gallery-frame${wide ? ' listing-gallery-grid' : ''}` : undefined}>
         <div
-          className="carousel slide rounded-4 overflow-hidden position-relative"
+          className="ui-gallery slide tw:rounded-2xl tw:overflow-hidden tw:relative"
           aria-roledescription="carousel"
           aria-label={`${listing.name} photos`}
           onKeyDown={(event) => {
@@ -243,7 +243,7 @@ export default function PhotoGallery({ listing, layout }) {
           {...swipe}
         >
           {slides.length > 1 && (
-            <div className="carousel-indicators mb-2">
+            <div className="ui-gallery-picker tw:mb-2">
               {slides.map((slide, position) => (
                 <button
                   key={slide.key}
@@ -256,11 +256,11 @@ export default function PhotoGallery({ listing, layout }) {
               ))}
             </div>
           )}
-          <div className="carousel-inner">
-            <div className="carousel-item active" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
+          <div className="ui-gallery-viewport">
+            <div className="ui-gallery-slide active" aria-roledescription="slide" aria-label={`${active + 1} of ${slides.length}`}>
               <button
                 type="button"
-                className="gallery-opener ratio ratio-16x9"
+                className="gallery-opener ui-media ui-wide"
                 style={photoTransition}
                 aria-label={`Enlarge photo ${active + 1} of ${slides.length}`}
                 aria-haspopup="dialog"
@@ -271,7 +271,7 @@ export default function PhotoGallery({ listing, layout }) {
             </div>
           </div>
           {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
-          <span className="badge pe-none text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-3 z-3">
+          <span className="ui-tag tw:pointer-events-none ui-solid-dark tw:absolute tw:top-0 tw:start-0 tw:m-4 tw:z-3">
             {!slides[active].src && 'Illustration · '}{active + 1} / {slides.length}
           </span>
           <button type="button" className="gallery-expand" aria-haspopup="dialog" aria-label="Open gallery" onClick={openPhotos}>
@@ -291,7 +291,7 @@ export default function PhotoGallery({ listing, layout }) {
       </div>
 
       {slides.length > 1 && (
-        <div className={`d-flex gap-2 mt-3 overflow-x-auto pb-1 ${wide ? 'd-lg-none' : ''}`}>
+        <div className={`tw:flex tw:gap-2 tw:mt-4 tw:overflow-x-auto tw:pb-1 ${wide ? 'tw:lg:hidden' : ''}`}>
           {slides.map((slide, position) => (
             <button
               key={slide.key}
@@ -299,9 +299,9 @@ export default function PhotoGallery({ listing, layout }) {
               onClick={() => setIndex(position)}
               aria-label={`Show ${slide.label.toLowerCase()}`}
               aria-pressed={position === active}
-              className={`gallery-thumbnail btn d-block p-0 border-2 rounded-3 overflow-hidden flex-shrink-0 ${position === active ? 'border-primary' : 'border-transparent opacity-75'}`}
+              className={`gallery-thumbnail ui-button tw:block tw:p-0 tw:border-2 tw:rounded-xl tw:overflow-hidden tw:shrink-0 ${position === active ? 'tw:border-accent' : 'border-transparent tw:opacity-75'}`}
             >
-              <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
+              <div className="ui-media">
                 <Slide slide={slide} alt="" />
               </div>
             </button>

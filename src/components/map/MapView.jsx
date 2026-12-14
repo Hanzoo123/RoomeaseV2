@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import './map.css'
 import pinImage from 'leaflet/dist/images/marker-icon.png'
 import retinaPinImage from 'leaflet/dist/images/marker-icon-2x.png'
 import { BAYBAY_CENTER } from '../../data/mockData'
@@ -115,10 +115,10 @@ export default function MapView({ markers = [], onMarkerClick, onMapClick, cente
   }, [fit, center[0], center[1]])
 
   return (
-    <div className={`map-shell position-relative ${className}`} style={style}>
+    <div className={`map-shell tw:relative ${className}`} style={style}>
       <div ref={containerRef} className="map-canvas" role="region" aria-label={label} />
       {tilesFailed && (
-        <div className="map-offline small">Map images couldn’t load. Check your internet connection. Pins still show each location.</div>
+        <div className="map-offline ui-small">Map images couldn’t load. Check your internet connection. Pins still show each location.</div>
       )}
     </div>
   )

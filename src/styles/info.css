@@ -1,3 +1,4 @@
+@layer app {
 .info-page {
   --info-gap: clamp(3rem, 5.2vw, 5rem);
   display: grid;
@@ -46,7 +47,7 @@
 .info-type:first-child { margin-top: .75rem; }
 .info-type strong { font-weight: 600; }
 .info-type span { margin-left: auto; font-size: .875rem; }
-.info-type svg, .info-type:hover, .info-steps svg { color: var(--bs-link-color); }
+.info-type svg, .info-type:hover, .info-steps svg { color: var(--ui-link-color); }
 .info-steps, .info-team {
   display: grid;
   list-style: none;
@@ -86,7 +87,7 @@
   height: 2.75rem;
   flex-shrink: 0;
   border-radius: 50%;
-  color: var(--bs-link-color);
+  color: var(--ui-link-color);
   background: var(--accent-soft);
   font-weight: 650;
 }
@@ -106,4 +107,5 @@
   .info-steps h3 { margin-top: .85rem; }
   .info-type { gap: .375rem; font-size: .9rem; }
   .info-type span { font-size: .8rem; }
+}
 }

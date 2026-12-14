@@ -89,14 +89,14 @@ export default function BrowseRooms() {
   const view = params.get('view') === 'map' ? 'map' : 'grid'
 
   const sortControl = (
-    <label className="d-flex align-items-center gap-2 small">
-      <ArrowUpDown size={16} className="text-body-secondary" aria-hidden="true" />
-      <span className="visually-hidden">Sort by</span>
+    <label className="tw:flex tw:items-center tw:gap-2 ui-small">
+      <ArrowUpDown size={16} className="tw:text-muted" aria-hidden="true" />
+      <span className="tw:sr-only">Sort by</span>
       <select
         name="sort"
         value={filters.sort}
         onChange={(event) => setFilter('sort', event.target.value === 'recommended' ? '' : event.target.value)}
-        className="form-select form-select-sm fw-medium"
+        className="ui-select ui-select-small tw:font-medium"
       >
         {Object.entries(SORTS).map(([value, sort]) => (
           <option key={value} value={value}>
@@ -109,12 +109,12 @@ export default function BrowseRooms() {
 
   const actions = (
     <>
-      <button type="button" className={`btn ${filters.from === 'me' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={findNearMe} disabled={locating}>
+      <button type="button" className={`ui-button ${filters.from === 'me' ? 'ui-button-primary' : 'ui-button-outline'}`} onClick={findNearMe} disabled={locating}>
         {locating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
         {locating ? 'Finding you…' : 'Near me'}
       </button>
       {compare.length > 0 && (
-        <Link to={paths.compare} className="btn btn-outline-primary">
+        <Link to={paths.compare} className="ui-button ui-button-outline">
           <Scale size={16} aria-hidden="true" />
           Compare ({compare.length})
         </Link>
@@ -131,7 +131,7 @@ export default function BrowseRooms() {
               {listingsError ? 'Boarding houses' : !listingsReady ? 'Loading boarding houses…' :
                 `${results.length} ${results.length === 1 ? 'boarding house' : 'boarding houses'} in Baybay City`}
             </h2>
-            <div className="d-flex flex-wrap gap-2">{actions}</div>
+            <div className="tw:flex tw:flex-wrap tw:gap-2">{actions}</div>
           </div>
           <AppliedFilters filters={filters} onClear={clearFilters}
             onRemove={(key, label) => key === 'amenities' ? toggleAmenity(label) : setFilter(key, '')} />
@@ -145,8 +145,8 @@ export default function BrowseRooms() {
       )}
 
       {!paths.isPublic && (
-        <section className="card">
-          <div className="card-body p-3 p-sm-4 d-flex flex-column gap-3">
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-4 tw:sm:p-6 tw:flex tw:flex-col tw:gap-4">
             <div className="input-icon">
               <Search size={16} className="lead-icon" aria-hidden="true" />
               <input
@@ -155,13 +155,13 @@ export default function BrowseRooms() {
                 onChange={(event) => setFilter('q', event.target.value)}
                 placeholder="Search by name, street or barangay"
                 aria-label="Search boarding houses"
-                className="form-control rounded-3"
+                className="ui-field tw:rounded-xl"
                 style={{ height: '3rem' }}
               />
             </div>
 
-            <div className="row g-3">
-              <div className="col-sm-6 col-lg-3">
+            <div className="ui-grid tw:gutter-4">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <SelectBox label="Location" icon={MapPin} value={filters.location} onChange={(value) => setFilter('location', value)}>
                   <option value="">All of Baybay City</option>
                   {AREAS.map((area) => (
@@ -171,13 +171,13 @@ export default function BrowseRooms() {
                   ))}
                 </SelectBox>
               </div>
-              <div className="col-sm-6 col-lg-3">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <RentBox label="Min Rent" value={filters.min} onChange={(value) => setFilter('min', value)} />
               </div>
-              <div className="col-sm-6 col-lg-3">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <RentBox label="Max Rent" value={filters.max} onChange={(value) => setFilter('max', value)} />
               </div>
-              <div className="col-sm-6 col-lg-3">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <SelectBox label="Room Type" value={filters.roomType} onChange={(value) => setFilter('roomType', value)}>
                   <option value="">Any Type</option>
                   {ROOM_TYPES.map((type) => (
@@ -188,8 +188,8 @@ export default function BrowseRooms() {
                 </SelectBox>
               </div>
             </div>
-            <div className="row g-3">
-              <div className="col-sm-6 col-lg-3">
+            <div className="ui-grid tw:gutter-4">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <SelectBox label="Distance" icon={Navigation} value={filters.within} onChange={(value) => setFilter('within', value)}>
                   <option value="">Any distance</option>
                   {WITHIN_OPTIONS.map((km) => (
@@ -199,7 +199,7 @@ export default function BrowseRooms() {
                   ))}
                 </SelectBox>
               </div>
-              <div className="col-sm-6 col-lg-3">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <SelectBox
                   label="Measured from"
                   icon={MapPin}
@@ -211,7 +211,7 @@ export default function BrowseRooms() {
                   <option value="me">My location</option>
                 </SelectBox>
               </div>
-              <div className="col-sm-6 col-lg-3">
+              <div className="tw:sm:w-1/2 tw:lg:w-1/4">
                 <SelectBox label="Who can stay" icon={Users} value={filters.stay} onChange={(value) => setFilter('stay', value)}>
                   <option value="">Any house</option>
                   {Object.entries(STAY_OPTIONS).map(([value, option]) => (
@@ -223,19 +223,19 @@ export default function BrowseRooms() {
               </div>
             </div>
             {farAway && (
-              <p className="small text-body-secondary mb-0">
+              <p className="ui-small tw:text-muted tw:mb-0">
                 You’re about {formatDistance(distanceKm(position, BAYBAY_CENTER))} from Baybay City, so distances are measured from where you are now.
               </p>
             )}
             {priceError && (
-              <p role="alert" className="small text-danger mb-0">
+              <p role="alert" className="ui-small tw:text-danger tw:mb-0">
                 Min rent can’t be higher than max rent.
               </p>
             )}
 
             <div>
-              <p className="text-xs fw-medium text-body-secondary mb-2">Amenities</p>
-              <div className="d-flex flex-wrap gap-2">
+              <p className="text-xs tw:font-medium tw:text-muted tw:mb-2">Amenities</p>
+              <div className="tw:flex tw:flex-wrap tw:gap-2">
                 {AMENITIES.map((amenity) => {
                   const Icon = FEATURE_ICONS[amenity]
                   const active = filters.amenities.includes(amenity)
@@ -245,7 +245,7 @@ export default function BrowseRooms() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleAmenity(amenity)}
-                      className={`btn btn-sm rounded-pill fw-medium ${active ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      className={`ui-button ui-button-small tw:rounded-full tw:font-medium ${active ? 'ui-button-primary' : 'ui-button-secondary'}`}
                     >
                       <Icon size={14} aria-hidden="true" />
                       {amenity}
@@ -255,22 +255,22 @@ export default function BrowseRooms() {
               </div>
             </div>
 
-            <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 border-top pt-3">
-              <div className="form-check small mb-0">
+            <div className="tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-4 tw:border-t tw:pt-4">
+              <div className="ui-check ui-small tw:mb-0">
                 <input
                   id="available-only"
                   type="checkbox"
-                  className="form-check-input"
+                  className="ui-checkbox"
                   checked={filters.availableOnly}
                   onChange={(event) => setFilter('available', event.target.checked ? '1' : '')}
                 />
-                <label htmlFor="available-only" className="form-check-label">
+                <label htmlFor="available-only" className="ui-check-label">
                   Only show houses with rooms available
                 </label>
               </div>
-              <div className="d-flex align-items-center gap-3">
+              <div className="tw:flex tw:items-center tw:gap-4">
                 {hasFilters && (
-                  <button type="button" onClick={clearFilters} className="btn btn-link p-0 small fw-medium text-decoration-none">
+                  <button type="button" onClick={clearFilters} className="ui-button ui-button-link tw:p-0 ui-small tw:font-medium tw:no-underline">
                     Clear filters
                   </button>
                 )}
@@ -281,14 +281,14 @@ export default function BrowseRooms() {
         </section>
       )}
 
-      <div className={paths.isPublic ? 'browse-toolbar' : 'd-flex align-items-center justify-content-between gap-3 mt-4 mb-3'}>
-        <p className="small text-body-secondary mb-0" aria-live="polite">
-          {!paths.isPublic && <>Showing <strong className="text-body">{results.length}</strong> {results.length === 1 ? 'boarding house' : 'boarding houses'} · </>}
+      <div className={paths.isPublic ? 'browse-toolbar' : 'tw:flex tw:items-center tw:justify-between tw:gap-4 tw:mt-6 tw:mb-4'}>
+        <p className="ui-small tw:text-muted tw:mb-0" aria-live="polite">
+          {!paths.isPublic && <>Showing <strong className="tw:text-ink">{results.length}</strong> {results.length === 1 ? 'boarding house' : 'boarding houses'} · </>}
           Straight-line distances from {origin.label}
         </p>
-        <div className={paths.isPublic ? 'browse-tools' : 'd-flex flex-wrap align-items-center gap-3'}>
+        <div className={paths.isPublic ? 'browse-tools' : 'tw:flex tw:flex-wrap tw:items-center tw:gap-4'}>
           {paths.isPublic && sortControl}
-          <div className="btn-group btn-group-sm" role="group" aria-label="Results view">
+          <div className="ui-button-group" role="group" aria-label="Results view">
             {[
               ['grid', paths.isPublic ? 'List' : 'Grid', LayoutGrid],
               ['map', 'Map', MapIcon],
@@ -298,7 +298,7 @@ export default function BrowseRooms() {
                 type="button"
                 aria-pressed={view === value}
                 onClick={() => setFilter('view', value === 'map' ? 'map' : '')}
-                className={`btn ${view === value ? 'btn-primary' : 'btn-outline-secondary'}`}
+                className={`ui-button ${view === value ? 'ui-button-primary' : 'ui-button-secondary'}`}
               >
                 <Icon size={14} aria-hidden="true" />
                 {label}
@@ -309,7 +309,7 @@ export default function BrowseRooms() {
       </div>
 
       {paths.isPublic && farAway && (
-        <p className="small text-body-secondary">
+        <p className="ui-small tw:text-muted">
           You’re about {formatDistance(distanceKm(position, BAYBAY_CENTER))} from Baybay City, so distances are measured from where you are now.
         </p>
       )}
@@ -341,7 +341,7 @@ export default function BrowseRooms() {
           title={hasFilters ? 'No boarding houses match your filters' : 'No boarding houses listed yet'}
           body={hasFilters ? 'Try another location, widen your budget or remove some amenities.' : 'Check back for new listings in Baybay City.'}
           action={hasFilters &&
-            <button type="button" onClick={clearFilters} className="btn btn-primary">
+            <button type="button" onClick={clearFilters} className="ui-button ui-button-primary">
               Clear filters
             </button>
           }

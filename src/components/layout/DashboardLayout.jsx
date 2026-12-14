@@ -17,15 +17,15 @@ const YEAR = new Date().getFullYear()
 
 function Footer() {
   return (
-    <footer className="app-footer d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 px-3 px-sm-4 px-lg-5 py-3">
-      <nav aria-label="Footer" className="d-flex flex-wrap column-gap-4 row-gap-1">
+    <footer className="app-footer tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-2 tw:px-4 tw:sm:px-6 tw:lg:px-12 tw:py-4">
+      <nav aria-label="Footer" className="tw:flex tw:flex-wrap tw:gap-x-6 tw:gap-y-1">
         {FOOTER_LINKS.map(([to, label]) => (
           <Link key={label} to={to}>
             {label}
           </Link>
         ))}
       </nav>
-      <p className="mb-0">© {YEAR} RoomEase. All rights reserved.</p>
+      <p className="tw:mb-0">© {YEAR} RoomEase. All rights reserved.</p>
     </footer>
   )
 }
@@ -44,7 +44,7 @@ export default function DashboardLayout({ role }) {
       <Sidebar role={role} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="app-shell">
         <Topbar role={role} onMenu={() => setMenuOpen(true)} />
-        <main className={`flex-grow-1 px-3 px-sm-4 px-lg-5 py-4 ${compareBarVisible ? 'pb-compare' : ''}`}>
+        <main className={`tw:grow tw:px-4 tw:sm:px-6 tw:lg:px-12 tw:py-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
           <div key={pathname} className="content-width">
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />

@@ -51,12 +51,12 @@ function SignInToReserve({ unavailable }) {
   if (unavailable) return null
 
   return (
-    <div className="d-flex flex-column gap-2">
-      <Link to="/login" state={{ from, role: 'boarder' }} className="btn btn-primary w-100">
+    <div className="tw:flex tw:flex-col tw:gap-2">
+      <Link to="/login" state={{ from, role: 'boarder' }} className="ui-button ui-button-primary tw:w-full">
         <LogIn size={16} aria-hidden="true" />
         Sign in to request a room
       </Link>
-      <Link to="/signup" state={{ from, role: 'boarder' }} className="btn btn-outline-secondary w-100">
+      <Link to="/signup" state={{ from, role: 'boarder' }} className="ui-button ui-button-secondary tw:w-full">
         Create a free account
       </Link>
     </div>
@@ -77,16 +77,16 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
 
   return (
     <aside className="room-details-booking">
-      <section className="card room-details-booking-card" id="reservation" aria-labelledby="booking-heading">
-        <div className="card-body">
-          <h2 ref={headingRef} id="booking-heading" className="h5" tabIndex={-1}><CalendarCheck size={21} aria-hidden="true" />{active ? 'Your reservation' : isFull ? 'No open beds' : 'Request a room'}</h2>
+      <section className="ui-panel room-details-booking-card" id="reservation" aria-labelledby="booking-heading">
+        <div className="ui-panel-body">
+          <h2 ref={headingRef} id="booking-heading" className="ui-title-5" tabIndex={-1}><CalendarCheck size={21} aria-hidden="true" />{active ? 'Your reservation' : isFull ? 'No open beds' : 'Request a room'}</h2>
           {!active && (
             <>
-              {featured && <p className="small text-body-secondary mb-1">
-                <span className="fs-3 fw-bold text-body">{formatPeso(featured.rent)}</span> / month
+              {featured && <p className="ui-small tw:text-muted tw:mb-1">
+                <span className="tw:text-[min(1.75rem,1.3rem+0.6vw)] tw:font-bold tw:text-ink">{formatPeso(featured.rent)}</span> / month
               </p>}
-              {!fixedRoom && !isBoarder && featured && moveInTotal(featured) != null && <MoveInCost room={featured} detailed className="mb-2" />}
-              <p className="small text-body-secondary mb-3">
+              {!fixedRoom && !isBoarder && featured && moveInTotal(featured) != null && <MoveInCost room={featured} detailed className="tw:mb-2" />}
+              <p className="ui-small tw:text-muted tw:mb-4">
                 {fixedRoom && isFull ? (
                   <Link to={{ pathname: paths.room(listing.id), search: state?.houseSearch, hash: '#rooms' }} state={state}>See other rooms</Link>
                 ) : fixedRoom ? <SectionLink section="costs">See move-in costs</SectionLink> : (
@@ -102,25 +102,25 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
           )}
 
           <div className="booking-contact">
-            <div className="d-flex align-items-center gap-3 mb-3">
-              <Avatar person={owner} className="avatar-soft flex-shrink-0" />
-              <div className="flex-grow-1">
-                <p className="fw-semibold small mb-0">{owner.name}</p>
-                <p className="text-xs text-body-secondary mb-0">Landlord</p>
-                {owner.phone && <p className="text-xs text-body-secondary mb-0">{owner.phone}</p>}
+            <div className="tw:flex tw:items-center tw:gap-4 tw:mb-4">
+              <Avatar person={owner} className="avatar-soft tw:shrink-0" />
+              <div className="tw:grow">
+                <p className="tw:font-semibold ui-small tw:mb-0">{owner.name}</p>
+                <p className="text-xs tw:text-muted tw:mb-0">Landlord</p>
+                {owner.phone && <p className="text-xs tw:text-muted tw:mb-0">{owner.phone}</p>}
               </div>
               {owner.phone && (
-                <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="small text-nowrap">
-                  <Phone size={14} aria-hidden="true" className="me-1" />
+                <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="ui-small tw:whitespace-nowrap">
+                  <Phone size={14} aria-hidden="true" className="tw:me-1" />
                   Call
                 </a>
               )}
             </div>
-            <button type="button" className={`btn ${arrangeArrival ? 'btn-primary' : 'btn-outline-secondary'} w-100`} onClick={() => onMessage(moveInMessage(active))}>
+            <button type="button" className={`ui-button ${arrangeArrival ? 'ui-button-primary' : 'ui-button-secondary'} tw:w-full`} onClick={() => onMessage(moveInMessage(active))}>
               <MessageCircle size={16} aria-hidden="true" />
               {arrangeArrival ? 'Arrange move-in' : 'Message landlord'}
             </button>
-            {owner.phone && <CopyButton text={owner.phone} copiedMessage="Number copied." className="btn btn-link btn-sm w-100 mt-1">Copy number</CopyButton>}
+            {owner.phone && <CopyButton text={owner.phone} copiedMessage="Number copied." className="ui-button ui-button-link ui-button-small tw:w-full tw:mt-1">Copy number</CopyButton>}
           </div>
         </div>
       </section>
@@ -196,29 +196,29 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
   return (
     <>
       {active ? (
-        <div className="d-flex flex-column gap-3">
-          <div className="border rounded-3 p-3">
+        <div className="tw:flex tw:flex-col tw:gap-4">
+          <div className="tw:border tw:rounded-xl tw:p-4">
             <ReservationReceipt reservation={active}>
-              <span className="fw-semibold">Reservation details</span>
+              <span className="tw:font-semibold">Reservation details</span>
             </ReservationReceipt>
           </div>
-          <Link to={reservationLink(active.id)} className={`btn ${active.status === 'Approved' ? 'btn-outline-secondary' : 'btn-primary'} w-100`}>
+          <Link to={reservationLink(active.id)} className={`ui-button ${active.status === 'Approved' ? 'ui-button-secondary' : 'ui-button-primary'} tw:w-full`}>
             View my reservations
           </Link>
           {active.status === 'Pending' && (
-            <button type="button" onClick={cancel} className="btn btn-outline-danger w-100" disabled={busy}>
+            <button type="button" onClick={cancel} className="ui-button ui-button-danger-outline tw:w-full" disabled={busy}>
               Cancel request
             </button>
           )}
         </div>
       ) : rooms.loading || !myReservationsReady ? (
-        <div className="placeholder-glow" aria-busy="true" aria-label="Loading reservation options">
-          <span className="placeholder col-12 rounded-3" />
+        <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading reservation options">
+          <span className="ui-skeleton tw:w-full tw:rounded-xl" />
         </div>
       ) : rooms.error ? (
-        <p className="small text-body-secondary mb-0">{rooms.error}</p>
+        <p className="ui-small tw:text-muted tw:mb-0">{rooms.error}</p>
       ) : !openRooms.length ? null : (
-        <form onSubmit={handleSubmit} onChange={(event) => { if (event.target.id !== 'room' && !quote && room) setQuote(room) }} noValidate className="d-flex flex-column gap-3">
+        <form onSubmit={handleSubmit} onChange={(event) => { if (event.target.id !== 'room' && !quote && room) setQuote(room) }} noValidate className="tw:flex tw:flex-col tw:gap-4">
           {!room && <Notice tone="error">The selected room is no longer available. Choose another room to continue.</Notice>}
           <SelectField id="room" label="Room" value={room ? String(room.id) : ''} onChange={(event) => {
             setRoomId(event.target.value)
@@ -235,7 +235,7 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
               )
             })}
           </SelectField>
-          {room && <MoveInCost room={room} detailed={Boolean(room.moveInCosts && Object.values(room.moveInCosts).some(Number.isFinite))} className="small" />}
+          {room && <MoveInCost room={room} detailed={Boolean(room.moveInCosts && Object.values(room.moveInCosts).some(Number.isFinite))} className="ui-small" />}
           <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} max={latestMoveIn(todayIso)} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} />
           <TextArea
             id="message"
@@ -246,16 +246,16 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
             onChange={(event) => setMessage(event.target.value)}
           />
           {changed ? (
-            <div role="alert" className="alert alert-warning mb-0">
+            <div role="alert" className="ui-notice ui-notice-warning tw:mb-0">
               <p>The room or its terms changed. Your previous selection was {quote.name} at {formatPeso(quote.rent)} per month. Check the new rent and move-in costs above.</p>
-              <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => { setQuote(room); setError('') }}>Accept updated terms</button>
+              <button type="button" className="ui-button ui-button-small ui-button-contrast" onClick={() => { setQuote(room); setError('') }}>Accept updated terms</button>
             </div>
           ) : error && <Notice tone="error">{error}</Notice>}
-          <button type="submit" className="btn btn-primary w-100" disabled={busy || !room || changed}>
+          <button type="submit" className="ui-button ui-button-primary tw:w-full" disabled={busy || !room || changed}>
             {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
             {busy ? 'Sending…' : 'Request reservation'}
           </button>
-          <p className="text-xs text-body-secondary text-center mb-0">You won’t be charged. The landlord confirms availability first.</p>
+          <p className="text-xs tw:text-muted tw:text-center tw:mb-0">You won’t be charged. The landlord confirms availability first.</p>
         </form>
       )}
     </>
@@ -293,12 +293,12 @@ function LocationCard({ listing }) {
 
   return (
     <section className="room-details-section" id="location">
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h2 className="h5 fw-bold mb-0"><MapPin aria-hidden="true" />Location</h2>
-        <div className="d-flex flex-wrap gap-2">
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mb-4">
+        <h2 className="ui-title-5 tw:font-bold tw:mb-0"><MapPin aria-hidden="true" />Location</h2>
+        <div className="tw:flex tw:flex-wrap tw:gap-2">
           <button
             type="button"
-            className={`btn btn-sm ${me ? 'btn-primary' : 'btn-outline-secondary'}`}
+            className={`ui-button ui-button-small ${me ? 'ui-button-primary' : 'ui-button-secondary'}`}
             aria-pressed={Boolean(me)}
             disabled={locating}
             onClick={() => (me ? setShowMe(false) : position ? setShowMe(true) : locate(() => setShowMe(true)))}
@@ -310,7 +310,7 @@ function LocationCard({ listing }) {
             href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn btn-sm btn-outline-secondary"
+            className="ui-button ui-button-small ui-button-secondary"
           >
             <Navigation size={14} aria-hidden="true" />
             Get directions
@@ -326,18 +326,18 @@ function LocationCard({ listing }) {
           <div className="map-shell" style={{ height: '16rem' }} aria-hidden="true" />
         )}
       </div>
-      <ul className="list-unstyled row g-2 small mt-2 mb-0">
+      <ul className="tw:list-none tw:pl-0 ui-grid tw:gutter-2 ui-small tw:mt-2 tw:mb-0">
         {places.map(({ icon: Icon, label, distance }) => (
-          <li key={label} className={places.length === 3 ? 'col-sm-4' : 'col-sm-6'}>
-            <div className="fact-tile d-flex align-items-center gap-2 h-100">
-              <Icon size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
-              <span className="flex-grow-1">{label}</span>
-              <strong className="text-nowrap">{formatDistance(distance)}</strong>
+          <li key={label} className={places.length === 3 ? 'tw:sm:w-1/3' : 'tw:sm:w-1/2'}>
+            <div className="fact-tile tw:flex tw:items-center tw:gap-2 tw:h-full">
+              <Icon size={16} className="tw:text-action tw:shrink-0" aria-hidden="true" />
+              <span className="tw:grow">{label}</span>
+              <strong className="tw:whitespace-nowrap">{formatDistance(distance)}</strong>
             </div>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-body-secondary mt-2 mb-0">Straight-line distance. The pin shows the approximate location. Your location stays on this device.</p>
+      <p className="text-xs tw:text-muted tw:mt-2 tw:mb-0">Straight-line distance. The pin shows the approximate location. Your location stays on this device.</p>
     </section>
   )
 }
@@ -346,26 +346,26 @@ function LocationCard({ listing }) {
 function RoomsList({ rooms: state, canRequest, listingPath }) {
   return (
     <section className="room-details-section" id="rooms">
-      <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
-        <h2 className="h5 fw-bold mb-0"><BedDouble aria-hidden="true" />Rooms</h2>
+      <div className="tw:flex tw:flex-wrap tw:items-baseline tw:justify-between tw:gap-2 tw:mb-4">
+        <h2 className="ui-title-5 tw:font-bold tw:mb-0"><BedDouble aria-hidden="true" />Rooms</h2>
         {!state.loading && !state.error && state.rooms.length > 0 && (
-          <span className="small text-body-secondary">
+          <span className="ui-small tw:text-muted">
             {state.rooms.filter((room) => freeSlotsOf(room) > 0).length} of {state.rooms.length} with a free bed
           </span>
         )}
       </div>
       {state.loading ? (
-        <div className="placeholder-glow" aria-busy="true">
-          <span className="placeholder col-12 rounded" style={{ height: '6rem' }} />
+        <div className="ui-skeleton-group" aria-busy="true">
+          <span className="ui-skeleton tw:w-full tw:rounded-lg" style={{ height: '6rem' }} />
         </div>
       ) : state.error ? (
-        <p className="small text-body-secondary mb-0">{state.error} <button type="button" className="btn btn-link btn-sm" onClick={state.retry}>Try again</button></p>
+        <p className="ui-small tw:text-muted tw:mb-0">{state.error} <button type="button" className="ui-button ui-button-link ui-button-small" onClick={state.retry}>Try again</button></p>
       ) : state.rooms.length === 0 ? (
-        <p className="small text-body-secondary mb-0">The landlord hasn’t listed any rooms yet.</p>
+        <p className="ui-small tw:text-muted tw:mb-0">The landlord hasn’t listed any rooms yet.</p>
       ) : (
         <>
           <RoomDirectory rooms={state.rooms} listingPath={listingPath} />
-          {canRequest && <SectionLink section="reservation" className="btn btn-sm btn-outline-secondary mt-3">Reservation options</SectionLink>}
+          {canRequest && <SectionLink section="reservation" className="ui-button ui-button-small ui-button-secondary tw:mt-4">Reservation options</SectionLink>}
         </>
       )}
     </section>
@@ -387,15 +387,15 @@ function questionsFor(listing) {
 function WorthAsking({ listing, onAsk }) {
   return (
     <section className="room-details-section">
-      <h2 className="d-flex align-items-center gap-2 h5 fw-semibold mb-1">
-        <CircleHelp size={18} className="text-primary" aria-hidden="true" />
+      <h2 className="tw:flex tw:items-center tw:gap-2 ui-title-5 tw:font-semibold tw:mb-1">
+        <CircleHelp size={18} className="tw:text-action" aria-hidden="true" />
         Worth asking the landlord
       </h2>
-      <p className="small text-body-secondary mb-3">Choose a question to start a draft. You can edit it before sending.</p>
-      <div className="d-flex flex-column gap-2">
+      <p className="ui-small tw:text-muted tw:mb-4">Choose a question to start a draft. You can edit it before sending.</p>
+      <div className="tw:flex tw:flex-col tw:gap-2">
         {questionsFor(listing).map((question) => (
-          <button key={question} type="button" className="btn btn-outline-secondary text-start justify-content-start fw-normal" onClick={() => onAsk(question)}>
-            <MessageCircle size={16} className="text-primary flex-shrink-0" aria-hidden="true" />
+          <button key={question} type="button" className="ui-button ui-button-secondary tw:text-start tw:justify-start tw:font-normal" onClick={() => onAsk(question)}>
+            <MessageCircle size={16} className="tw:text-action tw:shrink-0" aria-hidden="true" />
             {question}
           </button>
         ))}
@@ -436,7 +436,7 @@ export default function RoomDetails() {
         heading="This listing isn’t available"
         message="It may have been removed or is still waiting for approval."
         action={
-          <Link to={{ pathname: paths.browse, search: state?.browseSearch }} state={{ restoreScrollKey: state?.browseKey }} className="btn btn-primary">
+          <Link to={{ pathname: paths.browse, search: state?.browseSearch }} state={{ restoreScrollKey: state?.browseKey }} className="ui-button ui-button-primary">
             Browse rooms
           </Link>
         }
@@ -465,9 +465,9 @@ export default function RoomDetails() {
 
   if (roomId) {
     if (rooms.loading) return <PageSkeleton />
-    if (rooms.error) return <EmptyState icon={SearchX} title="Room details couldn’t be loaded" body={rooms.error} action={<button className="btn btn-primary" onClick={rooms.retry}>Try again</button>} />
+    if (rooms.error) return <EmptyState icon={SearchX} title="Room details couldn’t be loaded" body={rooms.error} action={<button className="ui-button ui-button-primary" onClick={rooms.retry}>Try again</button>} />
     const room = rooms.rooms.find((item) => String(item.id) === roomId)
-    if (!room) return <StatusPage status={404} embedded heading="Room unavailable" message="Check the other rooms at this boarding house." action={<Link className="btn btn-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
+    if (!room) return <StatusPage status={404} embedded heading="Room unavailable" message="Check the other rooms at this boarding house." action={<Link className="ui-button ui-button-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
     return <RoomProfile listing={listing} room={room} onAsk={messageLandlord}>
       <BookingCard key={room.id} listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room} freeBeds={freeSlotsOf(room)}
         owner={owner} onMessage={active ? messageLandlord : (draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}
@@ -485,11 +485,11 @@ export default function RoomDetails() {
         <div className="room-details-overview" id="overview">
           <ListingFacts facts={facts} />
           <section className="room-details-section">
-            <h2 className="h5 fw-bold mb-2"><House aria-hidden="true" />About this place</h2>
-            <p className="small mb-3">{listing.description || 'No description yet.'}</p>
-            {listing.amenities.length > 0 && <FeatureList features={listing.amenities} className="small" iconSize={16} />}
-            <div className="mt-4">
-              <h3 className="h6 fw-semibold mb-2">Utilities and bills</h3>
+            <h2 className="ui-title-5 tw:font-bold tw:mb-2"><House aria-hidden="true" />About this place</h2>
+            <p className="ui-small tw:mb-4">{listing.description || 'No description yet.'}</p>
+            {listing.amenities.length > 0 && <FeatureList features={listing.amenities} className="ui-small" iconSize={16} />}
+            <div className="tw:mt-6">
+              <h3 className="ui-title-6 tw:font-semibold tw:mb-2">Utilities and bills</h3>
               <IncludedUtilities listing={listing} tiles />
             </div>
           </section>

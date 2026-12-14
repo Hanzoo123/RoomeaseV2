@@ -1,9 +1,10 @@
+@layer app {
 .support-page {
   --support-link: var(--accent);
   --support-muted: #536279;
   --support-gap: clamp(2rem, 5vw, 5rem);
 }
-[data-bs-theme="dark"] .support-page {
+[data-mode="dark"] .support-page {
   --support-link: var(--accent-light);
   --support-muted: #b1c0d6;
 }
@@ -17,8 +18,8 @@
 .support-page p { line-height: 1.65; color: var(--support-muted); }
 .support-form { overflow-wrap: anywhere; }
 .support-form > p { margin: .65rem 0 1.75rem; }
-.support-form .form-label { font-weight: 600; font-size: .925rem; }
-.support-form :is(.form-control, .form-select) {
+.support-form .ui-label { font-weight: 600; font-size: .925rem; }
+.support-form :is(.ui-field, .ui-select) {
   border-radius: .75rem;
   border-color: color-mix(in srgb, var(--ink) 26%, transparent);
   background-color: var(--site-surface);
@@ -26,9 +27,9 @@
   padding-inline-start: .9rem;
   font-size: 1rem;
 }
-.support-form textarea.form-control { padding-block: .75rem; resize: vertical; }
-.support-form :is(.form-control, .form-select):focus { border-color: var(--support-link); }
-.support-form .form-control.is-invalid { border-color: var(--bs-form-invalid-border-color); }
+.support-form textarea.ui-field { padding-block: .75rem; resize: vertical; }
+.support-form :is(.ui-field, .ui-select):focus { border-color: var(--support-link); }
+.support-form .ui-field.ui-invalid { border-color: var(--ui-form-invalid-border-color); }
 .support-form small { color: var(--support-muted); }
 .support-options {
   background-color: var(--accent-soft);
@@ -96,4 +97,5 @@
 }
 @media (max-width: 575.98px) {
   .support-form .pill { width: 100%; }
+}
 }

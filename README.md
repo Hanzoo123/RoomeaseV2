@@ -2,7 +2,7 @@
 
 Find and manage boarding houses in Baybay City. Two parts:
 
-- **The website** (React + Bootstrap 5): a public site where anyone can **Find a Place to Stay** without an account, sign-in and sign-up with password reset, and full dashboards for **boarders** and **landlords**. Boarders can browse, use "near me", the map and compare, reserve, review and chat. Landlords manage listings with house rules and bills, availability, requests and analytics, and can chat too. Light and dark mode.
+- **The website** (React + Tailwind CSS 4): a public site where anyone can **Find a Place to Stay** without an account, sign-in and sign-up with password reset, and full dashboards for **boarders** and **landlords**. Boarders can browse, use "near me", the map and compare, reserve, review and chat. Landlords manage listings with house rules and bills, availability, requests and analytics, and can chat too. Light and dark mode.
 - **The admin panel** (AdminLTE 4.10.5 + PHP + MySQL, for WAMP64) for **admins** and **super admins**: listing review, boarders and landlords, reports with exports, contact inbox, and for super admins, admin accounts and the activity log.
 - **The API** (PHP + MySQL, `backend/api/`) that the website uses. So far it handles:
   - accounts: sign-up, sign-in, "Remember me", profile and photo, password change and reset;
@@ -245,7 +245,8 @@ database/
   demo-data.sql              Optional accounts, listings, and activity for local demos
 src/
   App.jsx                    routes (each page lazy-loaded): public site, auth, and role-protected dashboards
-  index.css                  Bootstrap theme overrides, per-role colors, dark mode, app styles
+  tailwind.css               Tailwind theme, layers, utilities and responsive breakpoints
+  index.css                  Role colors, dark mode, app styles
   api/client.js              calls the PHP API (JSON, CSRF token, readable errors)
   config/                    navigation, the site's base path, API settings (VITE_USE_API)
   context/

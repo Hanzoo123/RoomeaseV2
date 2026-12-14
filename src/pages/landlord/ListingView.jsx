@@ -35,7 +35,7 @@ export default function ListingView() {
         heading="Listing not found"
         message="It may have been deleted, or it belongs to another landlord."
         action={
-          <Link to="/landlord/listings" className="btn btn-primary">
+          <Link to="/landlord/listings" className="ui-button ui-button-primary">
             Back to my listings
           </Link>
         }
@@ -51,22 +51,22 @@ export default function ListingView() {
   ]
 
   return (
-    <div className="d-flex flex-column gap-4">
-      <div className="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3">
+    <div className="tw:flex tw:flex-col tw:gap-6">
+      <div className="tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-end tw:justify-between tw:gap-4">
         <div>
-          <Link to="/landlord/listings" className="d-inline-flex align-items-center gap-1 small fw-medium link-secondary text-decoration-none mb-2">
+          <Link to="/landlord/listings" className="tw:inline-flex tw:items-center tw:gap-1 ui-small tw:font-medium ui-link-muted tw:no-underline tw:mb-2">
             <ArrowLeft size={16} aria-hidden="true" />
             My Boarding Houses
           </Link>
-          <h1 className="h4 fw-bold tracking-tight mb-0">{listing.name}</h1>
-          <p className="d-flex align-items-center gap-1 small text-body-secondary mt-1 mb-0">
-            <MapPin size={16} className="flex-shrink-0" aria-hidden="true" />
+          <h1 className="ui-title-4 tw:font-bold tracking-tight tw:mb-0">{listing.name}</h1>
+          <p className="tw:flex tw:items-center tw:gap-1 ui-small tw:text-muted tw:mt-1 tw:mb-0">
+            <MapPin size={16} className="tw:shrink-0" aria-hidden="true" />
             {listing.address ? `${listing.address}, ` : ''}
             {listing.area}, {listing.city}
           </p>
         </div>
         {!listing.removed && listing.approval !== 'Rejected' && (
-          <Link to={`/landlord/listings/${listing.id}/edit`} className="btn btn-outline-secondary align-self-start align-self-sm-end">
+          <Link to={`/landlord/listings/${listing.id}/edit`} className="ui-button ui-button-secondary tw:self-start tw:sm:self-end">
             <SquarePen size={16} aria-hidden="true" />
             Edit listing
           </Link>
@@ -75,31 +75,31 @@ export default function ListingView() {
 
       <ListingReview listing={listing} />
 
-      <div className="row g-4">
-        <div className="col-lg-6">
+      <div className="ui-grid tw:gutter-6">
+        <div className="tw:lg:w-1/2">
           <PhotoGallery listing={listing} />
         </div>
-        <div className="col-lg-6">
-          <section className="card h-100">
-            <div className="card-body p-4">
-              <p className="small text-body-secondary mb-0">
-                <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
+        <div className="tw:lg:w-1/2">
+          <section className="ui-panel tw:h-full">
+            <div className="ui-panel-body tw:p-6">
+              <p className="ui-small tw:text-muted tw:mb-0">
+                <span className="tw:text-[min(1.75rem,1.3rem+0.6vw)] tw:font-bold tw:text-ink">{rentLabel(listing)}</span> / month
               </p>
-              <dl className="row g-3 mt-1 mb-0">
+              <dl className="ui-grid tw:gutter-4 tw:mt-1 tw:mb-0">
                 {facts.map(({ icon: Icon, label, value }) => (
-                  <div key={label} className="col-4">
-                    <div className="fact-tile h-100">
-                      <Icon size={16} className="text-primary" aria-hidden="true" />
-                      <dt className="text-xs fw-normal text-body-secondary mt-2">{label}</dt>
-                      <dd className="small fw-semibold mb-0">{value}</dd>
+                  <div key={label} className="tw:w-1/3">
+                    <div className="fact-tile tw:h-full">
+                      <Icon size={16} className="tw:text-action" aria-hidden="true" />
+                      <dt className="text-xs tw:font-normal tw:text-muted tw:mt-2">{label}</dt>
+                      <dd className="ui-small tw:font-semibold tw:mb-0">{value}</dd>
                     </div>
                   </div>
                 ))}
               </dl>
-              <h2 className="small fw-semibold mt-4 mb-2">Amenities</h2>
+              <h2 className="ui-small tw:font-semibold tw:mt-6 tw:mb-2">Amenities</h2>
               <FeatureList features={listing.amenities} />
-              <h2 className="small fw-semibold mt-4 mb-1">Description</h2>
-              <p className="small mb-0" style={{ lineHeight: 1.7 }}>
+              <h2 className="ui-small tw:font-semibold tw:mt-6 tw:mb-1">Description</h2>
+              <p className="ui-small tw:mb-0" style={{ lineHeight: 1.7 }}>
                 {listing.description || 'No description yet. Add one so boarders know what to expect.'}
               </p>
             </div>
@@ -108,12 +108,12 @@ export default function ListingView() {
       </div>
 
       {listing.rooms?.length > 0 && (
-        <section className="card">
-          <div className="card-body p-4">
-            <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
-              <h2 className="h5 fw-semibold mb-0">Rooms ({listing.rooms.length})</h2>
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6">
+            <div className="tw:flex tw:flex-wrap tw:items-baseline tw:justify-between tw:gap-2 tw:mb-4">
+              <h2 className="ui-title-5 tw:font-semibold tw:mb-0">Rooms ({listing.rooms.length})</h2>
               {!listing.removed && (
-                <Link to="/landlord/availability" className="small fw-medium d-inline-flex align-items-center gap-1">
+                <Link to="/landlord/availability" className="ui-small tw:font-medium tw:inline-flex tw:items-center tw:gap-1">
                   <CalendarDays size={14} aria-hidden="true" />
                   Update free beds
                 </Link>

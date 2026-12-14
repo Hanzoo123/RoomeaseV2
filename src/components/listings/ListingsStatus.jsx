@@ -2,17 +2,17 @@ import { CloudOff } from 'lucide-react'
 import { EmptyState } from '../ui'
 
 // Placeholder cards while the listings load from the API.
-export function ListingsLoading({ count = 3, className = 'col-sm-6 col-xl-4' }) {
+export function ListingsLoading({ count = 3, className = 'tw:sm:w-1/2 tw:xl:w-1/3' }) {
   return (
-    <div className="row g-4 placeholder-glow" aria-busy="true" aria-label="Loading boarding houses">
+    <div className="ui-grid tw:gutter-6 ui-skeleton-group" aria-busy="true" aria-label="Loading boarding houses">
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className={className}>
-          <div className="card h-100 overflow-hidden">
-            <span className="placeholder w-100" style={{ aspectRatio: '16 / 10' }} />
-            <div className="card-body">
-              <span className="placeholder col-8 rounded" />
-              <span className="placeholder col-5 rounded mt-2 d-block" />
-              <span className="placeholder col-4 rounded mt-3 d-block" style={{ height: '1.5rem' }} />
+          <div className="ui-panel tw:h-full tw:overflow-hidden">
+            <span className="ui-skeleton tw:w-full" style={{ aspectRatio: '16 / 10' }} />
+            <div className="ui-panel-body">
+              <span className="ui-skeleton tw:w-2/3 tw:rounded-lg" />
+              <span className="ui-skeleton tw:w-5/12 tw:rounded-lg tw:mt-2 tw:block" />
+              <span className="ui-skeleton tw:w-1/3 tw:rounded-lg tw:mt-4 tw:block" style={{ height: '1.5rem' }} />
             </div>
           </div>
         </div>
@@ -29,7 +29,7 @@ export function ListingsError({ error, onRetry }) {
       title="Boarding houses couldn’t be loaded"
       body={error}
       action={
-        <button type="button" className="btn btn-primary" onClick={onRetry}>
+        <button type="button" className="ui-button ui-button-primary" onClick={onRetry}>
           Try again
         </button>
       }

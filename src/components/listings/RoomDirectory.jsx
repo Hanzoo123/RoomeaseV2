@@ -126,15 +126,15 @@ export default function RoomDirectory({ rooms, listingPath }) {
       {picked.length > 0 && (
         <div className="picked-rooms">
           <span aria-live="polite">{picked.length} of {ROOM_COMPARE_LIMIT} selected</span>
-          <button type="button" className="btn btn-sm btn-link" onClick={() => update({ pick: [] })}>Clear</button>
-          <button type="button" className="btn btn-primary btn-sm" disabled={picked.length < 2} onClick={() => setComparing(true)}>
+          <button type="button" className="ui-button ui-button-small ui-button-link" onClick={() => update({ pick: [] })}>Clear</button>
+          <button type="button" className="ui-button ui-button-primary ui-button-small" disabled={picked.length < 2} onClick={() => setComparing(true)}>
             <Scale size={16} aria-hidden="true" /> Compare
           </button>
         </div>
       )}
       {comparing && picked.length >= 2 && <RoomComparison rooms={picked} roomLink={roomLink} onClose={() => setComparing(false)} />}
-      {visible.length === 0 && <p className="small" role="status">No rooms match. <button type="button" className="btn btn-link p-0" onClick={() => update({ type: '', open: '' })}>Reset filters</button></p>}
-      <ul key={JSON.stringify([type, openOnly, order])} className="list-unstyled d-grid gap-3 mb-0">
+      {visible.length === 0 && <p className="ui-small" role="status">No rooms match. <button type="button" className="ui-button ui-button-link tw:p-0" onClick={() => update({ type: '', open: '' })}>Reset filters</button></p>}
+      <ul key={JSON.stringify([type, openOnly, order])} className="tw:list-none tw:pl-0 tw:grid tw:gap-4 tw:mb-0">
         {visible.map((room) => {
           const Icon = FEATURE_ICONS[room.type] ?? BedDouble
           const selected = picked.includes(room)

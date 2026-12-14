@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../hooks/useMotion'
 
-// Light / dark mode via Bootstrap 5.3's data-bs-theme attribute on <html>.
+// Light / dark mode via the data-mode attribute on <html>.
 // index.html applies the saved theme before React loads, so there's no flash.
 const THEME_KEY = 'roomease.theme'
 const ThemeContext = createContext(null)
@@ -25,7 +25,7 @@ function revealTheme(next, x, y, apply) {
   root.dataset.themeSwitching = ''
   const transition = document.startViewTransition(() => {
     apply()
-    root.setAttribute('data-bs-theme', next)
+    root.setAttribute('data-mode', next)
   })
   latestReveal = transition
   transition.ready
@@ -50,7 +50,7 @@ export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(initialTheme)
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-bs-theme', theme)
+    document.documentElement.setAttribute('data-mode', theme)
   }, [theme])
 
   // Pass the click event and the new theme grows out of the button as a circle (the browser's View

@@ -1,13 +1,3 @@
-@import "@fontsource-variable/inter";
-
-/*
- * RoomEase theme on top of Bootstrap 5.3.
- * 1. Role colors (blue for boarders, green for landlords) as CSS variables.
- * 2. Bootstrap variables pointed at those colors, so .btn-primary, .text-primary,
- *    .nav-pills, form focus rings, etc. follow the active role.
- * 3. A few app-specific classes Bootstrap doesn't provide (sidebar, banners, media).
- */
-
 /* ---------- 1. Role colors ---------- */
 :root,
 [data-theme="boarder"] {
@@ -38,156 +28,35 @@
   --accent-end: #1c8a4f;
 }
 
-/* ---------- 2. Bootstrap overrides ---------- */
+/* ---------- 2. Site tokens ---------- */
 :root {
   --ink: #0f1b33;
   --muted: #66728a;
   --line: #e4e8f1;
   --page: #f5f7fb;
 
-  --bs-body-font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --bs-body-color: var(--ink);
-  --bs-body-color-rgb: 15, 27, 51;
-  --bs-emphasis-color: var(--ink);
-  --bs-secondary-color: var(--muted);
-  --bs-border-color: var(--line);
-  --bs-border-radius: 0.5rem;
-  --bs-border-radius-lg: 0.75rem;
-  --bs-border-radius-xl: 1rem;
+  --ui-body-font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-body-color: var(--ink);
+  --ui-emphasis-color: var(--ink);
+  --ui-secondary-color: var(--muted);
+  --ui-border-color: var(--line);
+  --ui-border-radius: 0.5rem;
 }
 
 /* Re-declared on [data-theme] so each role resolves its own --accent. */
 :root,
 [data-theme] {
-  --bs-primary: var(--accent);
-  --bs-primary-rgb: var(--accent-rgb);
-  --bs-primary-bg-subtle: var(--accent-soft);
-  --bs-primary-border-subtle: rgba(var(--accent-rgb), 0.25);
-  --bs-primary-text-emphasis: var(--accent-hover);
-  --bs-link-color: var(--accent);
-  --bs-link-color-rgb: var(--accent-rgb);
-  --bs-link-hover-color: var(--accent-hover);
-  --bs-link-hover-color-rgb: var(--accent-rgb);
+  --ui-primary-rgb: var(--accent-rgb);
+  --ui-primary-bg-subtle: var(--accent-soft);
+  --ui-primary-border-subtle: rgba(var(--accent-rgb), 0.25);
+  --ui-primary-text-emphasis: var(--accent-hover);
+  --ui-link-color: var(--accent);
+  --ui-link-hover-color: var(--accent-hover);
 }
 
 body {
   background-color: var(--page);
   -webkit-font-smoothing: antialiased;
-}
-
-.btn {
-  --bs-btn-font-size: 0.875rem;
-  --bs-btn-font-weight: 600;
-  --bs-btn-padding-x: 1rem;
-  --bs-btn-padding-y: 0.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.btn-sm {
-  --bs-btn-font-size: 0.75rem;
-  --bs-btn-padding-x: 0.75rem;
-  --bs-btn-padding-y: 0.3rem;
-}
-
-.btn-primary {
-  --bs-btn-bg: var(--accent);
-  --bs-btn-border-color: var(--accent);
-  --bs-btn-hover-bg: var(--accent-hover);
-  --bs-btn-hover-border-color: var(--accent-hover);
-  --bs-btn-active-bg: var(--accent-hover);
-  --bs-btn-active-border-color: var(--accent-hover);
-  --bs-btn-disabled-bg: var(--accent);
-  --bs-btn-disabled-border-color: var(--accent);
-  --bs-btn-focus-shadow-rgb: var(--accent-rgb);
-}
-
-.btn-outline-primary {
-  --bs-btn-color: var(--accent);
-  --bs-btn-border-color: var(--accent);
-  --bs-btn-hover-bg: var(--accent);
-  --bs-btn-hover-border-color: var(--accent);
-  --bs-btn-active-bg: var(--accent);
-  --bs-btn-active-border-color: var(--accent);
-  --bs-btn-focus-shadow-rgb: var(--accent-rgb);
-}
-
-.btn-outline-secondary {
-  --bs-btn-color: var(--ink);
-  --bs-btn-border-color: var(--line);
-  --bs-btn-bg: var(--bs-body-bg);
-  --bs-btn-hover-color: var(--ink);
-  --bs-btn-hover-bg: var(--page);
-  --bs-btn-hover-border-color: var(--line);
-  --bs-btn-active-color: var(--ink);
-  --bs-btn-active-bg: var(--page);
-  --bs-btn-active-border-color: var(--line);
-}
-
-.form-control:focus,
-.form-select:focus,
-.form-check-input:focus {
-  border-color: rgba(var(--accent-rgb), 0.6);
-  box-shadow: 0 0 0 0.2rem rgba(var(--accent-rgb), 0.15);
-}
-
-.form-check-input:checked {
-  background-color: var(--accent);
-  border-color: var(--accent);
-}
-
-.form-control,
-.form-select {
-  font-size: 0.875rem;
-}
-
-.form-label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  margin-bottom: 0.375rem;
-}
-
-.nav-pills {
-  --bs-nav-pills-link-active-bg: var(--accent);
-  --bs-nav-link-color: var(--muted);
-  --bs-nav-link-hover-color: var(--ink);
-  --bs-nav-link-font-weight: 500;
-  --bs-nav-link-padding-y: 0.45rem;
-  --bs-nav-link-padding-x: 0.875rem;
-  font-size: 0.875rem;
-}
-
-.card {
-  --bs-card-border-color: var(--line);
-  --bs-card-border-radius: 1rem;
-  --bs-card-inner-border-radius: calc(1rem - 1px);
-  box-shadow:
-    0 1px 2px rgba(15, 27, 51, 0.04),
-    0 4px 16px -8px rgba(15, 27, 51, 0.08);
-}
-
-.table {
-  --bs-table-bg: transparent;
-  font-size: 0.875rem;
-}
-
-.progress {
-  --bs-progress-bar-bg: var(--accent);
-  --bs-progress-height: 0.5rem;
-  --bs-progress-bg: var(--page);
-}
-
-.dropdown-menu {
-  --bs-dropdown-font-size: 0.875rem;
-  --bs-dropdown-border-color: var(--line);
-  --bs-dropdown-link-active-bg: var(--page);
-  --bs-dropdown-link-active-color: var(--ink);
-}
-
-.ratio > img {
-  object-fit: cover;
 }
 
 /* ---------- 3. App classes ---------- */
@@ -246,9 +115,9 @@ body {
   }
 }
 
-.app-drawer.offcanvas {
-  --bs-offcanvas-width: 18rem;
-  --bs-offcanvas-bg: var(--sidebar);
+.app-drawer.ui-drawer {
+  --ui-offcanvas-width: 18rem;
+  --ui-offcanvas-bg: var(--sidebar);
   border: 0;
 }
 
@@ -308,7 +177,7 @@ body {
 }
 
 .topbar {
-  background-color: rgba(var(--bs-body-bg-rgb), 0.92);
+  background-color: rgba(var(--ui-body-bg-rgb), 0.92);
   backdrop-filter: blur(8px);
 }
 
@@ -333,7 +202,7 @@ body {
 
 /* Brand surfaces */
 .cta-soft {
-  background: linear-gradient(to right, var(--accent-soft), var(--bs-body-bg));
+  background: linear-gradient(to right, var(--accent-soft), var(--ui-body-bg));
   border: 1px solid rgba(var(--accent-rgb), 0.15);
 }
 
@@ -441,7 +310,7 @@ body {
   height: 2rem;
   border: 0;
   border-radius: 50%;
-  background: var(--bs-body-bg);
+  background: var(--ui-body-bg);
   color: var(--ink);
   box-shadow: 0 2px 6px rgba(15, 27, 51, 0.18);
   transition: transform 0.15s;
@@ -492,16 +361,13 @@ body {
   pointer-events: none;
 }
 
-.input-icon > .form-control {
+.input-icon > .ui-field {
   height: 2.75rem;
   padding-left: 2.5rem;
   padding-right: 2.75rem;
 }
 
-/* Bootstrap's validation icon would collide with the trailing button. */
-.input-icon > .form-control.is-invalid {
-  background-image: none;
-}
+
 
 .input-icon > .trailing {
   position: absolute;
@@ -520,7 +386,7 @@ body {
   padding: 0 0.875rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
-  background-color: var(--bs-body-bg);
+  background-color: var(--ui-body-bg);
 }
 
 .filter-box:focus-within {
@@ -580,7 +446,7 @@ body {
   background-color: var(--accent-soft);
 }
 
-.choice .form-check-input {
+.choice .ui-checkbox {
   margin: 0;
 }
 
@@ -588,45 +454,41 @@ body {
   border-color: transparent !important;
 }
 
-.table > thead th {
+.ui-table > thead th {
   background-color: var(--page);
 }
 
-/* ---------- Dark mode (Bootstrap 5.3 data-bs-theme="dark") ---------- */
-:root[data-bs-theme="dark"] {
+/* ---------- Dark mode (data-mode="dark") ---------- */
+:root[data-mode="dark"] {
   color-scheme: dark;
   --ink: #e7eaf0;
   --muted: #9aa4b5;
   --line: #2b3445;
   --page: #0e131b;
-  --bs-body-bg: #161d28;
-  --bs-body-bg-rgb: 22, 29, 40;
-  --bs-body-color-rgb: 231, 234, 240;
-  --bs-emphasis-color: #fff;
-  --bs-secondary-bg: #1d2533;
-  --bs-tertiary-bg: #1a212d;
+  --ui-body-bg: #161d28;
+  --ui-body-bg-rgb: 22, 29, 40;
+  --ui-emphasis-color: #fff;
+  --ui-secondary-bg: #1d2533;
 }
 
 /* Role surfaces: tinted instead of pale, and lighter accent for text and links. */
-:root[data-bs-theme="dark"],
-[data-bs-theme="dark"] [data-theme] {
+:root[data-mode="dark"],
+[data-mode="dark"] [data-theme] {
   --accent-soft: rgba(var(--accent-rgb), 0.18);
-  --bs-link-color: var(--accent-light);
-  --bs-link-color-rgb: var(--accent-light-rgb);
-  --bs-link-hover-color: var(--accent-light);
-  --bs-link-hover-color-rgb: var(--accent-light-rgb);
-  --bs-primary-text-emphasis: var(--accent-light);
+  --ui-link-color: var(--accent-light);
+  --ui-link-hover-color: var(--accent-light);
+  --ui-primary-text-emphasis: var(--accent-light);
 }
 
-[data-bs-theme="dark"] .card {
+[data-mode="dark"] .ui-panel {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-[data-bs-theme="dark"] .nav-pills .nav-link.active {
+[data-mode="dark"] .ui-tabs-pill .ui-tab.active {
   color: #fff;
 }
 
-[data-bs-theme="dark"] .text-reset-link:hover {
+[data-mode="dark"] .text-reset-link:hover {
   color: var(--accent-light);
 }
 
@@ -673,7 +535,7 @@ body {
 /* ---------- Micro-interactions ---------- */
 /* Pressing a button, switch or icon dips it slightly. `scale` is its own property, so it adds to the
    hover lift (transform) instead of replacing it. Dashboards dip less than the public site. */
-.btn {
+.ui-button {
   transition:
     color 0.15s ease-in-out,
     background-color 0.15s ease-in-out,
@@ -682,8 +544,8 @@ body {
     scale 0.12s ease-out;
 }
 
-.form-check-input,
-.form-switch .form-check-input {
+.ui-checkbox,
+.ui-switch .ui-checkbox {
   transition:
     background-color 0.15s ease-in-out,
     background-position 0.15s ease-in-out,
@@ -693,15 +555,15 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .btn:not(:disabled, .disabled):active {
+  .ui-button:not(:disabled, .disabled):active {
     scale: 0.97;
   }
 
-  .app-site .btn:not(:disabled, .disabled):active {
+  .app-site .ui-button:not(:disabled, .disabled):active {
     scale: 0.98;
   }
 
-  .form-check-input:not(:disabled):active {
+  .ui-checkbox:not(:disabled):active {
     scale: 0.9;
   }
 
@@ -715,16 +577,16 @@ body {
 }
 
 /* A field's label picks up the accent colour while the field has focus. */
-.form-label {
+.ui-label {
   transition: color 0.15s ease;
 }
 
 /* The field can sit directly after the label or inside a wrapper (the sign-in fields have an icon wrapper). */
-.form-label:has(~ :is(.form-control, .form-select, .input-icon):focus-within) {
+.ui-label:has(~ :is(.ui-field, .ui-select, .input-icon):focus-within) {
   color: var(--accent);
 }
 
-[data-bs-theme="dark"] .form-label:has(~ :is(.form-control, .form-select, .input-icon):focus-within) {
+[data-mode="dark"] .ui-label:has(~ :is(.ui-field, .ui-select, .input-icon):focus-within) {
   color: var(--accent-light);
 }
 
@@ -758,12 +620,12 @@ body {
     height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
 }
 
-.tabs-wrap[data-slider] .nav-link,
+.tabs-wrap[data-slider] .ui-tab,
 .pill-tabs[data-slider] button {
   position: relative;
 }
 
-.tabs-wrap[data-slider] .nav-link.active,
+.tabs-wrap[data-slider] .ui-tab.active,
 .pill-tabs[data-slider] button.on {
   background: transparent;
   box-shadow: none;
@@ -774,7 +636,7 @@ body {
 }
 
 /* Toasts: a thin bar along the bottom empties as the toast runs out of time. */
-.toast {
+.ui-toast {
   position: relative;
   overflow: hidden;
 }
@@ -819,7 +681,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid var(--bs-danger);
+  border: 2px solid var(--ui-danger);
   border-radius: 50%;
   pointer-events: none;
   animation: heart-ring 0.45s ease-out forwards;
@@ -923,21 +785,21 @@ body {
 }
 
 /* Modals (Modal in components/ui) */
-.modal-backdrop {
+.ui-dialog-shade {
   animation: overlay-in 0.2s ease-out;
 }
 
-.modal-dialog {
+.ui-dialog-frame {
   animation: dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
-.modal-backdrop[data-leaving],
+.ui-dialog-shade[data-leaving],
 .drawer-backdrop[data-leaving],
-.offcanvas-backdrop[data-leaving] {
+.ui-drawer-shade[data-leaving] {
   animation: overlay-out var(--exit-ms) ease-in forwards;
 }
 
-.modal[data-leaving] .modal-dialog {
+.ui-dialog[data-leaving] .ui-dialog-frame {
   animation: dialog-out var(--exit-ms) ease-in forwards;
 }
 
@@ -946,29 +808,29 @@ body {
   animation: drawer-out var(--exit-ms) ease-in forwards;
 }
 
-.app-drawer.offcanvas {
+.app-drawer.ui-drawer {
   animation: drawer-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.app-drawer.offcanvas[data-leaving] {
+.app-drawer.ui-drawer[data-leaving] {
   animation: drawer-out-left var(--exit-ms) ease-in forwards;
 }
 
-.offcanvas-backdrop {
+.ui-drawer-shade {
   animation: overlay-in 0.2s ease-out;
 }
 
 /* Account menu: grows from the button it hangs off */
-.dropdown-menu.show {
+.ui-menu.show {
   transform-origin: top right;
   animation: menu-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.dropdown-menu[data-leaving] {
+.ui-menu[data-leaving] {
   animation: menu-out var(--exit-ms) ease-in forwards;
 }
 
-.toast[data-leaving] {
+.ui-toast[data-leaving] {
   animation: toast-out var(--exit-ms) ease-in forwards;
   pointer-events: none;
 }
@@ -1290,8 +1152,8 @@ body {
 }
 
 .rating-bar {
-  --bs-progress-height: 0.45rem;
-  --bs-progress-bar-bg: #f5a524;
+  --ui-progress-height: 0.45rem;
+  --ui-progress-bar-bg: #f5a524;
 }
 
 .review-reply {
@@ -1313,7 +1175,7 @@ body {
   animation: slide-fade 0.35s ease-out backwards;
 }
 
-.carousel:focus-visible {
+.ui-gallery:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1521,7 +1383,7 @@ html:has(.photo-viewer[open]) {
   position: absolute;
   inset: 0;
   background: transparent;
-  font-family: var(--bs-body-font-family);
+  font-family: var(--ui-body-font-family);
 }
 
 .map-canvas.leaflet-container {
@@ -1547,7 +1409,7 @@ html:has(.photo-viewer[open]) {
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--bs-body-bg);
+  background: var(--ui-body-bg);
   color: var(--ink);
   font-size: 0.75rem;
   font-weight: 700;
@@ -1569,7 +1431,7 @@ html:has(.photo-viewer[open]) {
   transform: translateX(-50%);
   border: 6px solid transparent;
   border-bottom: 0;
-  border-top-color: var(--bs-body-bg);
+  border-top-color: var(--ui-body-bg);
 }
 
 .map-pin.active,
@@ -1596,18 +1458,18 @@ html:has(.photo-viewer[open]) {
   z-index: 500;
   padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
-  background: rgba(var(--bs-body-bg-rgb), 0.92);
+  background: rgba(var(--ui-body-bg-rgb), 0.92);
   color: var(--muted);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
-[data-bs-theme="dark"] .leaflet-tile-pane {
+[data-mode="dark"] .leaflet-tile-pane {
   filter: brightness(0.75) invert(1) contrast(0.9) hue-rotate(200deg) saturate(0.35);
 }
 
-[data-bs-theme="dark"] .leaflet-control-zoom a,
-[data-bs-theme="dark"] .leaflet-control-attribution {
-  background: var(--bs-body-bg);
+[data-mode="dark"] .leaflet-control-zoom a,
+[data-mode="dark"] .leaflet-control-attribution {
+  background: var(--ui-body-bg);
   color: var(--ink);
 }
 
@@ -1690,7 +1552,7 @@ html:has(.photo-viewer[open]) {
   border: 0;
   border-radius: 50%;
   background: var(--ink);
-  color: var(--bs-body-bg);
+  color: var(--ui-body-bg);
 }
 
 .compare-table {
@@ -1709,7 +1571,7 @@ html:has(.photo-viewer[open]) {
   z-index: 1;
   min-width: 9rem;
   width: 11rem;
-  background-color: var(--bs-body-bg);
+  background-color: var(--ui-body-bg);
 }
 
 .compare-table thead .compare-label {
@@ -1750,7 +1612,7 @@ html:has(.photo-viewer[open]) {
 }
 
 .bubble-theirs {
-  background-color: var(--bs-body-bg);
+  background-color: var(--ui-body-bg);
   border: 1px solid var(--line);
   border-bottom-left-radius: 0.25rem;
 }
@@ -1837,9 +1699,9 @@ main.pb-compare {
   background: var(--page);
 }
 
-/* Keeps absolutely positioned children (e.g. .visually-hidden header labels) inside the
+/* Keeps absolutely positioned children (e.g. .tw\:sr-only header labels) inside the
    scroll area, so a wide table can't widen the page on phones. */
-.table-responsive {
+.ui-table-scroll {
   position: relative;
 }
 

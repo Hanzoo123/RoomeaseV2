@@ -30,11 +30,11 @@ export default function ReservationRequests() {
     <div>
       <PageHeader title="Reservation Requests" subtitle="Review boarders’ requests and approve or decline them." />
 
-      <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+      <div className="tw:flex tw:flex-col tw:lg:flex-row tw:lg:items-center tw:justify-between tw:gap-4">
         <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter requests by status" />
-        <label className="d-flex align-items-center gap-2 small">
-          <span className="text-body-secondary text-nowrap">Property</span>
-          <select value={listingFilter} onChange={(event) => setListingFilter(event.target.value)} className="form-select fw-medium">
+        <label className="tw:flex tw:items-center tw:gap-2 ui-small">
+          <span className="tw:text-muted tw:whitespace-nowrap">Property</span>
+          <select value={listingFilter} onChange={(event) => setListingFilter(event.target.value)} className="ui-select tw:font-medium">
             <option value="">All properties</option>
             {myListings.map((listing) => (
               <option key={listing.id} value={listing.id}>
@@ -45,10 +45,10 @@ export default function ReservationRequests() {
         </label>
       </div>
 
-      <div className="mt-4">
+      <div className="tw:mt-6">
         {!incomingReservationsReady ? (
-          <div className="placeholder-glow" aria-busy="true" aria-label="Loading requests">
-            <span className="placeholder rounded-4 w-100" style={{ height: '12rem' }} />
+          <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading requests">
+            <span className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '12rem' }} />
           </div>
         ) : visible.length > 0 ? (
           <ReservationsTable reservations={visible} listingName={listingName} onView={setSelectedId} />

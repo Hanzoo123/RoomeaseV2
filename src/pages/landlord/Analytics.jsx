@@ -9,14 +9,14 @@ import { PageSkeleton } from '../../components/ui/feedback'
 
 function Kpi({ icon: Icon, label, value, detail, children }) {
   return (
-    <div className="card h-100">
-      <div className="card-body p-4">
-        <div className="d-flex align-items-center gap-2 text-body-secondary small mb-2">
-          <Icon size={16} className="text-primary" aria-hidden="true" />
+    <div className="ui-panel tw:h-full">
+      <div className="ui-panel-body tw:p-6">
+        <div className="tw:flex tw:items-center tw:gap-2 tw:text-muted ui-small tw:mb-2">
+          <Icon size={16} className="tw:text-action" aria-hidden="true" />
           {label}
         </div>
-        <p className="fs-2 fw-bold tracking-tight lh-1 mb-1">{value}</p>
-        {detail && <p className="text-xs text-body-secondary mb-0">{detail}</p>}
+        <p className="tw:text-[min(2rem,1.325rem+0.9vw)] tw:font-bold tracking-tight tw:leading-none tw:mb-1">{value}</p>
+        {detail && <p className="text-xs tw:text-muted tw:mb-0">{detail}</p>}
         {children}
       </div>
     </div>
@@ -36,7 +36,7 @@ export default function Analytics() {
           title="No data yet"
           body="Add a listing to start seeing views, requests and occupancy."
           action={
-            <Link to="/landlord/add-listing" className="btn btn-primary">
+            <Link to="/landlord/add-listing" className="ui-button ui-button-primary">
               Add New Listing
             </Link>
           }
@@ -48,41 +48,41 @@ export default function Analytics() {
   const { months, perMonth, statusTotals, perListing, kpis } = landlordAnalytics({ listings: myListings, reservations: incomingReservations, reviews })
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="tw:flex tw:flex-col tw:gap-6">
       <PageHeader title="Analytics" subtitle="How your boarding houses are doing. Updated as boarders view, request and review your listings." />
 
-      <div className="row g-3 stagger">
-        <div className="col-6 col-xl-3">
+      <div className="ui-grid tw:gutter-4 stagger">
+        <div className="tw:w-1/2 tw:xl:w-1/4">
           <Kpi icon={DoorOpen} label="Occupancy" value={`${kpis.occupancy}%`} detail={`${kpis.occupiedRooms} of ${kpis.totalRooms} rooms filled`}>
-            <div className="progress mt-2" role="progressbar" aria-label="Occupancy" aria-valuenow={kpis.occupancy} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-bar" style={{ width: `${kpis.occupancy}%` }} />
+            <div className="ui-meter tw:mt-2" role="progressbar" aria-label="Occupancy" aria-valuenow={kpis.occupancy} aria-valuemin={0} aria-valuemax={100}>
+              <div className="ui-meter-fill" style={{ width: `${kpis.occupancy}%` }} />
             </div>
           </Kpi>
         </div>
-        <div className="col-6 col-xl-3">
+        <div className="tw:w-1/2 tw:xl:w-1/4">
           <Kpi icon={ThumbsUp} label="Approval rate" value={`${kpis.approvalRate}%`} detail={`${statusTotals.Approved} approved · ${statusTotals.Declined} declined`} />
         </div>
-        <div className="col-6 col-xl-3">
+        <div className="tw:w-1/2 tw:xl:w-1/4">
           <Kpi icon={Star} label="Average rating" value={kpis.reviewCount ? kpis.averageRating.toFixed(1) : '–'} detail={`${kpis.reviewCount} reviews`}>
-            {kpis.reviewCount > 0 && <Stars value={kpis.averageRating} className="mt-1" />}
+            {kpis.reviewCount > 0 && <Stars value={kpis.averageRating} className="tw:mt-1" />}
           </Kpi>
         </div>
-        <div className="col-6 col-xl-3">
+        <div className="tw:w-1/2 tw:xl:w-1/4">
           <Kpi icon={Eye} label="Listing views" value={kpis.totalViews.toLocaleString('en-PH')} detail={`${kpis.totalRequests} reservation requests`} />
         </div>
       </div>
 
-      <div className="row g-3">
-        <div className="col-lg-8">
+      <div className="ui-grid tw:gutter-4">
+        <div className="tw:lg:w-2/3">
           <RequestsByMonthChart months={months} perMonth={perMonth} />
         </div>
-        <div className="col-lg-4">
+        <div className="tw:lg:w-1/3">
           <StatusBreakdownChart totals={statusTotals} />
         </div>
       </div>
 
-      <div className="row g-3">
-        <div className="col-lg-6">
+      <div className="ui-grid tw:gutter-4">
+        <div className="tw:lg:w-1/2">
           <ListingBarChart
             title="Occupancy by property"
             subtitle="Share of rooms currently filled"
@@ -92,7 +92,7 @@ export default function Analytics() {
             rows={perListing.map((item) => ({ label: item.listing.name, value: item.occupancy }))}
           />
         </div>
-        <div className="col-lg-6">
+        <div className="tw:lg:w-1/2">
           <ListingBarChart
             title="Views by property"
             subtitle="Times boarders opened each listing"
@@ -102,49 +102,49 @@ export default function Analytics() {
         </div>
       </div>
 
-      <section className="card overflow-hidden">
-        <div className="card-body p-4 pb-2">
-          <h2 className="fs-6 fw-semibold mb-0">Listing performance</h2>
+      <section className="ui-panel tw:overflow-hidden">
+        <div className="ui-panel-body tw:p-6 tw:pb-2">
+          <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Listing performance</h2>
         </div>
-        <div className="table-responsive">
-          <table className="table align-middle mb-0 table-min small">
+        <div className="ui-table-scroll">
+          <table className="ui-table tw:align-middle tw:mb-0 table-min ui-small">
             <thead>
               <tr>
-                <th scope="col" className="px-4">Property</th>
-                <th scope="col" className="text-end">Views</th>
-                <th scope="col" className="text-end">Requests</th>
-                <th scope="col" className="text-end">Approval rate</th>
+                <th scope="col" className="tw:px-6">Property</th>
+                <th scope="col" className="tw:text-end">Views</th>
+                <th scope="col" className="tw:text-end">Requests</th>
+                <th scope="col" className="tw:text-end">Approval rate</th>
                 <th scope="col">Rating</th>
-                <th scope="col" className="px-4" style={{ width: '22%' }}>Occupancy</th>
+                <th scope="col" className="tw:px-6" style={{ width: '22%' }}>Occupancy</th>
               </tr>
             </thead>
             <tbody>
               {perListing.map((item) => (
                 <tr key={item.listing.id}>
-                  <th scope="row" className="px-4 fw-medium">
+                  <th scope="row" className="tw:px-6 tw:font-medium">
                     <Link to={`/landlord/listings/${item.listing.id}`} className="text-reset-link">
                       {item.listing.name}
                     </Link>
                   </th>
-                  <td className="text-end">{item.views.toLocaleString('en-PH')}</td>
-                  <td className="text-end">{item.requests}</td>
-                  <td className="text-end">{item.approvalRate === null ? '–' : `${item.approvalRate}%`}</td>
+                  <td className="tw:text-end">{item.views.toLocaleString('en-PH')}</td>
+                  <td className="tw:text-end">{item.requests}</td>
+                  <td className="tw:text-end">{item.approvalRate === null ? '–' : `${item.approvalRate}%`}</td>
                   <td>
                     {item.rating === null ? (
-                      <span className="text-body-secondary">No reviews</span>
+                      <span className="tw:text-muted">No reviews</span>
                     ) : (
-                      <span className="d-inline-flex align-items-center gap-1">
-                        <Star size={13} className="text-warning" fill="currentColor" aria-hidden="true" />
-                        {item.rating.toFixed(1)} <span className="text-body-secondary">({item.reviewCount})</span>
+                      <span className="tw:inline-flex tw:items-center tw:gap-1">
+                        <Star size={13} className="tw:text-warning" fill="currentColor" aria-hidden="true" />
+                        {item.rating.toFixed(1)} <span className="tw:text-muted">({item.reviewCount})</span>
                       </span>
                     )}
                   </td>
-                  <td className="px-4">
-                    <div className="d-flex align-items-center gap-2">
-                      <div className="progress flex-grow-1" role="progressbar" aria-label={`${item.listing.name} occupancy`} aria-valuenow={item.occupancy} aria-valuemin={0} aria-valuemax={100}>
-                        <div className="progress-bar" style={{ width: `${item.occupancy}%` }} />
+                  <td className="tw:px-6">
+                    <div className="tw:flex tw:items-center tw:gap-2">
+                      <div className="ui-meter tw:grow" role="progressbar" aria-label={`${item.listing.name} occupancy`} aria-valuenow={item.occupancy} aria-valuemin={0} aria-valuemax={100}>
+                        <div className="ui-meter-fill" style={{ width: `${item.occupancy}%` }} />
                       </div>
-                      <span className="text-nowrap" style={{ width: '2.75rem' }}>
+                      <span className="tw:whitespace-nowrap" style={{ width: '2.75rem' }}>
                         {item.occupancy}%
                       </span>
                     </div>

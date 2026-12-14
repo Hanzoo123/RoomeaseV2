@@ -19,7 +19,7 @@ function Hero() {
   return (
     <header ref={banner} className="site-banner home-hero">
       <BannerPhoto image={photo('pages/home-day-night')} dayNight />
-      <div className="container body">
+      <div className="ui-wrap body">
         <h1>Find your room in<br /><em>Baybay City</em></h1>
         <p className="lede">Compare rent, room types and open beds in boarding houses near VSU and around town.</p>
         <HeroSearch />
@@ -46,7 +46,7 @@ const typeImages = {
 function RoomTypes({ types }) {
   if (types.length < 2) return null
   return (
-    <section id="room-types" className="home-block container">
+    <section id="room-types" className="home-block ui-wrap">
       <div className="home-heading reveal">
         <h2>Browse by room type</h2>
         <Link viewTransition to="/rooms#room-results">All rooms <ArrowRight size={18} /></Link>
@@ -69,7 +69,7 @@ function Areas({ areas }) {
   if (!areas.length) return null
   const path = (area) => `/rooms?location=${encodeURIComponent(area)}&available=1&sort=price-asc#room-results`
   return (
-    <section id="areas" className="home-block container home-areas reveal-stagger">
+    <section id="areas" className="home-block ui-wrap home-areas reveal-stagger">
       <div>
         <h2>Explore by area</h2>
         <p>Starting rents for rooms with open beds in Baybay City.</p>
@@ -106,7 +106,7 @@ function Guide({ listings }) {
     .filter(({ listing, review }) => listing && review.comment?.trim())
     .slice(0, 3)
   return (
-    <section className="home-block container">
+    <section className="home-block ui-wrap">
       <div className="home-guide reveal">
         <div>
           <ShieldCheck size={30} aria-hidden="true" />
@@ -130,9 +130,9 @@ export default function Landing() {
     <>
       <Hero />
       {listingsError ? (
-        <div className="home-block container"><ListingsError error={listingsError} onRetry={reloadListings} /></div>
+        <div className="home-block ui-wrap"><ListingsError error={listingsError} onRetry={reloadListings} /></div>
       ) : !listingsReady ? (
-        <div className="home-block container"><ListingsLoading className="col-md-4" /></div>
+        <div className="home-block ui-wrap"><ListingsLoading className="tw:md:w-1/3" /></div>
       ) : open.length ? (
         <>
           <RoomTypes types={types} />
@@ -140,7 +140,7 @@ export default function Landing() {
           {open.length > 1 && <Areas areas={areas} />}
         </>
       ) : (
-        <div className="home-block container home-empty" role="status">
+        <div className="home-block ui-wrap home-empty" role="status">
           <Search size={28} aria-hidden="true" />
           <h2>{publicListings.length ? 'No open beds right now' : 'No boarding houses listed yet'}</h2>
           {publicListings.length ? <Link to="/rooms#room-results">See all boarding houses <ArrowRight size={18} /></Link> :
@@ -149,7 +149,7 @@ export default function Landing() {
       )}
       <Guide listings={listingsError ? [] : publicListings} />
       {!user && (
-        <div className="home-owner container reveal">
+        <div className="home-owner ui-wrap reveal">
           <span>Have a room to rent?</span>
           <Link viewTransition to="/signup" state={{ role: 'landlord' }}>List your property <ArrowUpRight size={18} /></Link>
         </div>

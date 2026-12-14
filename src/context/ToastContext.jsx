@@ -4,15 +4,15 @@ import { newId } from '../data/storage'
 import { exitMs, prefersReducedMotion } from '../hooks/useMotion'
 import DrawCheck from '../components/ui/DrawCheck'
 
-// Short confirmation messages using Bootstrap toasts, shown top-right and auto-dismissed.
+// Short confirmation messages using React toasts, shown top-right and auto-dismissed.
 const ToastContext = createContext(null)
 // How long a toast stays: errors longer, since they usually need reading twice.
 const DURATION = { success: 3500, info: 3500, error: 6000 }
 
 const TONES = {
-  success: { icon: CircleCheck, className: 'text-success' },
-  error: { icon: CircleAlert, className: 'text-danger' },
-  info: { icon: Info, className: 'text-primary' },
+  success: { icon: CircleCheck, className: 'tw:text-success' },
+  error: { icon: CircleAlert, className: 'tw:text-danger' },
+  info: { icon: Info, className: 'tw:text-action' },
 }
 
 // One toast. It dismisses itself when its time is up; a thin bar along the bottom shows how much is
@@ -35,17 +35,17 @@ function ToastItem({ id, message, tone, paused, leaving, onDismiss }) {
 
   return (
     <div
-      className="toast show toast-enter border-0 shadow"
+      className="ui-toast show toast-enter tw:border-0 tw:shadow"
       data-leaving={leaving || undefined}
       role={tone === 'error' ? 'alert' : 'status'}
       aria-live={tone === 'error' ? 'assertive' : 'polite'}
     >
-      <div className="d-flex align-items-start">
-        <div className="toast-body d-flex align-items-start gap-2 small">
-          {tone === 'success' ? <DrawCheck ring size={18} className={`flex-shrink-0 ${className}`} /> : <Icon size={18} className={`flex-shrink-0 ${className}`} aria-hidden="true" />}
+      <div className="tw:flex tw:items-start">
+        <div className="ui-toast-body tw:flex tw:items-start tw:gap-2 ui-small">
+          {tone === 'success' ? <DrawCheck ring size={18} className={`tw:shrink-0 ${className}`} /> : <Icon size={18} className={`tw:shrink-0 ${className}`} aria-hidden="true" />}
           <span>{message}</span>
         </div>
-        <button type="button" className="btn-close me-2 mt-2 flex-shrink-0" onClick={() => onDismiss(id)} aria-label="Close" />
+        <button type="button" className="ui-dismiss tw:me-2 tw:mt-2 tw:shrink-0" onClick={() => onDismiss(id)} aria-label="Close" />
       </div>
       <span className={`toast-progress ${className}`} style={{ '--toast-ms': `${duration}ms`, animationPlayState: paused ? 'paused' : 'running' }} aria-hidden="true" />
     </div>
@@ -85,7 +85,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={toast}>
       {children}
       <div
-        className="toast-container position-fixed toast-stack p-3"
+        className="ui-toasts tw:fixed toast-stack tw:p-4"
         onMouseEnter={() => setHolding(true)}
         onMouseLeave={() => setHolding(false)}
         onFocus={() => setHolding(true)}

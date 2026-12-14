@@ -96,16 +96,16 @@ function ContactForm() {
       <h2 className="s-title">Send a message</h2>
       <p>We’ll reply to the email address you enter below.</p>
       {sentTo && (
-        <div role="status" className="mb-3">
+        <div role="status" className="tw:mb-4">
           <Notice>Message sent. Look for our reply at {sentTo}.</Notice>
         </div>
       )}
-      <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3">
-        <div className="row g-3">
-          <div className="col-sm-6">
+      <form onSubmit={handleSubmit} noValidate className="tw:flex tw:flex-col tw:gap-4">
+        <div className="ui-grid tw:gutter-4">
+          <div className="tw:sm:w-1/2">
             <TextField id="contact-name" name="name" required label="Your name" autoComplete="name" placeholder="Juan Dela Cruz" maxLength={LIMITS.name} value={form.name} onChange={set('name')} error={errors.name} />
           </div>
-          <div className="col-sm-6">
+          <div className="tw:sm:w-1/2">
             <TextField
               id="contact-email"
               name="email"
@@ -231,7 +231,7 @@ export default function Contact() {
         lede="Get help with your account, report a listing or ask about renting out a room in Baybay City."
         image={photo('pages/contact-header')}
       />
-      <div className="container s-pad support-page">
+      <div className="ui-wrap s-pad support-page">
         <div className="support-main">
           <ContactForm />
           <HelpLinks />

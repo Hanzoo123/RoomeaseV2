@@ -12,7 +12,6 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/dm-serif-display": "^5.3.1",
-    "bootstrap": "5.3",
     "chart.js": "^4.6.1",
     "leaflet": "1.9",
     "lucide-react": "^1.61.0",
@@ -22,10 +21,12 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.88.0",
+    "tailwindcss": "^4.3.5",
     "vite": "^8.3.4"
   }
 }

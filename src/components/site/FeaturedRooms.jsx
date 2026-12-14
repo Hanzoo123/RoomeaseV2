@@ -16,29 +16,29 @@ function FeaturedCard({ listing, rating }) {
   const room = listing.searchRoom
   const distance = listing.coords && formatDistance(distanceKm(listing.coords, VSU_COORDS))
   return (
-    <article className="featured-card">
+    <article className="featured-card tw:relative tw:min-w-0 tw:rounded-[1.25rem] tw:border">
       <Link viewTransition to={listingRoomPath(path, room)}>
-        <div className="featured-cover">
+        <div className="featured-cover tw:relative tw:overflow-hidden tw:aspect-[1.8]">
           <div className="featured-image" style={transition} aria-hidden="true">
             <ListingImage listing={listing} kind="room" />
           </div>
           <span className="featured-availability">{openBedsLabel(room.freeSlots)}</span>
         </div>
-        <div className="featured-info">
+        <div className="featured-info tw:flex tw:flex-1 tw:flex-col">
           <div>
             <h3>{listing.name}</h3>
             {rating.count > 0 && (
-              <span className="featured-rating">
+              <span className="featured-rating tw:inline-flex tw:items-center tw:gap-1 tw:font-semibold tw:text-ink">
                 <Star size={15} fill="currentColor" aria-hidden="true" />
-                <span className="visually-hidden">Rated </span>{rating.average.toFixed(1)}
-                <span className="visually-hidden"> out of 5 from </span>
-                <span>({rating.count}<span className="visually-hidden"> reviews</span>)</span>
+                <span className="tw:sr-only">Rated </span>{rating.average.toFixed(1)}
+                <span className="tw:sr-only"> out of 5 from </span>
+                <span>({rating.count}<span className="tw:sr-only"> reviews</span>)</span>
               </span>
             )}
           </div>
           <p><MapPin size={16} aria-hidden="true" />{listing.area || listing.city}{distance && ` · ${distance} from VSU`}</p>
           <p><BedDouble size={16} aria-hidden="true" />{room.type}</p>
-          <div className="featured-price">
+          <div className="featured-price tw:mt-auto tw:items-center tw:border-t tw:pt-3.5">
             {room.rent > 0 ? <span><strong>{formatPeso(room.rent)}</strong> / month</span> : 'Ask about rent'}
             <ArrowRight size={19} aria-hidden="true" />
           </div>
@@ -110,7 +110,7 @@ function FeaturedList({ listings, ratingOf }) {
       </div>
       <div className="featured-pager">
         <button type="button" aria-label="Previous room" onClick={() => shuffle(-1)}><ChevronLeft size={20} /></button>
-        <span className="visually-hidden" aria-live="polite" aria-atomic="true">
+        <span className="tw:sr-only" aria-live="polite" aria-atomic="true">
           {listings[active].name}, {active + 1} of {count}
         </span>
         {listings.map((listing, i) => <span key={listing.id} className={active === i ? 'current' : ''} aria-hidden="true" />)}
@@ -154,7 +154,7 @@ export default function FeaturedRooms({ listings, ratingOf }) {
   const picks = listings.slice(0, 3)
   const rated = listings.length >= 3 && picks.every((listing) => ratingOf(listing.id).count > 0)
   return (
-    <section id="rooms" className="home-block container featured-rooms" aria-labelledby="featured-heading">
+    <section id="rooms" className="home-block ui-wrap featured-rooms" aria-labelledby="featured-heading">
       <div className="home-heading reveal">
         <h2 id="featured-heading">{rated ? 'Top-rated houses' : 'Available now'}</h2>
         <Link viewTransition to="/rooms?available=1&sort=rating#room-results">View all <ArrowRight size={18} /></Link>

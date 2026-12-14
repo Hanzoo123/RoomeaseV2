@@ -44,7 +44,7 @@ export default function MyListings() {
         title="My Boarding Houses"
         subtitle="Edit details, check approval status and manage your listings."
         actions={
-          <Link to="/landlord/add-listing" className="btn btn-primary">
+          <Link to="/landlord/add-listing" className="ui-button ui-button-primary">
             <Plus size={16} aria-hidden="true" />
             Add New Listing
           </Link>
@@ -53,11 +53,11 @@ export default function MyListings() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter listings by approval status" />
 
-      <div className="d-flex flex-column gap-3 mt-4">
+      <div className="tw:flex tw:flex-col tw:gap-4 tw:mt-6">
         {!myListingsReady ? (
-          <div className="d-flex flex-column gap-3 placeholder-glow" aria-busy="true" aria-label="Loading your listings">
+          <div className="tw:flex tw:flex-col tw:gap-4 ui-skeleton-group" aria-busy="true" aria-label="Loading your listings">
             {[0, 1].map((key) => (
-              <span key={key} className="placeholder rounded-4 w-100" style={{ height: '8rem' }} />
+              <span key={key} className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '8rem' }} />
             ))}
           </div>
         ) : myListingsError ? (
@@ -69,9 +69,9 @@ export default function MyListings() {
             body={tab === 'All' ? 'Add a boarding house to submit it for review.' : 'Listings with this status will appear here.'}
             action={
               tab === 'All' ? (
-                <Link to="/landlord/add-listing" className="btn btn-primary">Add New Listing</Link>
+                <Link to="/landlord/add-listing" className="ui-button ui-button-primary">Add New Listing</Link>
               ) : (
-                <button type="button" className="btn btn-outline-secondary" onClick={() => setTab('All')}>Show all listings</button>
+                <button type="button" className="ui-button ui-button-secondary" onClick={() => setTab('All')}>Show all listings</button>
               )
             }
           />
@@ -79,7 +79,7 @@ export default function MyListings() {
           visible.map((listing) => (
             <ListingRow key={listing.id} listing={listing}>
               {!listing.removed && (
-                <button type="button" onClick={() => setDeleting(listing)} className="btn btn-link p-0 small fw-medium link-danger text-decoration-none d-inline-flex align-items-center gap-1">
+                <button type="button" onClick={() => setDeleting(listing)} className="ui-button ui-button-link tw:p-0 ui-small tw:font-medium ui-link-danger tw:no-underline tw:inline-flex tw:items-center tw:gap-1">
                   <Trash2 size={16} aria-hidden="true" />
                   Delete
                 </button>
@@ -96,18 +96,18 @@ export default function MyListings() {
           onClose={() => !busy && setDeleting(null)}
           footer={
             <>
-              <button type="button" onClick={() => setDeleting(null)} className="btn btn-outline-secondary" disabled={busy}>
+              <button type="button" onClick={() => setDeleting(null)} className="ui-button ui-button-secondary" disabled={busy}>
                 Keep listing
               </button>
-              <button type="button" onClick={confirmDelete} className="btn btn-danger" disabled={busy}>
+              <button type="button" onClick={confirmDelete} className="ui-button ui-button-danger" disabled={busy}>
                 {busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
                 {busy ? 'Deleting…' : 'Delete'}
               </button>
             </>
           }
         >
-          <p className="small text-body-secondary mb-0">
-            <strong className="text-body">{deleteDialog.name}</strong> will be removed from RoomEase and boarders won’t be able to find it. This can’t be undone.
+          <p className="ui-small tw:text-muted tw:mb-0">
+            <strong className="tw:text-ink">{deleteDialog.name}</strong> will be removed from RoomEase and boarders won’t be able to find it. This can’t be undone.
           </p>
         </Modal>
       )}

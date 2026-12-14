@@ -31,12 +31,12 @@ export const FEATURE_ICONS = {
 
 export function FeatureList({ features, className = 'text-xs', iconSize = 14 }) {
   return (
-    <ul className={`list-unstyled d-flex flex-wrap column-gap-3 row-gap-1 text-body-secondary mb-0 ${className}`}>
+    <ul className={`tw:list-none tw:pl-0 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-1 tw:text-muted tw:mb-0 ${className}`}>
       {features.map((feature) => {
         const Icon = FEATURE_ICONS[feature] ?? BedSingle
         return (
-          <li key={feature} className="d-flex align-items-center gap-1">
-            <Icon size={iconSize} className="text-body" aria-hidden="true" />
+          <li key={feature} className="tw:flex tw:items-center tw:gap-1">
+            <Icon size={iconSize} className="tw:text-ink" aria-hidden="true" />
             {feature}
           </li>
         )
@@ -64,7 +64,7 @@ export function FavoriteButton({ listing, isFavorite, onToggle, className = '' }
       aria-label={isFavorite ? `Remove ${listing.name} from favorites` : `Save ${listing.name} to favorites`}
       className={`fav-btn ${pop ? 'is-pop' : ''} ${className}`}
     >
-      <Heart size={16} className={isFavorite ? 'text-danger' : 'text-body'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+      <Heart size={16} className={isFavorite ? 'tw:text-danger' : 'tw:text-ink'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
     </button>
   )
 }
@@ -90,16 +90,16 @@ function Reasons({ reasons }) {
 
 function AvailabilityLabel({ listing }) {
   const room = listing.searchRoom
-  const position = 'position-absolute top-0 start-0 m-3 shadow-sm'
+  const position = 'tw:absolute tw:top-0 tw:start-0 tw:m-4 tw:shadow-sm'
   if (!room) return <Tag className={position}>{availabilityOf(listing)}</Tag>
-  const tone = room.freeSlots > 0 ? 'text-bg-success' : 'text-bg-secondary'
-  return <span className={`badge ${tone} ${position}`}>{openBedsLabel(room.freeSlots)}</span>
+  const tone = room.freeSlots > 0 ? 'ui-solid-success' : 'ui-solid-secondary'
+  return <span className={`ui-tag ${tone} ${position}`}>{openBedsLabel(room.freeSlots)}</span>
 }
 
 function AvailabilityConfirmed({ room }) {
   if (!room?.availabilityConfirmedAt) return null
   return (
-    <p className="text-xs text-body-secondary mb-2">
+    <p className="text-xs tw:text-muted tw:mb-2">
       Availability confirmed <time dateTime={room.availabilityConfirmedAt}>{formatDate(room.availabilityConfirmedAt)}</time>
     </p>
   )
@@ -115,39 +115,39 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
   const roomPath = listingRoomPath(paths.room(listing.id), room)
   const features = [room?.type ?? listing.roomType, ...listing.amenities.slice(0, 2)]
   return (
-    <article className="boarding-house-card card h-100 overflow-hidden">
-      <div className="position-relative">
-        <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%', ...photoTransition }}>
+    <article className="boarding-house-card ui-panel tw:h-full tw:overflow-hidden">
+      <div className="tw:relative">
+        <div className="ui-media" style={photoTransition}>
           <ListingImage listing={listing} kind="room" />
         </div>
         <AvailabilityLabel listing={listing} />
-        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
+        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="tw:absolute tw:top-0 tw:end-0 tw:m-4" />
       </div>
-      <div className="card-body d-flex flex-column">
-        <h3 className="fs-6 fw-semibold mb-1">{listing.name}</h3>
-        <p className="small text-body-secondary mb-1">
+      <div className="ui-panel-body tw:flex tw:flex-col">
+        <h3 className="tw:text-[1rem] tw:font-semibold tw:mb-1">{listing.name}</h3>
+        <p className="ui-small tw:text-muted tw:mb-1">
           {listing.area}, {listing.city}
         </p>
         {distance && (
-          <p className="d-flex align-items-center gap-1 text-xs fw-medium text-primary mb-1">
+          <p className="tw:flex tw:items-center tw:gap-1 text-xs tw:font-medium tw:text-action tw:mb-1">
             <Navigation size={12} aria-hidden="true" />
             {distance}
           </p>
         )}
-        <RatingBadge rating={ratingOf(listing.id)} className="mb-2" />
-        <p className="small text-body-secondary mb-1">
-          <span className="fs-5 fw-bold text-body">{room ? formatPeso(room.rent) : rentLabel(listing)}</span> / month
+        <RatingBadge rating={ratingOf(listing.id)} className="tw:mb-2" />
+        <p className="ui-small tw:text-muted tw:mb-1">
+          <span className="tw:text-[1.25rem] tw:font-bold tw:text-ink">{room ? formatPeso(room.rent) : rentLabel(listing)}</span> / month
         </p>
-        {room && <MoveInCost room={room} className="mb-2" />}
+        {room && <MoveInCost room={room} className="tw:mb-2" />}
         <AvailabilityConfirmed room={room} />
-        <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-2">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-1 tw:mb-2">
           <FeatureList features={features} />
-          {extra > 0 && <span className="text-xs text-body-secondary">+{extra} more</span>}
+          {extra > 0 && <span className="text-xs tw:text-muted">+{extra} more</span>}
         </div>
-        <RuleChips listing={listing} limit={4} className="mb-3" />
+        <RuleChips listing={listing} limit={4} className="tw:mb-4" />
         {reasons?.length > 0 && <Reasons reasons={reasons} />}
-        <div className="d-flex gap-2 mt-auto">
-          <Link viewTransition state={browseState} to={roomPath} className="btn btn-primary flex-grow-1">
+        <div className="tw:flex tw:gap-2 tw:mt-auto">
+          <Link viewTransition state={browseState} to={roomPath} className="ui-button ui-button-primary tw:grow">
             View Details
           </Link>
           <CompareButton listing={listing} />
@@ -175,14 +175,14 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
       <div className="list-card-photo" style={photoTransition}>
         <ListingImage listing={listing} kind="room" />
         <AvailabilityLabel listing={listing} />
-        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
+        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="tw:absolute tw:top-0 tw:end-0 tw:m-4" />
       </div>
       <div className="list-card-summary">
         <div className="list-card-title">
           <h3><Link viewTransition state={browseState} to={roomPath} title={listing.name}>{listing.name}</Link></h3>
           {rating.count > 0 && (
-            <span className="small text-nowrap" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
-              <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" /> {rating.average.toFixed(1)} ({rating.count})
+            <span className="ui-small tw:whitespace-nowrap" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
+              <Star size={15} fill="currentColor" className="tw:text-warning" aria-hidden="true" /> {rating.average.toFixed(1)} ({rating.count})
             </span>
           )}
         </div>
@@ -191,7 +191,7 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
         {paths.isPublic ? (
           <>
             <p><BedDouble size={16} aria-hidden="true" />{room?.type ?? listing.roomType}{policy && ` · ${policy}`}</p>
-            <div className="mt-auto">
+            <div className="tw:mt-auto">
               <div className="list-card-rent">
                 {rent > 0 ? <><strong className="list-card-price">{formatPeso(rent)}</strong> / month</> : 'Ask about rent'}
               </div>
@@ -199,19 +199,19 @@ export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }
           </>
         ) : (
           <>
-            <div className="d-flex flex-wrap gap-2 my-2">
-              {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
-              {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
+            <div className="tw:flex tw:flex-wrap tw:gap-2 tw:my-2">
+              {policy && <span className="ui-tag tw:rounded-full ui-tint-success ui-ink-success"><Users size={14} aria-hidden="true" /> {policy}</span>}
+              {(room?.type || listing.roomType) && <span className="ui-tag tw:rounded-full ui-tint-primary ui-ink-primary">{room?.type ?? listing.roomType}</span>}
             </div>
-            <div className="mt-auto">
-              <strong className="fs-4 list-card-price">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
-              {rent != null && <> / month<small className="d-block text-body-secondary">Starting price</small></>}
+            <div className="tw:mt-auto">
+              <strong className="tw:text-[min(1.5rem,1.275rem+0.3vw)] list-card-price">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
+              {rent != null && <> / month<small className="tw:block tw:text-muted">Starting price</small></>}
             </div>
           </>
         )}
       </div>
       <footer className="list-card-footer">
-        <span className="me-auto"><LayoutGrid size={16} aria-hidden="true" /> {listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}</span>
+        <span className="tw:me-auto"><LayoutGrid size={16} aria-hidden="true" /> {listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}</span>
         <CompareButton listing={listing} />
         <Link viewTransition state={browseState} to={roomPath} className="pill pill-primary pill-sm" aria-label={`View ${listing.name}`}>View <ChevronRight size={16} aria-hidden="true" /></Link>
       </footer>

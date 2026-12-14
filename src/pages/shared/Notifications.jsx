@@ -74,7 +74,7 @@ export default function Notifications() {
                 setPages([0])
                 toast('All notifications marked as read.')
               }}
-              className="btn btn-outline-secondary"
+              className="ui-button ui-button-secondary"
             >
               <CheckCheck size={16} aria-hidden="true" />
               Mark all as read
@@ -93,31 +93,31 @@ export default function Notifications() {
         label="Filter notifications"
       />
 
-      <div className="mt-4">
+      <div className="tw:mt-6">
         {paged && !page.ready ? <PageSkeleton /> : paged && page.error ? (
-          <div role="alert">{page.error} <button className="btn btn-link" onClick={page.reload}>Try again</button></div>
+          <div role="alert">{page.error} <button className="ui-button ui-button-link" onClick={page.reload}>Try again</button></div>
         ) : visible.length === 0 ? (
           <EmptyState icon={BellOff} title={paged && before ? 'No older unread notifications' : tab === 'Unread' ? 'No unread notifications' : 'No notifications yet'} body="Updates about your listings and reservations will appear here." />
         ) : (
-          <ul className="list-group shadow-sm rounded-4">
+          <ul className="ui-list tw:shadow-sm tw:rounded-2xl">
             {visible.map((item) => (
-              <li key={item.id} data-leaving={leaving.has(item.id) || undefined} className={`list-group-item notif-row p-0 ${item.read ? '' : 'bg-primary-subtle bg-opacity-50'}`}>
+              <li key={item.id} data-leaving={leaving.has(item.id) || undefined} className={`ui-list-row notif-row tw:p-0 ${item.read ? '' : 'ui-tint-primary'}`}>
                 <div className="notif-clip">
-                  <div className="notif-inner d-flex align-items-start gap-3 px-3 px-sm-4 py-3">
+                  <div className="notif-inner tw:flex tw:items-start tw:gap-4 tw:px-4 tw:sm:px-6 tw:py-4">
                     <span
-                      className={`rounded-circle flex-shrink-0 mt-2 ${item.read ? '' : 'bg-primary'}`}
+                      className={`tw:rounded-[50%] tw:shrink-0 tw:mt-2 ${item.read ? '' : 'tw:bg-accent'}`}
                       style={{ width: '0.625rem', height: '0.625rem' }}
                       aria-hidden="true"
                     />
-                    <button type="button" onClick={() => open(item)} className="btn btn-link d-block text-start text-decoration-none text-body p-0 flex-grow-1" style={{ minWidth: 0 }}>
-                      <span className={`d-block small ${item.read ? 'fw-medium' : 'fw-semibold'}`}>
+                    <button type="button" onClick={() => open(item)} className="ui-button ui-button-link tw:block tw:text-start tw:no-underline tw:text-ink tw:p-0 tw:grow" style={{ minWidth: 0 }}>
+                      <span className={`tw:block ui-small ${item.read ? 'tw:font-medium' : 'tw:font-semibold'}`}>
                         {item.title}
-                        {!item.read && <span className="visually-hidden"> (unread)</span>}
+                        {!item.read && <span className="tw:sr-only"> (unread)</span>}
                       </span>
-                      <span className="d-block small text-body-secondary">{item.body}</span>
-                      <span className="d-block text-xs text-body-secondary mt-1">{formatDateTime(item.date)}</span>
+                      <span className="tw:block ui-small tw:text-muted">{item.body}</span>
+                      <span className="tw:block text-xs tw:text-muted tw:mt-1">{formatDateTime(item.date)}</span>
                     </button>
-                    <button type="button" onClick={() => dismiss(item.id)} aria-label={`Dismiss “${item.title}”`} className="btn-close flex-shrink-0" style={{ fontSize: '0.625rem' }} />
+                    <button type="button" onClick={() => dismiss(item.id)} aria-label={`Dismiss “${item.title}”`} className="ui-dismiss tw:shrink-0" style={{ fontSize: '0.625rem' }} />
                   </div>
                 </div>
               </li>
@@ -125,9 +125,9 @@ export default function Notifications() {
           </ul>
         )}
         {paged && (pages.length > 1 || page.data?.nextBefore) && (
-          <nav aria-label="Unread notification pages" className="d-flex gap-2 mt-3">
-            {pages.length > 1 && <button className="btn btn-outline-secondary" onClick={() => setPages(pages.slice(0, -1))}>Newer notifications</button>}
-            {page.data?.nextBefore && <button className="btn btn-outline-secondary" onClick={() => setPages([...pages, page.data.nextBefore])}>Older notifications</button>}
+          <nav aria-label="Unread notification pages" className="tw:flex tw:gap-2 tw:mt-4">
+            {pages.length > 1 && <button className="ui-button ui-button-secondary" onClick={() => setPages(pages.slice(0, -1))}>Newer notifications</button>}
+            {page.data?.nextBefore && <button className="ui-button ui-button-secondary" onClick={() => setPages([...pages, page.data.nextBefore])}>Older notifications</button>}
           </nav>
         )}
       </div>

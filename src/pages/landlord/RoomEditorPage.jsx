@@ -96,36 +96,36 @@ function RoomForm({ listing, room, resetForm }) {
   return <div className="content-narrow">
     <PageHeader back={<Link to="/landlord/availability">Back to Manage Rooms</Link>} title={room ? `Edit ${room.name}` : 'Add room'} subtitle={listing.name} />
     <form onSubmit={submit}>
-      <fieldset disabled={busy} className="d-grid gap-3">
-        <section className="card card-body">
-          <h2 className="h5">Room photos</h2>
-          <p className="small text-body-secondary">The first photo is the cover. Add up to five.</p>
-          <div className="d-flex flex-wrap gap-3">
-            {photos.map((photo, index) => <figure key={index} className="mb-2">
-              <img src={photo.src} alt={`Room photo ${index + 1}`} className="rounded object-fit-cover" width="128" height="96" />
-              <figcaption><button type="button" className="btn btn-sm btn-link" onClick={() => { setDirty(true); setPhotos(photos.filter((_, i) => i !== index)) }} aria-label={`Remove photo ${index + 1}`}>Remove</button></figcaption>
+      <fieldset disabled={busy} className="tw:grid tw:gap-4">
+        <section className="ui-panel ui-panel-body">
+          <h2 className="ui-title-5">Room photos</h2>
+          <p className="ui-small tw:text-muted">The first photo is the cover. Add up to five.</p>
+          <div className="tw:flex tw:flex-wrap tw:gap-4">
+            {photos.map((photo, index) => <figure key={index} className="tw:mb-2">
+              <img src={photo.src} alt={`Room photo ${index + 1}`} className="tw:rounded-lg tw:object-cover" width="128" height="96" />
+              <figcaption><button type="button" className="ui-button ui-button-small ui-button-link" onClick={() => { setDirty(true); setPhotos(photos.filter((_, i) => i !== index)) }} aria-label={`Remove photo ${index + 1}`}>Remove</button></figcaption>
             </figure>)}
           </div>
-          <label className="small">Add photos ({photos.length}/5)<input className="form-control mt-1" type="file" multiple disabled={photos.length >= 5} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
+          <label className="ui-small">Add photos ({photos.length}/5)<input className="ui-field tw:mt-1" type="file" multiple disabled={photos.length >= 5} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
         </section>
-        <section className="card card-body"><h2 className="h5">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={editRoom} /></section>
-        {message && <p role="alert" className="alert alert-danger">{message}</p>}
-        <button className="btn btn-primary justify-self-start">{busy ? 'Working…' : room ? 'Save room changes' : 'Add room'}</button>
+        <section className="ui-panel ui-panel-body"><h2 className="ui-title-5">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={editRoom} /></section>
+        {message && <p role="alert" className="ui-notice ui-notice-danger">{message}</p>}
+        <button className="ui-button ui-button-primary justify-self-start">{busy ? 'Working…' : room ? 'Save room changes' : 'Add room'}</button>
       </fieldset>
     </form>
-    {room && <section className="card card-body mt-4"><h2 className="h5">Approved boarders</h2>
-      {dirty && <p className="small">Save your room edits before recording a move.</p>}
+    {room && <section className="ui-panel ui-panel-body tw:mt-6"><h2 className="ui-title-5">Approved boarders</h2>
+      {dirty && <p className="ui-small">Save your room edits before recording a move.</p>}
       {incomingReservationsError || (!incomingReservationsReady ? 'Loading boarders…' : people.length === 0 ? 'No approved boarders for this room.' :
-        people.map((person) => <div className="d-flex align-items-center flex-wrap gap-2 border-top py-2" key={person.id}>
-          <Avatar person={{ name: person.boarder, avatar: person.boarderAvatar }} /><div className="flex-grow-1"><strong>{person.boarder}</strong><small className="d-block">{person.boarderEmail}</small>
+        people.map((person) => <div className="tw:flex tw:items-center tw:flex-wrap tw:gap-2 tw:border-t tw:py-2" key={person.id}>
+          <Avatar person={{ name: person.boarder, avatar: person.boarderAvatar }} /><div className="tw:grow"><strong>{person.boarder}</strong><small className="tw:block">{person.boarderEmail}</small>
             <small>Move-in requested {person.moveIn} · {person.stayStatus === 'moved_in' ? 'Moved in' : person.stayStatus === 'moved_out' ? 'Moved out' : 'Awaiting move-in'}</small></div>
-          {person.stayStatus !== 'moved_out' && <button className="btn btn-outline-primary btn-sm" disabled={busy || dirty}
+          {person.stayStatus !== 'moved_out' && <button className="ui-button ui-button-outline ui-button-small" disabled={busy || dirty}
             onClick={() => move(person, person.stayStatus === 'moved_in' ? 'move_out' : 'move_in')}>
             {person.stayStatus === 'moved_in' ? 'Mark moved out' : 'Mark moved in'}
           </button>}
-          {!['moved_in', 'moved_out'].includes(person.stayStatus) && <button className="btn btn-outline-danger btn-sm" disabled={busy || dirty}
+          {!['moved_in', 'moved_out'].includes(person.stayStatus) && <button className="ui-button ui-button-danger-outline ui-button-small" disabled={busy || dirty}
             onClick={() => move(person, 'no_show')}>Cancel as no-show</button>}
-          <button className="btn btn-outline-primary btn-sm" onClick={() => messageBoarder(person)}>Message</button>
+          <button className="ui-button ui-button-outline ui-button-small" onClick={() => messageBoarder(person)}>Message</button>
         </div>))}
     </section>}
   </div>
@@ -139,6 +139,6 @@ export default function RoomEditorPage() {
   if (myListingsError) return <ListingsError error={myListingsError} onRetry={reloadMyListings} />
   const listing = myListings.find((item) => item.id === listingId && !item.removed)
   const room = listing?.rooms.find((item) => String(item.id) === roomId)
-  if (!listing || (roomId !== 'new' && !room)) return <StatusPage status={404} embedded heading="Room unavailable" action={<Link className="btn btn-primary" to="/landlord/availability">Back to Manage Rooms</Link>} />
+  if (!listing || (roomId !== 'new' && !room)) return <StatusPage status={404} embedded heading="Room unavailable" action={<Link className="ui-button ui-button-primary" to="/landlord/availability">Back to Manage Rooms</Link>} />
   return <RoomForm resetForm={() => setRevision((n) => n + 1)} key={`${listingId}/${roomId}/${revision}`} listing={listing} room={room} />
 }

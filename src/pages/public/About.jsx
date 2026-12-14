@@ -72,7 +72,7 @@ export default function About() {
         lede="A local directory connecting boarders and landlords in Baybay City, Leyte."
         image={photo('pages/about-header')}
       />
-      <div className="container info-page">
+      <div className="ui-wrap info-page">
         <section className="info-split reveal-stagger">
           <div>
             <h2>Before you make the trip</h2>

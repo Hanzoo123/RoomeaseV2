@@ -48,24 +48,24 @@ export function ChartCard({ title, subtitle, table, height = 260, children, foot
   const [showTable, setShowTable] = useState(false)
   const [watch, seen] = useInView()
   return (
-    <section className="card h-100">
-      <div className="card-body p-4 d-flex flex-column">
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+    <section className="ui-panel tw:h-full">
+      <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col">
+        <div className="tw:flex tw:items-start tw:justify-between tw:gap-2 tw:mb-4">
           <div>
-            <h2 className="fs-6 fw-semibold mb-0">{title}</h2>
-            {subtitle && <p className="text-xs text-body-secondary mb-0">{subtitle}</p>}
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">{title}</h2>
+            {subtitle && <p className="text-xs tw:text-muted tw:mb-0">{subtitle}</p>}
           </div>
           {table && (
-            <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-nowrap" onClick={() => setShowTable((value) => !value)} aria-pressed={showTable}>
+            <button type="button" className="ui-button ui-button-link ui-button-small tw:p-0 tw:no-underline tw:whitespace-nowrap" onClick={() => setShowTable((value) => !value)} aria-pressed={showTable}>
               <Table2 size={14} aria-hidden="true" />
               {showTable ? 'Show chart' : 'Show table'}
             </button>
           )}
         </div>
         {showTable ? (
-          <div className="table-responsive">{table}</div>
+          <div className="ui-table-scroll">{table}</div>
         ) : (
-          <div ref={watch} className="position-relative flex-grow-1" style={{ height, minHeight: height }}>
+          <div ref={watch} className="tw:relative tw:grow" style={{ height, minHeight: height }}>
             {seen && children}
           </div>
         )}
@@ -77,11 +77,11 @@ export function ChartCard({ title, subtitle, table, height = 260, children, foot
 
 function StatusLegend({ colors, totals }) {
   return (
-    <ul className="list-unstyled d-flex flex-wrap column-gap-3 row-gap-1 small mb-0 mt-3">
+    <ul className="tw:list-none tw:pl-0 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-1 ui-small tw:mb-0 tw:mt-4">
       {STATUS_ORDER.map((status) => (
-        <li key={status} className="d-flex align-items-center gap-2">
-          <span className="rounded-1" style={{ width: 10, height: 10, backgroundColor: colors[status] }} aria-hidden="true" />
-          <span className="text-body-secondary">{status}</span>
+        <li key={status} className="tw:flex tw:items-center tw:gap-2">
+          <span className="tw:rounded-sm" style={{ width: 10, height: 10, backgroundColor: colors[status] }} aria-hidden="true" />
+          <span className="tw:text-muted">{status}</span>
           {totals && <strong>{totals[status]}</strong>}
         </li>
       ))}
@@ -115,12 +115,12 @@ export function RequestsByMonthChart({ months, perMonth }) {
     },
   }
   const table = (
-    <table className="table table-sm small mb-0">
+    <table className="ui-table ui-table-compact ui-small tw:mb-0">
       <thead>
         <tr>
           <th scope="col">Month</th>
           {STATUS_ORDER.map((status) => (
-            <th key={status} scope="col" className="text-end">
+            <th key={status} scope="col" className="tw:text-end">
               {status}
             </th>
           ))}
@@ -129,11 +129,11 @@ export function RequestsByMonthChart({ months, perMonth }) {
       <tbody>
         {months.map((month, index) => (
           <tr key={month.key}>
-            <th scope="row" className="fw-normal">
+            <th scope="row" className="tw:font-normal">
               {month.label}
             </th>
             {STATUS_ORDER.map((status) => (
-              <td key={status} className="text-end">
+              <td key={status} className="tw:text-end">
                 {perMonth[status][index]}
               </td>
             ))}
@@ -167,15 +167,15 @@ export function StatusBreakdownChart({ totals }) {
   }
   const options = { ...baseOptions(colors), cutout: '68%' }
   const table = (
-    <table className="table table-sm small mb-0">
+    <table className="ui-table ui-table-compact ui-small tw:mb-0">
       <tbody>
         {STATUS_ORDER.map((status) => (
           <tr key={status}>
-            <th scope="row" className="fw-normal">
+            <th scope="row" className="tw:font-normal">
               {status}
             </th>
-            <td className="text-end">{totals[status]}</td>
-            <td className="text-end text-body-secondary">{total ? Math.round((totals[status] / total) * 100) : 0}%</td>
+            <td className="tw:text-end">{totals[status]}</td>
+            <td className="tw:text-end tw:text-muted">{total ? Math.round((totals[status] / total) * 100) : 0}%</td>
           </tr>
         ))}
       </tbody>
@@ -184,9 +184,9 @@ export function StatusBreakdownChart({ totals }) {
   return (
     <ChartCard title="Request status" subtitle="All requests so far" table={table} height={200} footer={<StatusLegend colors={statusColors} totals={totals} />}>
       <Doughnut data={data} options={options} aria-label="Doughnut chart of reservation requests by status" role="img" />
-      <div className="position-absolute top-50 start-50 translate-middle text-center pe-none">
-        <p className="fs-3 fw-bold lh-1 mb-0">{total}</p>
-        <p className="text-xs text-body-secondary mb-0">requests</p>
+      <div className="tw:absolute tw:top-1/2 tw:start-1/2 tw:-translate-x-1/2 tw:-translate-y-1/2 tw:text-center tw:pointer-events-none">
+        <p className="tw:text-[min(1.75rem,1.3rem+0.6vw)] tw:font-bold tw:leading-none tw:mb-0">{total}</p>
+        <p className="text-xs tw:text-muted tw:mb-0">requests</p>
       </div>
     </ChartCard>
   )
@@ -221,14 +221,14 @@ export function ListingBarChart({ title, subtitle, rows, valueLabel, max, format
     },
   }
   const table = (
-    <table className="table table-sm small mb-0">
+    <table className="ui-table ui-table-compact ui-small tw:mb-0">
       <tbody>
         {rows.map((row) => (
           <tr key={row.label}>
-            <th scope="row" className="fw-normal">
+            <th scope="row" className="tw:font-normal">
               {row.label}
             </th>
-            <td className="text-end">{format(row.value)}</td>
+            <td className="tw:text-end">{format(row.value)}</td>
           </tr>
         ))}
       </tbody>

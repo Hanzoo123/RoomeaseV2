@@ -1,0 +1,234 @@
+/* Shared controls. Public and dashboard layouts supply shape and size overrides. */
+.ui-button {
+  @apply tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:text-center tw:align-middle tw:select-none tw:cursor-pointer tw:no-underline;
+  --ui-btn-color: var(--ink);
+  --ui-btn-bg: transparent;
+  --ui-btn-border-color: transparent;
+  padding: var(--ui-btn-padding-y, .5rem) var(--ui-btn-padding-x, 1rem);
+  font-size: var(--ui-btn-font-size, .875rem);
+  font-weight: var(--ui-btn-font-weight, 600);
+  line-height: 1.5;
+  color: var(--ui-btn-color);
+  background-color: var(--ui-btn-bg);
+  border: 1px solid var(--ui-btn-border-color);
+  border-radius: var(--ui-btn-border-radius, .5rem);
+}
+
+.ui-button-small {
+  --ui-btn-padding-x: .75rem;
+  --ui-btn-padding-y: .3rem;
+  --ui-btn-font-size: .75rem;
+  --ui-btn-border-radius: .25rem;
+}
+
+.ui-button-primary {
+  --ui-btn-color: white;
+  --ui-btn-bg: var(--accent);
+  --ui-btn-border-color: var(--accent);
+  --ui-btn-hover-bg: var(--accent-hover);
+  --ui-btn-hover-border: var(--accent-hover);
+}
+
+.ui-button-outline {
+  --ui-btn-color: var(--accent);
+  --ui-btn-border-color: var(--accent);
+  --ui-btn-hover-bg: var(--accent);
+  --ui-btn-hover-color: white;
+}
+
+.ui-button-secondary {
+  --ui-btn-border-color: var(--line);
+  --ui-btn-bg: var(--ui-body-bg);
+  --ui-btn-hover-bg: var(--page);
+}
+
+.ui-button-light {
+  --ui-btn-color: #12161d;
+  --ui-btn-bg: #f8f9fa;
+  --ui-btn-hover-bg: #e2e6ea;
+}
+
+.ui-button-contrast {
+  --ui-btn-color: var(--ink);
+  --ui-btn-border-color: var(--ink);
+  --ui-btn-hover-bg: var(--ink);
+  --ui-btn-hover-color: var(--ui-body-bg);
+}
+
+.ui-button-danger {
+  --ui-btn-color: white;
+  --ui-btn-bg: #c32e3d;
+  --ui-btn-hover-bg: #a72330;
+}
+
+.ui-button-danger-outline {
+  --ui-btn-color: var(--ui-form-invalid-border-color);
+  --ui-btn-border-color: var(--ui-form-invalid-border-color);
+  --ui-btn-hover-bg: #c32e3d;
+  --ui-btn-hover-color: white;
+}
+
+.ui-button-link {
+  @apply tw:underline;
+  --ui-btn-color: var(--ui-link-color);
+  --ui-btn-hover-color: var(--ui-link-hover-color);
+}
+
+.ui-button:is(:hover, :focus-visible, :active, .active):not(:disabled, .disabled) {
+  color: var(--ui-btn-hover-color, var(--ui-btn-color));
+  background-color: var(--ui-btn-hover-bg, var(--ui-btn-bg));
+  border-color: var(--ui-btn-hover-border, var(--ui-btn-border-color));
+}
+
+.ui-button:focus-visible, .ui-dismiss:focus-visible {
+  outline: 2px solid var(--ui-link-color);
+  outline-offset: 2px;
+}
+
+.ui-button:is(:disabled, .disabled), .ui-dismiss:disabled {
+  @apply tw:pointer-events-none tw:opacity-65;
+}
+
+.ui-dismiss {
+  @apply tw:relative tw:box-content tw:cursor-pointer tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-1 tw:opacity-60;
+  width: 1em;
+  height: 1em;
+  color: inherit;
+}
+
+.ui-dismiss:hover { opacity: 1; }
+.ui-dismiss::before, .ui-dismiss::after {
+  @apply tw:absolute tw:top-1/2 tw:left-1/2 tw:rounded-full tw:bg-current;
+  content: "";
+  width: 1.2em;
+  height: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ui-dismiss::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* Connected controls for the results switcher and occupancy stepper. */
+.ui-button-group { @apply tw:inline-flex tw:align-middle; }
+.ui-stepper { @apply tw:flex tw:w-full tw:items-stretch; }
+.ui-stepper-value {
+  @apply tw:flex tw:items-center tw:whitespace-nowrap;
+  background-color: var(--ui-body-bg);
+  border: 1px solid var(--line);
+}
+.ui-stepper-small > * {
+  @apply tw:px-2 tw:py-1;
+  font-size: .875rem;
+}
+:is(.ui-button-group, .ui-stepper) > :not(:first-child) {
+  @apply tw:-ml-px tw:rounded-l-none;
+}
+:is(.ui-button-group, .ui-stepper) > :not(:last-child) { @apply tw:rounded-r-none; }
+:is(.ui-button-group, .ui-stepper) > :focus-visible { z-index: 1; }
+
+/* Text inputs, file controls, selects and validation. */
+:root { --ui-form-invalid-border-color: #c32e3d; }
+[data-mode="dark"] { --ui-form-invalid-border-color: #ff919b; }
+
+.ui-label {
+  @apply tw:inline-block tw:mb-1.5 tw:font-medium;
+  font-size: .875rem;
+}
+.ui-field, .ui-select {
+  @apply tw:block tw:w-full tw:min-w-0 tw:rounded-lg tw:px-3 tw:py-1.5 tw:font-normal;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background-color: var(--ui-body-bg);
+  border: 1px solid var(--line);
+}
+
+.ui-field::placeholder { color: var(--muted); opacity: 1; }
+textarea.ui-field { @apply tw:resize-y; }
+.ui-field[type="file"] { @apply tw:overflow-hidden; }
+.ui-field::file-selector-button {
+  @apply tw:-ml-3 tw:-my-1.5 tw:mr-3 tw:cursor-pointer tw:px-3 tw:py-1.5;
+  font: inherit;
+  color: inherit;
+  background-color: var(--ui-secondary-bg);
+  border: 0;
+  border-right: 1px solid var(--line);
+}
+
+.ui-select {
+  @apply tw:appearance-none tw:pr-9 tw:bg-no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='m2 3 6 6 6-6' stroke='%23728198' fill='none' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right .75rem center;
+  background-size: 1rem .75rem;
+}
+.ui-select-small { @apply tw:py-1 tw:pl-2 tw:rounded-sm; }
+
+:is(.ui-field, .ui-select):disabled {
+  background-color: var(--ui-secondary-bg);
+  opacity: 1;
+}
+
+:is(.ui-field, .ui-select, .ui-checkbox):focus {
+  outline: 2px solid transparent;
+  border-color: rgba(var(--accent-rgb), .6);
+  box-shadow: 0 0 0 .2rem rgba(var(--accent-rgb), .15);
+}
+
+:is(.ui-field, .ui-select).ui-invalid[aria-invalid="true"] {
+  border-color: var(--ui-form-invalid-border-color);
+}
+
+.ui-hint, .ui-field-error {
+  @apply tw:block tw:mt-1;
+  font-size: .875em;
+}
+
+.ui-hint { color: var(--muted); }
+.ui-field-error { color: var(--ui-form-invalid-border-color); }
+
+/* Native inputs retain their labels, keyboard behavior and disabled state. */
+.ui-check {
+  @apply tw:block tw:mb-0.5;
+  min-height: 1.5rem;
+  padding-left: 1.5em;
+}
+.ui-checkbox {
+  @apply tw:shrink-0 tw:appearance-none tw:cursor-pointer tw:bg-center tw:bg-no-repeat;
+  width: 1em;
+  height: 1em;
+  margin: .25em 0 0;
+  vertical-align: top;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: .25em;
+  background-color: var(--ui-body-bg);
+}
+
+.ui-check > .ui-checkbox { float: left; margin-left: -1.5em; }
+.ui-check-label { cursor: pointer; }
+.ui-checkbox:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath stroke='white' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='m3 8 3.4 3.4L13 4.8'/%3E%3C/svg%3E");
+  background-size: contain;
+}
+
+.ui-switch { padding-left: 2.5em; }
+.ui-switch > .ui-checkbox {
+  @apply tw:rounded-full;
+  width: 2em;
+  margin-left: -2.5em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23818ea1'/%3E%3C/svg%3E");
+  background-size: auto 100%;
+  background-position: left center;
+}
+.ui-switch > .ui-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='white'/%3E%3C/svg%3E");
+  background-position: right center;
+}
+
+.ui-checkbox:disabled, .ui-checkbox:disabled + .ui-check-label {
+  @apply tw:cursor-default tw:opacity-50;
+}
+
+@media (forced-colors: active) {
+  .ui-checkbox, .ui-select { appearance: auto; background-image: none; }
+  .ui-checkbox:checked { forced-color-adjust: auto; }
+}

@@ -59,14 +59,14 @@ export default function MyReservations() {
       <PageHeader title="My Reservations" subtitle="Track the rooms you’ve requested and the landlord’s response." />
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter reservations by status" />
 
-      <div className="d-flex flex-column gap-3 mt-4">
+      <div className="tw:flex tw:flex-col tw:gap-4 tw:mt-6">
         {visible.length === 0 && (
           <EmptyState
             icon={CalendarX}
             title={tab === 'All' ? 'No reservations yet' : `No ${tab.toLowerCase()} reservations`}
             body="Find a room you like and send the landlord a reservation request."
             action={
-              <Link to="/boarder/browse" className="btn btn-primary">
+              <Link to="/boarder/browse" className="ui-button ui-button-primary">
                 Browse rooms
               </Link>
             }
@@ -80,51 +80,51 @@ export default function MyReservations() {
           const conversation = conversations.find((item) => item.listingId === reservation.listingId)
           const canMessage = Boolean(conversation || (listing && !listing.removed))
           return (
-            <article key={reservation.id} id={reservationAnchor(reservation.id)} className="card reservation-record">
-              <div className="card-body p-3 p-lg-4 d-flex flex-column flex-sm-row gap-3">
+            <article key={reservation.id} id={reservationAnchor(reservation.id)} className="ui-panel reservation-record">
+              <div className="ui-panel-body tw:p-4 tw:lg:p-6 tw:flex tw:flex-col tw:sm:flex-row tw:gap-4">
                 {listing && (
                   <div className="thumb thumb-md bg-page">
-                    <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
+                    <div className="ui-media">
                       <ListingImage listing={listing} kind="room" />
                     </div>
                   </div>
                 )}
-                <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                <div className="tw:grow" style={{ minWidth: 0 }}>
                   <ReservationReceipt reservation={reservation} landlordName={owner?.name} listedRent={listing && rentLabel(listing)}>
                     {listing && !listing.removed ? (
-                      <Link to={`/boarder/rooms/${listing.id}`} className="fw-semibold text-reset-link">
+                      <Link to={`/boarder/rooms/${listing.id}`} className="tw:font-semibold text-reset-link">
                         {listing.name}
                       </Link>
                     ) : (
-                      <span className="fw-semibold">{reservation.listingName ?? listing?.name ?? 'Listing removed'}</span>
+                      <span className="tw:font-semibold">{reservation.listingName ?? listing?.name ?? 'Listing removed'}</span>
                     )}
                   </ReservationReceipt>
-                  <div className="d-flex flex-wrap gap-2 mt-3">
+                  <div className="tw:flex tw:flex-wrap tw:gap-2 tw:mt-4">
                     {reservation.status === 'Approved' && reservation.stayStatus !== 'moved_out' && (
                       <>
-                        <Link className="btn btn-outline-primary" to="/boarder/my-room">My Room</Link>
+                        <Link className="ui-button ui-button-outline" to="/boarder/my-room">My Room</Link>
                         {canMessage && (
-                          <button type="button" className="btn btn-primary" disabled={messagingId !== null} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
+                          <button type="button" className="ui-button ui-button-primary" disabled={messagingId !== null} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
                             {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
                             {awaitingMoveIn(reservation) ? 'Arrange move-in' : 'Message landlord'}
                           </button>
                         )}
                         {owner?.phone && (
-                          <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="btn btn-outline-secondary">
+                          <a href={`tel:${owner.phone.replace(/\s/g, '')}`} className="ui-button ui-button-secondary">
                             <Phone size={16} aria-hidden="true" />
                             Call landlord
                           </a>
                         )}
-                        {!canMessage && !owner?.phone && <Link to="/contact" className="btn btn-outline-secondary">Get help with this reservation</Link>}
+                        {!canMessage && !owner?.phone && <Link to="/contact" className="ui-button ui-button-secondary">Get help with this reservation</Link>}
                       </>
                     )}
                     {reservation.status === 'Pending' && (
-                      <button type="button" onClick={() => setCancelling(reservation)} className="btn btn-outline-danger">
+                      <button type="button" onClick={() => setCancelling(reservation)} className="ui-button ui-button-danger-outline">
                         Cancel request
                       </button>
                     )}
                     {['Declined', 'Cancelled'].includes(reservation.status) && (
-                      <Link to="/boarder/browse" className="btn btn-outline-secondary">
+                      <Link to="/boarder/browse" className="ui-button ui-button-secondary">
                         Find another room
                       </Link>
                     )}
@@ -143,18 +143,18 @@ export default function MyReservations() {
           onClose={() => !busy && setCancelling(null)}
           footer={
             <>
-              <button type="button" onClick={() => setCancelling(null)} className="btn btn-outline-secondary" disabled={busy}>
+              <button type="button" onClick={() => setCancelling(null)} className="ui-button ui-button-secondary" disabled={busy}>
                 Keep request
               </button>
-              <button type="button" onClick={confirmCancel} className="btn btn-danger" disabled={busy}>
+              <button type="button" onClick={confirmCancel} className="ui-button ui-button-danger" disabled={busy}>
                 {busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
                 Cancel request
               </button>
             </>
           }
         >
-          <p className="small text-body-secondary mb-0">
-            The landlord of <strong className="text-body">{listingById(cancelDialog.listingId)?.name ?? cancelDialog.listingName ?? 'this listing'}</strong> will be told you’re no longer interested.
+          <p className="ui-small tw:text-muted tw:mb-0">
+            The landlord of <strong className="tw:text-ink">{listingById(cancelDialog.listingId)?.name ?? cancelDialog.listingName ?? 'this listing'}</strong> will be told you’re no longer interested.
           </p>
         </Modal>
       )}

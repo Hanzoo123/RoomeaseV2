@@ -31,27 +31,27 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="card">
-      <div className="card-body p-4 d-flex flex-column gap-3">
-        <h2 className="fs-6 fw-semibold mb-0">Change password</h2>
+    <form onSubmit={handleSubmit} noValidate className="ui-panel">
+      <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+        <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Change password</h2>
         {user.google && (
-          <p className="small text-body-secondary mb-0">
+          <p className="ui-small tw:text-muted tw:mb-0">
             You sign in with Google. To also sign in with a password, sign out and use “Forgot password” on the sign-in page: it emails you a code to set one.
           </p>
         )}
         <TextField id="current-password" label="Current password" type="password" autoComplete="current-password" value={form.current} onChange={set('current')} />
-        <div className="row g-3">
-          <div className="col-sm-6">
+        <div className="ui-grid tw:gutter-4">
+          <div className="tw:sm:w-1/2">
             <TextField id="new-password" label="New password" type="password" autoComplete="new-password" aria-describedby="new-password-rules" value={form.next} onChange={set('next')} />
           </div>
-          <div className="col-sm-6">
+          <div className="tw:sm:w-1/2">
             <TextField id="confirm-password" label="Confirm new password" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
           </div>
         </div>
         <PasswordChecklist password={form.next} id="new-password-rules" />
         {status && <Notice tone={status.tone}>{status.text}</Notice>}
-        <div className="d-flex justify-content-end">
-          <button type="submit" className="btn btn-primary" disabled={!form.current || !form.next}>
+        <div className="tw:flex tw:justify-end">
+          <button type="submit" className="ui-button ui-button-primary" disabled={!form.current || !form.next}>
             Update password
           </button>
         </div>
@@ -93,13 +93,13 @@ export default function Settings() {
   }
 
   return (
-    <div className="content-narrow d-flex flex-column gap-4">
+    <div className="content-narrow tw:flex tw:flex-col tw:gap-6">
       <PageHeader title="Settings" subtitle="Manage notifications, security and your account." />
 
-      <section className="card">
-        <fieldset className="card-body px-4 py-2" disabled={Boolean(pending)} aria-label="Notifications">
-          <h2 className="fs-6 fw-semibold py-2 mb-0">Notifications</h2>
-          <div className="border-top">
+      <section className="ui-panel">
+        <fieldset className="ui-panel-body tw:px-6 tw:py-2" disabled={Boolean(pending)} aria-label="Notifications">
+          <h2 className="tw:text-[1rem] tw:font-semibold tw:py-2 tw:mb-0">Notifications</h2>
+          <div className="tw:border-t">
             <Toggle
               id="pref-reservations"
               label={copy.reservations[0]}
@@ -108,7 +108,7 @@ export default function Settings() {
               onChange={(value) => save({ reservationAlerts: value })}
             />
           </div>
-          <div className="border-top">
+          <div className="tw:border-t">
             <Toggle
               id="pref-email"
               label="Email updates"
@@ -117,7 +117,7 @@ export default function Settings() {
               onChange={(value) => save({ emailUpdates: value })}
             />
           </div>
-          <div className="border-top">
+          <div className="tw:border-t">
             <Toggle
               id="pref-tips"
               label={copy.tips[0]}
@@ -133,11 +133,11 @@ export default function Settings() {
 
       {/* Only the demo keeps its data in the browser; with the API it is in MySQL. */}
       {!USE_API && (
-        <section className="card">
-          <div className="card-body p-4 d-flex flex-column gap-3 align-items-start">
-            <h2 className="fs-6 fw-semibold mb-0">Demo data</h2>
-            <p className="small text-body-secondary mb-0">Listings, reservations and notifications are saved in this browser. Reset them to start the demo over (accounts are kept).</p>
-            <button type="button" onClick={() => setConfirmReset(true)} className="btn btn-outline-secondary">
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4 tw:items-start">
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Demo data</h2>
+            <p className="ui-small tw:text-muted tw:mb-0">Listings, reservations and notifications are saved in this browser. Reset them to start the demo over (accounts are kept).</p>
+            <button type="button" onClick={() => setConfirmReset(true)} className="ui-button ui-button-secondary">
               <RotateCcw size={16} aria-hidden="true" />
               Reset demo data
             </button>
@@ -145,11 +145,11 @@ export default function Settings() {
         </section>
       )}
 
-      <section className="card">
-        <div className="card-body p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+      <section className="ui-panel">
+        <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-4">
           <div>
-            <h2 className="fs-6 fw-semibold mb-1">Sign out</h2>
-            <p className="small text-body-secondary mb-0">You’re signed in as {user.email}.</p>
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-1">Sign out</h2>
+            <p className="ui-small tw:text-muted tw:mb-0">You’re signed in as {user.email}.</p>
           </div>
           <button
             type="button"
@@ -159,7 +159,7 @@ export default function Settings() {
               toast('You’ve been signed out.', 'info')
               navigate('/login', { replace: true, state: { role: user.role } })
             }}
-            className="btn btn-outline-danger"
+            className="ui-button ui-button-danger-outline"
           >
             <LogOut size={16} aria-hidden="true" />
             Log out
@@ -174,7 +174,7 @@ export default function Settings() {
           onClose={() => setConfirmReset(false)}
           footer={
             <>
-              <button type="button" onClick={() => setConfirmReset(false)} className="btn btn-outline-secondary">
+              <button type="button" onClick={() => setConfirmReset(false)} className="ui-button ui-button-secondary">
                 Cancel
               </button>
               <button
@@ -184,14 +184,14 @@ export default function Settings() {
                   setConfirmReset(false)
                   toast('Demo data restored.')
                 }}
-                className="btn btn-danger"
+                className="ui-button ui-button-danger"
               >
                 Reset
               </button>
             </>
           }
         >
-          <p className="small text-body-secondary mb-0">New listings, reservations, favorites and notifications made in this browser will be replaced with the original demo data.</p>
+          <p className="ui-small tw:text-muted tw:mb-0">New listings, reservations, favorites and notifications made in this browser will be replaced with the original demo data.</p>
         </Modal>
       )}
     </div>

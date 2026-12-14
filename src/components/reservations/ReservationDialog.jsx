@@ -58,10 +58,10 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
       footer={
         isPending && declining ? (
           <>
-            <button type="button" onClick={() => setDeclining(false)} className="btn btn-outline-secondary me-auto">
+            <button type="button" onClick={() => setDeclining(false)} className="ui-button ui-button-secondary tw:me-auto">
               Back
             </button>
-            <button type="button" onClick={() => decide('Declined')} className="btn btn-danger" disabled={Boolean(busy)}>
+            <button type="button" onClick={() => decide('Declined')} className="ui-button ui-button-danger" disabled={Boolean(busy)}>
               {spinner('Declined')}
               Decline request
             </button>
@@ -69,15 +69,15 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
         ) : isPending ? (
           <>
             {listing && (
-              <button type="button" onClick={messageBoarder} className="btn btn-outline-secondary me-auto">
+              <button type="button" onClick={messageBoarder} className="ui-button ui-button-secondary tw:me-auto">
                 <MessageCircle size={16} aria-hidden="true" />
                 Message
               </button>
             )}
-            <button type="button" onClick={() => setDeclining(true)} className="btn btn-outline-danger" disabled={Boolean(busy)}>
+            <button type="button" onClick={() => setDeclining(true)} className="ui-button ui-button-danger-outline" disabled={Boolean(busy)}>
               Decline
             </button>
-            <button type="button" onClick={() => decide('Approved')} className="btn btn-primary" disabled={Boolean(busy)}>
+            <button type="button" onClick={() => decide('Approved')} className="ui-button ui-button-primary" disabled={Boolean(busy)}>
               {spinner('Approved')}
               Approve
             </button>
@@ -85,44 +85,44 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
         ) : (
           <>
             {listing && (
-              <button type="button" onClick={messageBoarder} className="btn btn-outline-secondary me-auto">
+              <button type="button" onClick={messageBoarder} className="ui-button ui-button-secondary tw:me-auto">
                 <MessageCircle size={16} aria-hidden="true" />
                 Message boarder
               </button>
             )}
-            <button type="button" onClick={onClose} className="btn btn-outline-secondary">
+            <button type="button" onClick={onClose} className="ui-button ui-button-secondary">
               Close
             </button>
           </>
         )
       }
     >
-      <dl className="small mb-0">
+      <dl className="ui-small tw:mb-0">
         {details.map(([term, value]) => (
-          <div key={term} className="d-flex justify-content-between gap-3 mb-2">
-            <dt className="fw-normal text-body-secondary">{term}</dt>
-            <dd className="fw-medium text-end mb-0">{value}</dd>
+          <div key={term} className="tw:flex tw:justify-between tw:gap-4 tw:mb-2">
+            <dt className="tw:font-normal tw:text-muted">{term}</dt>
+            <dd className="tw:font-medium tw:text-end tw:mb-0">{value}</dd>
           </div>
         ))}
-        <div className="d-flex align-items-center justify-content-between gap-3">
-          <dt className="fw-normal text-body-secondary">Status</dt>
-          <dd className="mb-0">
+        <div className="tw:flex tw:items-center tw:justify-between tw:gap-4">
+          <dt className="tw:font-normal tw:text-muted">Status</dt>
+          <dd className="tw:mb-0">
             <StatusPill status={reservation.status} />
           </dd>
         </div>
       </dl>
-      {reservation.message && <blockquote className="small bg-page rounded-3 px-3 py-2 mt-3 mb-0">“{reservation.message}”</blockquote>}
+      {reservation.message && <blockquote className="ui-small bg-page tw:rounded-xl tw:px-4 tw:py-2 tw:mt-4 tw:mb-0">“{reservation.message}”</blockquote>}
       {reservation.status === 'Declined' && reservation.landlordNote && (
-        <p className="small text-body-secondary border-top pt-3 mt-3 mb-0">
-          <strong className="text-body">Your reason:</strong> {reservation.landlordNote}
+        <p className="ui-small tw:text-muted tw:border-t tw:pt-4 tw:mt-4 tw:mb-0">
+          <strong className="tw:text-ink">Your reason:</strong> {reservation.landlordNote}
         </p>
       )}
       {isPending && declining && (
-        <div className="border-top pt-3 mt-3">
-          <p className="small fw-medium mb-2">Tell {reservation.boarder.split(' ')[0]} why (optional)</p>
-          <div className="d-flex flex-wrap gap-2 mb-2" aria-label="Common reasons">
+        <div className="tw:border-t tw:pt-4 tw:mt-4">
+          <p className="ui-small tw:font-medium tw:mb-2">Tell {reservation.boarder.split(' ')[0]} why (optional)</p>
+          <div className="tw:flex tw:flex-wrap tw:gap-2 tw:mb-2" aria-label="Common reasons">
             {DECLINE_SUGGESTIONS.map((text) => (
-              <button key={text} type="button" className="btn btn-sm btn-outline-secondary rounded-pill" onClick={() => setNote(text)}>
+              <button key={text} type="button" className="ui-button ui-button-small ui-button-secondary tw:rounded-full" onClick={() => setNote(text)}>
                 {text}
               </button>
             ))}

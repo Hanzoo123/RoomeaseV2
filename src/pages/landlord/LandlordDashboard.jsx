@@ -42,7 +42,7 @@ export default function LandlordDashboard() {
   const { waiting, occupancy, reply, approval } = kpis
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="tw:flex tw:flex-col tw:gap-6">
       <WelcomeBanner
         title={`Welcome back, ${user.firstName}!`}
         subtitle={bannerLine(kpis)}
@@ -50,8 +50,8 @@ export default function LandlordDashboard() {
         actionTo="/landlord/add-listing"
       />
 
-      <div className="row g-3">
-        <div className="col-6 col-lg-3">
+      <div className="ui-grid tw:gutter-4">
+        <div className="tw:w-1/2 tw:lg:w-1/4">
           <Kpi
             label="Waiting on you"
             value={waiting.count}
@@ -60,7 +60,7 @@ export default function LandlordDashboard() {
             to="/landlord/reservations"
           />
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="tw:w-1/2 tw:lg:w-1/4">
           <Kpi
             label="Occupancy"
             value={occupancy ? occupancy.percent : '–'}
@@ -70,7 +70,7 @@ export default function LandlordDashboard() {
             to="/landlord/availability"
           />
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="tw:w-1/2 tw:lg:w-1/4">
           <Kpi
             label="Typical reply time"
             value={replyValue(reply)}
@@ -78,7 +78,7 @@ export default function LandlordDashboard() {
             to="/landlord/analytics"
           />
         </div>
-        <div className="col-6 col-lg-3">
+        <div className="tw:w-1/2 tw:lg:w-1/4">
           <Kpi
             label="Approval rate"
             value={approval ? approval.percent : '–'}
@@ -99,8 +99,8 @@ export default function LandlordDashboard() {
       <section>
         <SectionHeader title="Needs you" subtitle="Oldest request first. Approve here, or open one to decline or message." actionLabel="All requests" actionTo="/landlord/reservations" />
         {!incomingReservationsReady ? (
-          <div className="placeholder-glow" aria-busy="true" aria-label="Loading requests">
-            <span className="placeholder rounded-4 w-100" style={{ height: '8rem' }} />
+          <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading requests">
+            <span className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '8rem' }} />
           </div>
         ) : (
           <NeedsYou items={queue} onReview={setSelectedId} onApprove={(reservation) => setReservationStatus(reservation, 'Approved')} />
@@ -110,11 +110,11 @@ export default function LandlordDashboard() {
       <section>
         <SectionHeader title="My Boarding Houses" actionTo="/landlord/listings" />
         {!myListingsReady ? (
-          <div className="placeholder-glow" aria-busy="true" aria-label="Loading your listings">
-            <span className="placeholder rounded-4 w-100" style={{ height: '8rem' }} />
+          <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading your listings">
+            <span className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '8rem' }} />
           </div>
         ) : myListings.length > 0 ? (
-          <div className="d-flex flex-column gap-3">
+          <div className="tw:flex tw:flex-col tw:gap-4">
             {myListings.slice(0, 3).map((listing) => (
               <PropertyCard key={listing.id} listing={listing} requests={incomingReservations.filter((item) => item.listingId === listing.id)} peers={publicListings} />
             ))}
@@ -125,7 +125,7 @@ export default function LandlordDashboard() {
             title="No listings yet"
             body="Add your first boarding house so boarders can find it."
             action={
-              <Link to="/landlord/add-listing" className="btn btn-primary">
+              <Link to="/landlord/add-listing" className="ui-button ui-button-primary">
                 Add New Listing
               </Link>
             }
@@ -136,8 +136,8 @@ export default function LandlordDashboard() {
       <section>
         <SectionHeader title="Recent requests" subtitle="Every status, newest first. Trends are on the Analytics page." actionLabel="Analytics" actionTo="/landlord/analytics" />
         {!incomingReservationsReady ? (
-          <div className="placeholder-glow" aria-busy="true" aria-label="Loading requests">
-            <span className="placeholder rounded-4 w-100" style={{ height: '10rem' }} />
+          <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading requests">
+            <span className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '10rem' }} />
           </div>
         ) : incomingReservations.length > 0 ? (
           <ReservationsTable reservations={incomingReservations.slice(0, 5)} listingName={listingName} onView={setSelectedId} />

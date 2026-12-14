@@ -1,3 +1,4 @@
+@layer app {
 .error-page {
   --scene-sky: #dceeff;
   --scene-cloud: #fff;
@@ -19,7 +20,7 @@
   background: linear-gradient(135deg, #fff, #eff6ff);
 }
 
-[data-bs-theme="dark"] .error-page {
+[data-mode="dark"] .error-page {
   --scene-sky: #244475;
   --scene-cloud: #416295;
   --scene-hill: #32797d;
@@ -29,7 +30,7 @@
   --error-copy: #c3cfe1;
 }
 
-[data-bs-theme="dark"] .error-page:not(.error-embedded) {
+[data-mode="dark"] .error-page:not(.error-embedded) {
   background: linear-gradient(135deg, #101725, #112440);
 }
 
@@ -189,3 +190,4 @@
 
 @keyframes error-float { 50% { transform: translateY(8px); } }
 @keyframes error-drift { to { transform: translateX(30px); } }
+}

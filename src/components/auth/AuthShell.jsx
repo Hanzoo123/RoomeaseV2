@@ -39,9 +39,9 @@ export default function AuthShell({ role, children }) {
   const layout = useRef(null)
   useSmoothWheel(layout)
   return (
-    <div ref={layout} data-theme={role} className="container-fluid site auth-site">
-      <div className="row min-vh-100">
-        <aside className="col-lg-6 d-none d-lg-block auth-panel">
+    <div ref={layout} data-theme={role} className="ui-fluid site auth-site">
+      <div className="ui-grid tw:min-h-screen">
+        <aside className="tw:lg:w-1/2 tw:hidden tw:lg:block auth-panel">
           <img src={photo(PANEL_PHOTO[role])} alt="" />
           <div className="shade" />
           <div className="inner">
@@ -67,13 +67,13 @@ export default function AuthShell({ role, children }) {
           </div>
         </aside>
 
-        <main className="col-lg-6 auth-main d-flex align-items-center justify-content-center py-5 px-3">
-          <div className="w-100" style={{ maxWidth: '29rem' }}>
-            <div className="d-flex align-items-center justify-content-between mb-4">
-              <Link to="/" className="text-decoration-none d-lg-none" aria-label="RoomEase home">
+        <main className="tw:lg:w-1/2 auth-main tw:flex tw:items-center tw:justify-center tw:py-12 tw:px-4">
+          <div className="tw:w-full" style={{ maxWidth: '29rem' }}>
+            <div className="tw:flex tw:items-center tw:justify-between tw:mb-6">
+              <Link to="/" className="tw:no-underline tw:lg:hidden" aria-label="RoomEase home">
                 <Logo height={40} tone="brand" />
               </Link>
-              <Link to="/" className="d-none d-lg-inline arrow-link back-link">
+              <Link to="/" className="tw:hidden tw:lg:inline arrow-link back-link">
                 ← Back to home
               </Link>
               <ThemeToggle />
@@ -90,18 +90,18 @@ export function RoleTabs({ role, onChange, label = 'Account type' }) {
   const wrap = useSlidingIndicator(role)
   return (
     <div ref={wrap} className="tabs-wrap">
-      <ul role="tablist" aria-label={label} className="nav nav-pills nav-fill gap-1">
+      <ul role="tablist" aria-label={label} className="ui-tabs ui-tabs-pill ui-tabs-fill tw:gap-1">
         {Object.keys(ROLES).map((id) => {
           const { label: roleLabel, icon: Icon } = ROLES[id]
           const selected = role === id
           return (
-            <li key={id} className="nav-item">
+            <li key={id} className="ui-tabs-item">
               <button
                 type="button"
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onChange(id)}
-                className={`nav-link w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold py-2 ${selected ? 'active' : ''}`}
+                className={`ui-tab tw:w-full tw:flex tw:items-center tw:justify-center tw:gap-2 tw:font-semibold tw:py-2 ${selected ? 'active' : ''}`}
               >
                 <Icon size={16} aria-hidden="true" />
                 {roleLabel}
@@ -117,7 +117,7 @@ export function RoleTabs({ role, onChange, label = 'Account type' }) {
 export function IconField({ id, label, icon: Icon, trailing, error, 'aria-describedby': describedBy, ...inputProps }) {
   return (
     <div>
-      <label htmlFor={id} className="form-label">
+      <label htmlFor={id} className="ui-label">
         {label}
       </label>
       <div className="input-icon">
@@ -126,13 +126,13 @@ export function IconField({ id, label, icon: Icon, trailing, error, 'aria-descri
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={[error && `${id}-error`, describedBy].filter(Boolean).join(' ') || undefined}
-          className={`form-control ${error ? 'is-invalid' : ''}`}
+          className={`ui-field ${error ? 'ui-invalid' : ''}`}
           {...inputProps}
         />
         {trailing && <div className="trailing">{trailing}</div>}
       </div>
       {error && (
-        <div id={`${id}-error`} className="invalid-feedback d-block">
+        <div id={`${id}-error`} className="ui-field-error tw:block">
           {error}
         </div>
       )}
@@ -147,7 +147,7 @@ export function usePasswordToggle() {
       type="button"
       onClick={() => setVisible((value) => !value)}
       aria-label={visible ? 'Hide password' : 'Show password'}
-      className="btn btn-link text-body-secondary p-2"
+      className="ui-button ui-button-link tw:text-muted tw:p-2"
     >
       {visible ? <EyeOff size={16} /> : <Eye size={16} />}
     </button>

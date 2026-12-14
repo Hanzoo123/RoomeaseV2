@@ -11,21 +11,21 @@ export function ThemeToggle({ className = 'icon-btn' }) {
   )
 }
 
-// Bootstrap placeholder skeleton shown while a page's code is loading.
+// Loading skeleton shown while a page's code is loading.
 export function PageSkeleton() {
   return (
-    <div className="placeholder-glow" aria-busy="true" aria-label="Loading">
-      <span className="placeholder col-4 col-md-3 rounded-2 mb-2" style={{ height: '1.75rem' }} />
-      <span className="placeholder col-7 col-md-5 rounded-2 d-block mb-4" />
-      <div className="row g-3">
+    <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading">
+      <span className="ui-skeleton tw:w-1/3 tw:md:w-1/4 tw:rounded-lg tw:mb-2" style={{ height: '1.75rem' }} />
+      <span className="ui-skeleton tw:w-7/12 tw:md:w-5/12 tw:rounded-lg tw:block tw:mb-6" />
+      <div className="ui-grid tw:gutter-4">
         {[0, 1, 2].map((key) => (
-          <div key={key} className="col-md-4">
-            <div className="card">
-              <span className="placeholder w-100 rounded-top-4" style={{ height: '9rem' }} />
-              <div className="card-body">
-                <span className="placeholder col-8 rounded-2 mb-2" />
-                <span className="placeholder col-5 rounded-2 d-block mb-3" />
-                <span className="placeholder col-12 rounded-2 d-block" style={{ height: '2.25rem' }} />
+          <div key={key} className="tw:md:w-1/3">
+            <div className="ui-panel">
+              <span className="ui-skeleton tw:w-full tw:rounded-t-2xl" style={{ height: '9rem' }} />
+              <div className="ui-panel-body">
+                <span className="ui-skeleton tw:w-2/3 tw:rounded-lg tw:mb-2" />
+                <span className="ui-skeleton tw:w-5/12 tw:rounded-lg tw:block tw:mb-4" />
+                <span className="ui-skeleton tw:w-full tw:rounded-lg tw:block" style={{ height: '2.25rem' }} />
               </div>
             </div>
           </div>
@@ -37,9 +37,9 @@ export function PageSkeleton() {
 
 export function FullPageSpinner() {
   return (
-    <div className="min-vh-100 d-flex align-items-center justify-content-center bg-page">
-      <div className="spinner-border text-primary" role="status">
-        <span className="visually-hidden">Loading…</span>
+    <div className="tw:min-h-screen tw:flex tw:items-center tw:justify-center bg-page">
+      <div className="ui-spinner tw:text-action" role="status">
+        <span className="tw:sr-only">Loading…</span>
       </div>
     </div>
   )

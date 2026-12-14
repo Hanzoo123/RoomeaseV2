@@ -36,17 +36,17 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
   const remove = (key) => onChange(rooms.filter((room) => room.key !== key), 'rooms')
 
   return (
-    <div className="d-flex flex-column gap-3">
-      {!single && <p className="small text-body-secondary mb-0">
+    <div className="tw:flex tw:flex-col tw:gap-4">
+      {!single && <p className="ui-small tw:text-muted tw:mb-0">
         Add each room with its own type, rent and beds. Boarders see your lowest rent first, and the free beds of each room.
         {valid.length > 0 && (
-          <span className="d-block fw-medium text-body mt-1">
+          <span className="tw:block tw:font-medium tw:text-ink tw:mt-1">
             {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'} · {summary.price === summary.priceMax ? formatPeso(summary.price) : `${formatPeso(summary.price)}–${formatPeso(summary.priceMax)}`} a month · {summary.availableSlots}{' '}
             free {summary.availableSlots === 1 ? 'bed' : 'beds'}
           </span>
         )}
       </p>}
-      <ol className="list-unstyled d-flex flex-column gap-3 mb-0">
+      <ol className="tw:list-none tw:pl-0 tw:flex tw:flex-col tw:gap-4 tw:mb-0">
         {rooms.map((room, index) => {
           const error = (field) => errors[`rooms.${index}.${field}`]
           const id = (field) => `${room.key}-${field}`
@@ -54,39 +54,39 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
           const locked = room.hasReservationHistory || room.activeRequests > 0
           const dueAtMoveIn = moveInTotal(values[index])
           return (
-            <li key={room.key} id={room.id ? `edit-room-${room.id}` : undefined} className="border rounded-3 p-3">
-              <div className="row g-3">
-                <div className="col-sm-6">
+            <li key={room.key} id={room.id ? `edit-room-${room.id}` : undefined} className="tw:border tw:rounded-xl tw:p-4">
+              <div className="ui-grid tw:gutter-4">
+                <div className="tw:sm:w-1/2">
                   <TextField id={id('name')} label="Room name" maxLength={60} placeholder="e.g. Room 1" value={room.name} onChange={(event) => change(room.key, 'name', event.target.value)} error={error('name')} />
                 </div>
-                <div className="col-sm-6">
+                <div className="tw:sm:w-1/2">
                   <SelectField id={id('type')} label="Room type" value={room.type} onChange={(event) => change(room.key, 'type', event.target.value)} error={error('type')}>
                     {ROOM_TYPES.map((type) => (
                       <option key={type}>{type}</option>
                     ))}
                   </SelectField>
                 </div>
-                <div className="col-sm-4">
+                <div className="tw:sm:w-1/3">
                   <TextField id={id('rent')} label="Monthly rent (₱)" inputMode="numeric" placeholder="2500" value={room.rent} onChange={input(room.key, 'rent')} error={error('rent')} />
                 </div>
-                <div className="col-6 col-sm-4">
+                <div className="tw:w-1/2 tw:sm:w-1/3">
                   <TextField id={id('capacity')} label="Beds" inputMode="numeric" value={room.capacity} onChange={input(room.key, 'capacity')} error={error('capacity')} />
                 </div>
-                <div className="col-6 col-sm-4">
+                <div className="tw:w-1/2 tw:sm:w-1/3">
                   <TextField id={id('slotsTaken')} label="Beds taken" inputMode="numeric" value={room.slotsTaken} onChange={input(room.key, 'slotsTaken')} error={error('slotsTaken')} />
                 </div>
               </div>
-              <div className="mt-3">
+              <div className="tw:mt-4">
                 <TextArea id={id('description')} label="About this room" rows={2} maxLength={500}
                   hint="Describe the layout, furnishings, or features specific to this room."
                   value={room.description} onChange={(event) => change(room.key, 'description', event.target.value)} error={error('description')} />
               </div>
-              <fieldset className="border-top mt-3 pt-3">
-                <legend className="float-none w-auto small fw-semibold mb-1">Move-in charges per boarder</legend>
-                <p className="text-xs text-body-secondary mb-2">Enter 0 when there’s no charge. Leave any unknown amount blank.</p>
-                <div className="row g-2">
+              <fieldset className="tw:border-t tw:mt-4 tw:pt-4">
+                <legend className="tw:float-none tw:w-auto ui-small tw:font-semibold tw:mb-1">Move-in charges per boarder</legend>
+                <p className="text-xs tw:text-muted tw:mb-2">Enter 0 when there’s no charge. Leave any unknown amount blank.</p>
+                <div className="ui-grid tw:gutter-2">
                   {MOVE_IN_COST_FIELDS.map(({ key, label }) => (
-                    <div className="col-sm-4" key={key}>
+                    <div className="tw:sm:w-1/3" key={key}>
                       <TextField
                         id={id(key)}
                         label={`${label} (₱)`}
@@ -99,21 +99,21 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
                     </div>
                   ))}
                 </div>
-                <p className="small mt-2 mb-0">Due at move-in <strong>{formatMoveInAmount(dueAtMoveIn)}</strong></p>
+                <p className="ui-small tw:mt-2 tw:mb-0">Due at move-in <strong>{formatMoveInAmount(dueAtMoveIn)}</strong></p>
               </fieldset>
-              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
-                <div className="form-check form-switch mb-0">
-                  <input id={id('open')} type="checkbox" role="switch" className="form-check-input" checked={room.isOpen} onChange={(event) => change(room.key, 'isOpen', event.target.checked)} />
-                  <label htmlFor={id('open')} className="form-check-label small">
+              <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mt-4">
+                <div className="ui-check ui-switch tw:mb-0">
+                  <input id={id('open')} type="checkbox" role="switch" className="ui-checkbox" checked={room.isOpen} onChange={(event) => change(room.key, 'isOpen', event.target.checked)} />
+                  <label htmlFor={id('open')} className="ui-check-label ui-small">
                     Taking boarders
-                    <span className="text-body-secondary"> · {room.isOpen ? `${free} free ${free === 1 ? 'bed' : 'beds'}` : 'closed'}</span>
+                    <span className="tw:text-muted"> · {room.isOpen ? `${free} free ${free === 1 ? 'bed' : 'beds'}` : 'closed'}</span>
                   </label>
                 </div>
                 {rooms.length > 1 &&
                   (locked ? (
-                    <span className="text-xs text-body-secondary">This room has reservation history. Turn off Taking boarders to close it instead.</span>
+                    <span className="text-xs tw:text-muted">This room has reservation history. Turn off Taking boarders to close it instead.</span>
                   ) : (
-                    <button type="button" className="btn btn-link btn-sm p-0 link-danger text-decoration-none d-inline-flex align-items-center gap-1" onClick={() => remove(room.key)}>
+                    <button type="button" className="ui-button ui-button-link ui-button-small tw:p-0 ui-link-danger tw:no-underline tw:inline-flex tw:items-center tw:gap-1" onClick={() => remove(room.key)}>
                       <Trash2 size={14} aria-hidden="true" />
                       Remove {room.name.trim() || `room ${index + 1}`}
                     </button>
@@ -123,10 +123,10 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
           )
         })}
       </ol>
-      {errors.rooms && <div className="invalid-feedback d-block mt-0">{errors.rooms}</div>}
+      {errors.rooms && <div className="ui-field-error tw:block tw:mt-0">{errors.rooms}</div>}
       {!single && rooms.length < MAX_ROOMS && (
         <div>
-          <button type="button" className="btn btn-outline-primary" onClick={add}>
+          <button type="button" className="ui-button ui-button-outline" onClick={add}>
             <Plus size={16} aria-hidden="true" />
             Add a room
           </button>

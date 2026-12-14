@@ -54,7 +54,7 @@ export default function Services() {
         lede="Find a boarding house in Baybay City, ask about a room and request a move-in date. It’s free for boarders."
         image={photo('pages/about-cta')}
       />
-      <div className="container info-page">
+      <div className="ui-wrap info-page">
         <section>
           <h2>How to find a room</h2>
           <ol className="info-steps reveal-stagger">

@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Route chunks can precede the main stylesheet in the production build. -->
+    <style>@layer theme,base,vendor,components,app,utilities;</style>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="RoomEase — find and manage boarding houses in Baybay City." />
@@ -14,18 +16,18 @@
       try {
         var saved = localStorage.getItem('roomease.theme')
         var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light')
+        document.documentElement.setAttribute('data-mode', dark ? 'dark' : 'light')
       } catch (error) {}
     </script>
-    <script type="module" crossorigin src="./assets/index-B9OQ_yPH.js"></script>
+    <script type="module" crossorigin src="./assets/index-D4Mv2TXJ.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/jsx-runtime-DyZJNswf.js">
     <link rel="modulepreload" crossorigin href="./assets/useMotion-Cbrqs0Pn.js">
     <link rel="modulepreload" crossorigin href="./assets/mockData-CoAaGi3a.js">
-    <link rel="modulepreload" crossorigin href="./assets/AuthContext-DyI5UUa3.js">
-    <link rel="modulepreload" crossorigin href="./assets/SitePaths-CjVhp_2E.js">
+    <link rel="modulepreload" crossorigin href="./assets/AuthContext-BWubUNCP.js">
+    <link rel="modulepreload" crossorigin href="./assets/SitePaths-DUNdfUIe.js">
     <link rel="modulepreload" crossorigin href="./assets/useSlidingIndicator-DaD6G1Jm.js">
-    <link rel="stylesheet" crossorigin href="./assets/AuthContext-CNbxt007.css">
-    <link rel="stylesheet" crossorigin href="./assets/index-BY01KfTa.css">
+    <link rel="stylesheet" crossorigin href="./assets/AuthContext-DbDLOtqH.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-BWkbxR_g.css">
     <link rel="preload" as="font" type="font/woff2" crossorigin="" href="./assets/dm-serif-display-latin-400-italic-DpcbibHm.woff2">
     <link rel="preload" as="font" type="font/woff2" crossorigin="" href="./assets/inter-latin-wght-normal-Dx4kXJAl.woff2">
   </head>

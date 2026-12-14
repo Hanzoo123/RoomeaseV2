@@ -22,9 +22,9 @@ function Costs({ room, listing, onAsk }) {
   const missing = MOVE_IN_COST_FIELDS.filter(({ key }) => room.moveInCosts?.[key] == null)
   return (
     <section className="room-details-section" id="costs">
-      <h2 className="h5"><ReceiptText aria-hidden="true" />Move-in costs</h2>
+      <h2 className="ui-title-5"><ReceiptText aria-hidden="true" />Move-in costs</h2>
       {missing.length === MOVE_IN_COST_FIELDS.length ? (
-        <p className="small text-body-secondary mb-0">The landlord hasn’t listed advance rent, the deposit or required fees for this room.</p>
+        <p className="ui-small tw:text-muted tw:mb-0">The landlord hasn’t listed advance rent, the deposit or required fees for this room.</p>
       ) : (
         <dl className="cost-lines">
           {MOVE_IN_COST_FIELDS.map(({ key, label }) => (
@@ -38,7 +38,7 @@ function Costs({ room, listing, onAsk }) {
           <MessageCircle size={17} aria-hidden="true" />Ask about missing charges
         </button>
       )}
-      <h3 className="h6 mt-4 mb-3">Utilities and bills</h3>
+      <h3 className="ui-title-6 tw:mt-6 tw:mb-4">Utilities and bills</h3>
       <IncludedUtilities listing={listing} tiles />
     </section>
   )
@@ -69,7 +69,7 @@ export default function RoomProfile({ listing, room, onAsk, children }) {
         <div className="room-details-overview" id="overview">
           <ListingFacts facts={facts} />
           <section className="room-details-section">
-            <h2 className="h5"><DoorOpen aria-hidden="true" />About this room</h2>
+            <h2 className="ui-title-5"><DoorOpen aria-hidden="true" />About this room</h2>
             {room.description && <p className="room-note">{room.description}</p>}
             <div className="bed-availability">
               <strong>{room.isOpen ? occupancy : 'The landlord has paused requests'}</strong>
@@ -78,13 +78,13 @@ export default function RoomProfile({ listing, room, onAsk, children }) {
                   <BedDouble key={index} size={22} data-open={index < open} />)}</div>
               )}
             </div>
-            {room.availabilityConfirmedAt && <p className="small text-body-secondary mt-2"><CircleCheck size={16} aria-hidden="true" /> Availability checked {formatDateTime(room.availabilityConfirmedAt)}</p>}
+            {room.availabilityConfirmedAt && <p className="ui-small tw:text-muted tw:mt-2"><CircleCheck size={16} aria-hidden="true" /> Availability checked {formatDateTime(room.availabilityConfirmedAt)}</p>}
             {!room.photos?.length && (
               <button type="button" className="ask-costs" onClick={() => onAsk(`Hi, could you share current photos of ${room.name} at ${listing.name}?`)}>
                 <CircleHelp size={17} aria-hidden="true" />Ask for room photos
               </button>
             )}
-            {listing.amenities.length > 0 && <><h3 className="h6 mt-4 mb-3">Property amenities</h3><FeatureList features={listing.amenities} className="small" iconSize={18} /></>}
+            {listing.amenities.length > 0 && <><h3 className="ui-title-6 tw:mt-6 tw:mb-4">Property amenities</h3><FeatureList features={listing.amenities} className="ui-small" iconSize={18} /></>}
           </section>
         </div>
         {children}
@@ -92,11 +92,11 @@ export default function RoomProfile({ listing, room, onAsk, children }) {
           <Costs listing={listing} room={room} onAsk={onAsk} />
           <LivingHere listing={listing} title="Stay terms and house rules" id="stay-terms" showUtilities={false} plain />
           <section className="room-details-section" id="property">
-            <h2 className="h5"><House aria-hidden="true" />{listing.name}</h2>
+            <h2 className="ui-title-5"><House aria-hidden="true" />{listing.name}</h2>
             <p><MapPin size={17} aria-hidden="true" /> {[listing.address, listing.area, listing.city].filter(Boolean).join(', ')}</p>
-            <div className="d-flex flex-wrap gap-2">
-              <Link state={state} className="btn btn-outline-secondary btn-sm" to={{ pathname: path, search: state?.houseSearch, hash: '#location' }}>View map</Link>
-              <Link viewTransition state={state} className="btn btn-outline-primary btn-sm" to={otherRooms}>See other rooms <ArrowRight size={16} /></Link>
+            <div className="tw:flex tw:flex-wrap tw:gap-2">
+              <Link state={state} className="ui-button ui-button-secondary ui-button-small" to={{ pathname: path, search: state?.houseSearch, hash: '#location' }}>View map</Link>
+              <Link viewTransition state={state} className="ui-button ui-button-outline ui-button-small" to={otherRooms}>See other rooms <ArrowRight size={16} /></Link>
             </div>
           </section>
         </div>

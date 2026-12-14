@@ -13,7 +13,7 @@ export default function MyFavorites() {
   const recent = recentlyViewed.map((id) => publicListings.find((listing) => listing.id === id)).filter(Boolean)
 
   return (
-    <div className="d-flex flex-column gap-5">
+    <div className="tw:flex tw:flex-col tw:gap-12">
       <div>
         <PageHeader title="My Favorites" subtitle="Rooms you’ve saved to compare later." />
         {!listingsReady ? (
@@ -37,7 +37,7 @@ export default function MyFavorites() {
             title="No saved rooms yet"
             body="Tap the heart on any listing to save it here."
             action={
-              <Link to="/boarder/browse" className="btn btn-primary">
+              <Link to="/boarder/browse" className="ui-button ui-button-primary">
                 Browse rooms
               </Link>
             }
@@ -48,17 +48,17 @@ export default function MyFavorites() {
       {recent.length > 0 && (
         <section>
           <SectionHeader title="Recently viewed" />
-          <div className="row g-3">
+          <div className="ui-grid tw:gutter-4">
             {recent.slice(0, 8).map((listing) => (
-              <div key={listing.id} className="col-sm-6 col-lg-3">
-                <Link to={`/boarder/rooms/${listing.id}`} className="card h-100 p-2 d-flex flex-row align-items-center gap-3 text-reset-link">
+              <div key={listing.id} className="tw:sm:w-1/2 tw:lg:w-1/4">
+                <Link to={`/boarder/rooms/${listing.id}`} className="ui-panel tw:h-full tw:p-2 tw:flex tw:flex-row tw:items-center tw:gap-4 text-reset-link">
                   <div className="thumb-square">
                     <ListingImage listing={listing} kind="room" />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <p className="small fw-semibold text-truncate mb-0">{listing.name}</p>
-                    <p className="text-xs text-body-secondary text-truncate mb-0">{listing.area}</p>
-                    <p className="text-xs fw-medium text-body mb-0">{rentLabel(listing)}/mo</p>
+                    <p className="ui-small tw:font-semibold tw:truncate tw:mb-0">{listing.name}</p>
+                    <p className="text-xs tw:text-muted tw:truncate tw:mb-0">{listing.area}</p>
+                    <p className="text-xs tw:font-medium tw:text-ink tw:mb-0">{rentLabel(listing)}/mo</p>
                   </div>
                 </Link>
               </div>

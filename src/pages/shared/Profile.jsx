@@ -96,21 +96,21 @@ export default function Profile() {
     <div className="content-narrow">
       <PageHeader title="My Profile" subtitle="This is what landlords and boarders see when you contact them." />
 
-      <div className="row g-4">
-        <div className="col-md-4">
-          <aside className="card">
-            <div className="card-body p-4 d-flex flex-column align-items-center text-center">
+      <div className="ui-grid tw:gutter-6">
+        <div className="tw:md:w-1/3">
+          <aside className="ui-panel">
+            <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:items-center tw:text-center">
               <Avatar person={user} className="avatar-lg" />
-              <input ref={fileRef} type="file" accept="image/*" className="d-none" onChange={handlePhoto} aria-label="Upload a profile photo" />
-              <div className="d-flex gap-2 mt-3">
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => fileRef.current?.click()}>
+              <input ref={fileRef} type="file" accept="image/*" className="tw:hidden" onChange={handlePhoto} aria-label="Upload a profile photo" />
+              <div className="tw:flex tw:gap-2 tw:mt-4">
+                <button type="button" className="ui-button ui-button-small ui-button-secondary" onClick={() => fileRef.current?.click()}>
                   <Camera size={14} aria-hidden="true" />
                   {user.avatar ? 'Change photo' : 'Add photo'}
                 </button>
                 {user.avatar && (
                   <button
                     type="button"
-                    className="btn btn-sm btn-outline-danger"
+                    className="ui-button ui-button-small ui-button-danger-outline"
                     aria-label="Remove profile photo"
                     onClick={async () => {
                       const result = await updateProfile({ avatar: null })
@@ -121,13 +121,13 @@ export default function Profile() {
                   </button>
                 )}
               </div>
-              <p className="fw-semibold mt-3 mb-0">{user.name}</p>
-              <p className="small text-body-secondary mb-0">{ROLE_META[user.role].label}</p>
-              <dl className="row w-100 border-top pt-3 mt-3 mb-0">
+              <p className="tw:font-semibold tw:mt-4 tw:mb-0">{user.name}</p>
+              <p className="ui-small tw:text-muted tw:mb-0">{ROLE_META[user.role].label}</p>
+              <dl className="ui-grid tw:w-full tw:border-t tw:pt-4 tw:mt-4 tw:mb-0">
                 {highlights.map(([label, value]) => (
-                  <div key={label} className="col-6">
-                    <dd className="fs-5 fw-bold mb-0">{value}</dd>
-                    <dt className="text-xs fw-normal text-body-secondary">{label}</dt>
+                  <div key={label} className="tw:w-1/2">
+                    <dd className="tw:text-[1.25rem] tw:font-bold tw:mb-0">{value}</dd>
+                    <dt className="text-xs tw:font-normal tw:text-muted">{label}</dt>
                   </div>
                 ))}
               </dl>
@@ -135,16 +135,16 @@ export default function Profile() {
           </aside>
         </div>
 
-        <div className="col-md-8">
-          <form onSubmit={handleSubmit} noValidate className="card">
-            <div className="card-body p-4 d-flex flex-column gap-3">
-              <h2 className="fs-6 fw-semibold mb-0">Personal information</h2>
+        <div className="tw:md:w-2/3">
+          <form onSubmit={handleSubmit} noValidate className="ui-panel">
+            <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+              <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Personal information</h2>
               <TextField id="profile-name" label="Full name" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
               <TextField id="profile-email" label="Email address" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
               {changingEmail && (needsCode ? (
                 <>
                   <TextField id="email-code" label="Code sent to your new email" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={emailCode} onChange={(event) => setEmailCode(event.target.value)} />
-                  <button type="button" className="btn btn-link align-self-start p-0" onClick={() => { setSentTo(''); setEmailCode(''); setStatus(null) }}>Request a new code</button>
+                  <button type="button" className="ui-button ui-button-link tw:self-start tw:p-0" onClick={() => { setSentTo(''); setEmailCode(''); setStatus(null) }}>Request a new code</button>
                 </>
               ) : (
                 <TextField id="email-change-password" label="Current password" type="password" autoComplete="current-password" value={current}
@@ -165,8 +165,8 @@ export default function Profile() {
                 error={errors.phone}
               />
               {status && <Notice tone={status.tone}>{status.text}</Notice>}
-              <div className="d-flex justify-content-end">
-                <button type="submit" className="btn btn-primary" disabled={saving}>
+              <div className="tw:flex tw:justify-end">
+                <button type="submit" className="ui-button ui-button-primary" disabled={saving}>
                   {changingEmail ? (needsCode ? 'Confirm and save' : 'Send confirmation code') : 'Save changes'}
                 </button>
               </div>

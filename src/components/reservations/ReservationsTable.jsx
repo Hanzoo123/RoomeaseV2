@@ -3,13 +3,13 @@ import { StatusPill } from '../ui'
 
 export default function ReservationsTable({ reservations, listingName, onView }) {
   return (
-    <div className="card overflow-hidden">
-      <div className="table-responsive">
-        <table className="table table-hover align-middle mb-0 table-min">
+    <div className="ui-panel tw:overflow-hidden">
+      <div className="ui-table-scroll">
+        <table className="ui-table ui-table-interactive tw:align-middle tw:mb-0 table-min">
           <thead>
             <tr className="text-xs">
               {['Date', 'Boarder', 'Property', 'Room', 'Status', 'Action'].map((heading) => (
-                <th key={heading} scope="col" className="px-4 py-3 fw-semibold">
+                <th key={heading} scope="col" className="tw:px-6 tw:py-4 tw:font-semibold">
                   {heading}
                 </th>
               ))}
@@ -18,19 +18,19 @@ export default function ReservationsTable({ reservations, listingName, onView })
           <tbody>
             {reservations.map((reservation) => (
               <tr key={reservation.id}>
-                <td className="px-4 py-3 text-nowrap text-body-secondary">{formatDate(reservation.date)}</td>
-                <td className="px-4 py-3 text-nowrap fw-medium">{reservation.boarder}</td>
-                <td className="px-4 py-3 text-nowrap text-body-secondary">{listingName(reservation.listingId, reservation)}</td>
-                <td className="px-4 py-3 text-nowrap text-body-secondary">{reservation.roomName ? `${reservation.roomName} · ${reservation.roomType}` : reservation.roomType}</td>
-                <td className="px-4 py-3">
+                <td className="tw:px-6 tw:py-4 tw:whitespace-nowrap tw:text-muted">{formatDate(reservation.date)}</td>
+                <td className="tw:px-6 tw:py-4 tw:whitespace-nowrap tw:font-medium">{reservation.boarder}</td>
+                <td className="tw:px-6 tw:py-4 tw:whitespace-nowrap tw:text-muted">{listingName(reservation.listingId, reservation)}</td>
+                <td className="tw:px-6 tw:py-4 tw:whitespace-nowrap tw:text-muted">{reservation.roomName ? `${reservation.roomName} · ${reservation.roomType}` : reservation.roomType}</td>
+                <td className="tw:px-6 tw:py-4">
                   <StatusPill status={reservation.status} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="tw:px-6 tw:py-4">
                   <button
                     type="button"
                     onClick={() => onView(reservation.id)}
                     aria-label={`View request from ${reservation.boarder}`}
-                    className="btn btn-sm btn-primary px-3"
+                    className="ui-button ui-button-small ui-button-primary tw:px-4"
                   >
                     View
                   </button>

@@ -25,21 +25,21 @@ export default function MobileReservationBar({ headingRef, availableRent, active
   return createPortal(
     <aside className="mobile-reservation-bar" aria-label="Reservation shortcuts">
       {active ? (
-        <p className="small mb-0">
-          <strong className="d-block">{active.status === 'Approved' ? 'Request approved' : 'Request sent'}</strong>
-          <span className="text-body-secondary">{active.roomName || active.roomType}</span>
+        <p className="ui-small tw:mb-0">
+          <strong className="tw:block">{active.status === 'Approved' ? 'Request approved' : 'Request sent'}</strong>
+          <span className="tw:text-muted">{active.roomName || active.roomType}</span>
         </p>
       ) : (
-        <p className="small mb-0">
-          {!exact && <span className="text-body-secondary">From </span>}<strong className="fs-6">{formatPeso(availableRent)}</strong>
-          <span className="text-body-secondary"> / mo</span>
+        <p className="ui-small tw:mb-0">
+          {!exact && <span className="tw:text-muted">From </span>}<strong className="tw:text-[1rem]">{formatPeso(availableRent)}</strong>
+          <span className="tw:text-muted"> / mo</span>
         </p>
       )}
       <Link
         state={{ ...state, restoreScrollKey: undefined }}
         to={{ pathname, search, hash: '#reservation' }}
         onClick={() => headingRef.current?.focus({ preventScroll: true })}
-        className="btn btn-primary"
+        className="ui-button ui-button-primary"
       >
         <CalendarCheck size={17} aria-hidden="true" />
         {active ? 'View request' : 'Request a room'}

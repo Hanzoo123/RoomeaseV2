@@ -27,7 +27,7 @@ export function CompareButton({ listing, className = '' }) {
       aria-pressed={selected}
       aria-label={selected ? `Remove ${listing.name} from compare` : `Add ${listing.name} to compare`}
       title={full ? `You can compare up to ${MAX_COMPARE} rooms` : selected ? 'Remove from compare' : 'Add to compare'}
-      className={`btn compare-pick ${selected ? 'btn-primary' : 'btn-outline-secondary'} ${className}`}
+      className={`ui-button compare-pick ${selected ? 'ui-button-primary' : 'ui-button-secondary'} ${className}`}
     >
       {selected ? <Check size={16} aria-hidden="true" /> : <Scale size={16} aria-hidden="true" />}
     </button>
@@ -51,14 +51,14 @@ export function CompareBar() {
   if (!visible) return null
 
   return (
-    <div className={`compare-bar card shadow-lg ${paths.isPublic ? 'compare-bar-centered' : ''}`} role="region" aria-label="Rooms to compare">
-      <div className="card-body py-2 px-3 d-flex align-items-center gap-3">
-        <div className="d-flex gap-2">
+    <div className={`compare-bar ui-panel tw:shadow-lg ${paths.isPublic ? 'compare-bar-centered' : ''}`} role="region" aria-label="Rooms to compare">
+      <div className="ui-panel-body tw:py-2 tw:px-4 tw:flex tw:items-center tw:gap-4">
+        <div className="tw:flex tw:gap-2">
           {compare.map((id) => {
             const listing = listingById(id)
             if (!listing) return null
             return (
-              <div key={id} className="position-relative">
+              <div key={id} className="tw:relative">
                 <div className="thumb-square" style={{ width: '3rem', height: '3rem' }} title={listing.name}>
                   <ListingImage listing={listing} kind="room" />
                 </div>
@@ -69,14 +69,14 @@ export function CompareBar() {
             )
           })}
         </div>
-        <p className="small mb-0 d-none d-sm-block">
+        <p className="ui-small tw:mb-0 tw:hidden tw:sm:block">
           <strong>{compare.length}</strong> of {MAX_COMPARE} selected
         </p>
-        <div className="ms-auto d-flex gap-2">
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={clearCompare}>
+        <div className="tw:ms-auto tw:flex tw:gap-2">
+          <button type="button" className="ui-button ui-button-small ui-button-secondary" onClick={clearCompare}>
             Clear
           </button>
-          <Link to={paths.compare} className={`btn btn-sm btn-primary ${compare.length < 2 ? 'disabled' : ''}`} aria-disabled={compare.length < 2}>
+          <Link to={paths.compare} className={`ui-button ui-button-small ui-button-primary ${compare.length < 2 ? 'disabled' : ''}`} aria-disabled={compare.length < 2}>
             <Scale size={14} aria-hidden="true" />
             Compare
           </Link>

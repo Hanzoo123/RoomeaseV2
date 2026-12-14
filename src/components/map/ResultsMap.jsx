@@ -38,15 +38,15 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
   }
 
   return (
-    <div className="row g-3">
-      <div className="col-lg-5 order-2 order-lg-1">
-        <ul className="map-list list-unstyled d-flex flex-column gap-2 mb-0">
+    <div className="ui-grid tw:gutter-4">
+      <div className="tw:lg:w-5/12 tw:order-2 tw:lg:order-1">
+        <ul className="map-list tw:list-none tw:pl-0 tw:flex tw:flex-col tw:gap-2 tw:mb-0">
           {listings.map((listing) => (
             <li key={listing.id} ref={(node) => (itemRefs.current[listing.id] = node)}>
               <Link
                 state={browseState}
                 to={listingRoomPath(paths.room(listing.id), listing.searchRoom)}
-                className={`card result-item card-hover p-2 d-flex flex-row align-items-center gap-3 text-reset-link ${listing.id === highlighted ? 'active' : ''}`}
+                className={`ui-panel result-item card-hover tw:p-2 tw:flex tw:flex-row tw:items-center tw:gap-4 text-reset-link ${listing.id === highlighted ? 'active' : ''}`}
                 onMouseEnter={() => setHoveredId(listing.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 onFocus={() => setHoveredId(listing.id)}
@@ -55,49 +55,49 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
                 <div className="thumb-square" style={{ width: '5.5rem', height: '4.5rem' }}>
                   <ListingImage listing={listing} kind="room" />
                 </div>
-                <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                  <p className="small fw-semibold text-truncate mb-0">{listing.name}</p>
-                  <p className="text-xs text-body-secondary mb-1">
+                <div className="tw:grow" style={{ minWidth: 0 }}>
+                  <p className="ui-small tw:font-semibold tw:truncate tw:mb-0">{listing.name}</p>
+                  <p className="text-xs tw:text-muted tw:mb-1">
                     {listing.area} · {distanceText(listing)}
                   </p>
                   {listing.searchRoom && (
-                    <p className="text-xs text-body-secondary mb-1">
+                    <p className="text-xs tw:text-muted tw:mb-1">
                       {listing.searchRoom.type} · {openBedsLabel(listing.searchRoom.freeSlots)}
                     </p>
                   )}
                   <RatingBadge rating={ratingOf(listing.id)} />
                 </div>
-                <p className="small fw-bold text-body text-nowrap mb-0 pe-2">{listing.searchRoom ? formatPeso(listing.searchRoom.rent) : rentLabel(listing)}</p>
+                <p className="ui-small tw:font-bold tw:text-ink tw:whitespace-nowrap tw:mb-0 tw:pe-2">{listing.searchRoom ? formatPeso(listing.searchRoom.rent) : rentLabel(listing)}</p>
               </Link>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="col-lg-7 order-1 order-lg-2">
+      <div className="tw:lg:w-7/12 tw:order-1 tw:lg:order-2">
         <div className="sticky-lg">
           <MapView markers={markers} onMarkerClick={selectFromMap} className="map-split" label="Map of boarding houses" />
           {selected && (
-            <div className="card map-preview shadow">
-              <div className="card-body p-2 d-flex align-items-center gap-3">
+            <div className="ui-panel map-preview tw:shadow">
+              <div className="ui-panel-body tw:p-2 tw:flex tw:items-center tw:gap-4">
                 <div className="thumb-square">
                   <ListingImage listing={selected} kind="room" />
                 </div>
-                <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                  <p className="small fw-semibold text-truncate mb-0">{selected.name}</p>
-                  <p className="text-xs text-body-secondary mb-1">
+                <div className="tw:grow" style={{ minWidth: 0 }}>
+                  <p className="ui-small tw:font-semibold tw:truncate tw:mb-0">{selected.name}</p>
+                  <p className="text-xs tw:text-muted tw:mb-1">
                     {formatPeso(selected.searchRoom?.rent ?? selected.price)} / month · {selected.searchRoom?.type ?? selected.roomType}
                   </p>
                   {selected.searchRoom?.availabilityConfirmedAt && (
-                    <p className="text-xs text-body-secondary mb-1">
+                    <p className="text-xs tw:text-muted tw:mb-1">
                       Availability confirmed <time dateTime={selected.searchRoom.availabilityConfirmedAt}>{formatDate(selected.searchRoom.availabilityConfirmedAt)}</time>
                     </p>
                   )}
-                  <Link state={browseState} to={listingRoomPath(paths.room(selected.id), selected.searchRoom)} className="btn btn-sm btn-primary">
+                  <Link state={browseState} to={listingRoomPath(paths.room(selected.id), selected.searchRoom)} className="ui-button ui-button-small ui-button-primary">
                     View details
                   </Link>
                 </div>
-                <button type="button" className="btn btn-link text-body-secondary p-1 align-self-start" onClick={() => setSelectedId(null)} aria-label="Close preview">
+                <button type="button" className="ui-button ui-button-link tw:text-muted tw:p-1 tw:self-start" onClick={() => setSelectedId(null)} aria-label="Close preview">
                   <X size={16} />
                 </button>
               </div>

@@ -73,7 +73,7 @@ export function CountUp({ value, format = (amount) => amount.toLocaleString(), d
   return (
     <>
       <span ref={text} aria-hidden="true" />
-      <span className="visually-hidden">{typeof value === 'number' ? format(value) : String(value)}</span>
+      <span className="tw:sr-only">{typeof value === 'number' ? format(value) : String(value)}</span>
     </>
   )
 }

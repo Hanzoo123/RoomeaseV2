@@ -163,7 +163,7 @@ function ListingForm({ existing: listingAtRender }) {
   // Shows the first problem, wherever it is on the long form.
   const showErrors = (nextErrors) => {
     setErrors(nextErrors)
-    requestAnimationFrame(() => document.querySelector('.is-invalid, .invalid-feedback.d-block, .alert-danger')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    requestAnimationFrame(() => document.querySelector('.ui-invalid, .ui-field-error, .ui-notice-danger')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }
 
   async function handleSubmit(event) {
@@ -240,7 +240,7 @@ function ListingForm({ existing: listingAtRender }) {
     <div className="content-narrow">
       <PageHeader
         back={
-          <Link to={backTo} className="d-inline-flex align-items-center gap-1 small fw-medium link-secondary text-decoration-none mb-2">
+          <Link to={backTo} className="tw:inline-flex tw:items-center tw:gap-1 ui-small tw:font-medium ui-link-muted tw:no-underline tw:mb-2">
             <ArrowLeft size={16} aria-hidden="true" />
             Back
           </Link>
@@ -257,31 +257,31 @@ function ListingForm({ existing: listingAtRender }) {
         }
       />
 
-      <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-4">
+      <form onSubmit={handleSubmit} noValidate className="tw:flex tw:flex-col tw:gap-6">
         {resubmitting && existing.rejectionReason && (
-          <div className="alert alert-danger small d-flex gap-2 mb-0">
-            <CircleAlert size={16} className="flex-shrink-0 mt-1" aria-hidden="true" />
+          <div className="ui-notice ui-notice-danger ui-small tw:flex tw:gap-2 tw:mb-0">
+            <CircleAlert size={16} className="tw:shrink-0 tw:mt-1" aria-hidden="true" />
             <span>
-              <strong className="d-block mb-1">Admin feedback</strong>{existing.rejectionReason}
+              <strong className="tw:block tw:mb-1">Admin feedback</strong>{existing.rejectionReason}
             </span>
           </div>
         )}
         {saveError && <Notice tone="error">{saveError}</Notice>}
         {errorCount > 0 && <Notice tone="error">Please fix the {errorCount === 1 ? 'highlighted field' : `${errorCount} highlighted fields`} below.</Notice>}
 
-        <section className="card">
-          <div className="card-body p-4 d-flex flex-column gap-3">
-            <h2 className="fs-6 fw-semibold mb-0">Basic information</h2>
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Basic information</h2>
             <TextField id="name" label="Boarding house name" placeholder="e.g. Sunrise Boarding House" value={form.name} onChange={set('name')} error={errors.name} />
-            <div className="row g-3">
-              <div className="col-sm-6">
+            <div className="ui-grid tw:gutter-4">
+              <div className="tw:sm:w-1/2">
                 <SelectField id="area" label="Location" value={form.area} onChange={setArea}>
                   {AREAS.map((area) => (
                     <option key={area}>{area}</option>
                   ))}
                 </SelectField>
               </div>
-              <div className="col-sm-6">
+              <div className="tw:sm:w-1/2">
                 <TextField id="address" label="Street address" placeholder="e.g. 12 Rizal St., Zone 3" value={form.address} onChange={set('address')} error={errors.address} />
               </div>
             </div>
@@ -296,10 +296,10 @@ function ListingForm({ existing: listingAtRender }) {
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-body p-4">
-            <h2 className="fs-6 fw-semibold mb-1">Map pin</h2>
-            <p className="small text-body-secondary mb-3">Click the map where your boarding house is so boarders can see how far it is from school and town.</p>
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6">
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-1">Map pin</h2>
+            <p className="ui-small tw:text-muted tw:mb-4">Click the map where your boarding house is so boarders can see how far it is from school and town.</p>
             <MapView
               markers={pinMarkers}
               onMapClick={(coords) => {
@@ -309,13 +309,13 @@ function ListingForm({ existing: listingAtRender }) {
               style={{ height: '16rem', cursor: 'crosshair' }}
               label="Pick the location of your boarding house"
             />
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
-              <span className="text-xs text-body-secondary">
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mt-2">
+              <span className="text-xs tw:text-muted">
                 {form.coords[0].toFixed(5)}, {form.coords[1].toFixed(5)}
               </span>
               <button
                 type="button"
-                className="btn btn-sm btn-outline-secondary"
+                className="ui-button ui-button-small ui-button-secondary"
                 onClick={() => {
                   setPinMoved(false)
                   setForm((current) => ({ ...current, coords: AREA_CENTERS[current.area] }))
@@ -327,46 +327,46 @@ function ListingForm({ existing: listingAtRender }) {
           </div>
         </section>
 
-        <section className="card" id="edit-rooms">
-          <div className="card-body p-4 d-flex flex-column gap-3">
-            <h2 className="fs-6 fw-semibold mb-0">Rooms and pricing</h2>
+        <section className="ui-panel" id="edit-rooms">
+          <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Rooms and pricing</h2>
             <RoomsEditor rooms={form.rooms} errors={errors} onChange={setRooms} />
-            {editingRooms && <button type="submit" className="btn btn-primary align-self-start" disabled={saving || processingPhotos}>
+            {editingRooms && <button type="submit" className="ui-button ui-button-primary tw:self-start" disabled={saving || processingPhotos}>
               {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : 'Save room changes'}
             </button>}
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-body p-4">
-            <h2 className="fs-6 fw-semibold mb-3">Amenities</h2>
-            <div className="row g-2">
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6">
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-4">Amenities</h2>
+            <div className="ui-grid tw:gutter-2">
               {AMENITIES.map((amenity) => {
                 const Icon = FEATURE_ICONS[amenity]
                 const checked = form.amenities.includes(amenity)
                 return (
-                  <div key={amenity} className="col-6 col-sm-3">
+                  <div key={amenity} className="tw:w-1/2 tw:sm:w-1/4">
                     <label className={`choice ${checked ? 'checked' : ''}`}>
-                      <input type="checkbox" className="form-check-input" checked={checked} onChange={() => toggleAmenity(amenity)} />
-                      <Icon size={16} className="text-body-secondary" aria-hidden="true" />
+                      <input type="checkbox" className="ui-checkbox" checked={checked} onChange={() => toggleAmenity(amenity)} />
+                      <Icon size={16} className="tw:text-muted" aria-hidden="true" />
                       {amenity}
                     </label>
                   </div>
                 )
               })}
             </div>
-            {errors.amenities && <div className="invalid-feedback d-block">{errors.amenities}</div>}
+            {errors.amenities && <div className="ui-field-error tw:block">{errors.amenities}</div>}
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-body p-4 d-flex flex-column gap-3">
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
             <div>
-              <h2 className="fs-6 fw-semibold mb-1">Stay terms</h2>
-              <p className="small text-body-secondary mb-0">Boarders see these on your listing, so they know the rules before they visit.</p>
+              <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-1">Stay terms</h2>
+              <p className="ui-small tw:text-muted tw:mb-0">Boarders see these on your listing, so they know the rules before they visit.</p>
             </div>
-            <div className="row g-3">
-              <div className="col-sm-4">
+            <div className="ui-grid tw:gutter-4">
+              <div className="tw:sm:w-1/3">
                 <SelectField id="genderPolicy" label="Who can stay" value={form.genderPolicy} onChange={set('genderPolicy')}>
                   {Object.entries(GENDER_POLICIES).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -375,7 +375,7 @@ function ListingForm({ existing: listingAtRender }) {
                   ))}
                 </SelectField>
               </div>
-              <div className="col-sm-4">
+              <div className="tw:sm:w-1/3">
                 <SelectField id="curfew" label="Curfew" value={form.curfew} onChange={set('curfew')}>
                   <option value="">No curfew</option>
                   {[...new Set([...CURFEWS, ...(form.curfew ? [form.curfew] : [])])].map((time) => (
@@ -385,7 +385,7 @@ function ListingForm({ existing: listingAtRender }) {
                   ))}
                 </SelectField>
               </div>
-              <div className="col-sm-4">
+              <div className="tw:sm:w-1/3">
                 <SelectField id="minimumStay" label="Minimum stay" value={form.minimumStayMonths} onChange={set('minimumStayMonths')}>
                   <option value="">No minimum</option>
                   {[...new Set([...MINIMUM_STAYS, ...(form.minimumStayMonths ? [Number(form.minimumStayMonths)] : [])])]
@@ -399,26 +399,26 @@ function ListingForm({ existing: listingAtRender }) {
                 </SelectField>
               </div>
             </div>
-            <div className="d-flex flex-wrap column-gap-4 row-gap-2">
+            <div className="tw:flex tw:flex-wrap tw:gap-x-6 tw:gap-y-2">
               {[
                 ['visitorsAllowed', 'Visitors allowed'],
                 ['cookingAllowed', 'Cooking allowed'],
                 ['petsAllowed', 'Pets allowed'],
               ].map(([key, label]) => (
-                <div key={key} className="form-check form-switch mb-0">
-                  <input id={key} type="checkbox" role="switch" className="form-check-input" checked={Boolean(form[key])} onChange={(event) => setField(key, event.target.checked)} />
-                  <label htmlFor={key} className="form-check-label small">
+                <div key={key} className="ui-check ui-switch tw:mb-0">
+                  <input id={key} type="checkbox" role="switch" className="ui-checkbox" checked={Boolean(form[key])} onChange={(event) => setField(key, event.target.checked)} />
+                  <label htmlFor={key} className="ui-check-label ui-small">
                     {label}
                   </label>
                 </div>
               ))}
             </div>
             <fieldset>
-              <legend className="form-label mb-2">Payment accepted</legend>
-              <div className="d-flex flex-wrap gap-2">
+              <legend className="ui-label tw:mb-2">Payment accepted</legend>
+              <div className="tw:flex tw:flex-wrap tw:gap-2">
                 {PAYMENT_METHODS.map((method) => (
                   <label key={method} className={`choice ${form.paymentMethods.includes(method) ? 'checked' : ''}`} style={{ width: 'auto' }}>
-                    <input type="checkbox" className="form-check-input" checked={form.paymentMethods.includes(method)} onChange={() => togglePayment(method)} />
+                    <input type="checkbox" className="ui-checkbox" checked={form.paymentMethods.includes(method)} onChange={() => togglePayment(method)} />
                     {method}
                   </label>
                 ))}
@@ -437,24 +437,24 @@ function ListingForm({ existing: listingAtRender }) {
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-body p-4">
-            <h2 className="fs-6 fw-semibold mb-1">Bills and what’s included</h2>
-            <p className="small text-body-secondary mb-3">Tick each bill the rent covers or that you collect, and say how it’s charged. Anything left unticked shows as a question boarders can ask you.</p>
-            <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6">
+            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-1">Bills and what’s included</h2>
+            <p className="ui-small tw:text-muted tw:mb-4">Tick each bill the rent covers or that you collect, and say how it’s charged. Anything left unticked shows as a question boarders can ask you.</p>
+            <ul className="tw:list-none tw:pl-0 tw:flex tw:flex-col tw:gap-2 tw:mb-0">
               {UTILITIES.map((name) => {
                 const included = name in form.utilities
                 return (
-                  <li key={name} className="row g-2 align-items-center">
-                    <div className="col-sm-5">
+                  <li key={name} className="ui-grid tw:gutter-2 tw:items-center">
+                    <div className="tw:sm:w-5/12">
                       <label className={`choice ${included ? 'checked' : ''}`}>
-                        <input type="checkbox" className="form-check-input" checked={included} onChange={() => toggleUtility(name)} />
+                        <input type="checkbox" className="ui-checkbox" checked={included} onChange={() => toggleUtility(name)} />
                         {name}
                       </label>
                     </div>
-                    <div className="col-sm-7">
+                    <div className="tw:sm:w-7/12">
                       <input
-                        className="form-control"
+                        className="ui-field"
                         aria-label={`How ${name.toLowerCase()} is billed`}
                         placeholder={included ? 'Included in rent' : 'Not included'}
                         disabled={!included}
@@ -467,34 +467,34 @@ function ListingForm({ existing: listingAtRender }) {
                 )
               })}
             </ul>
-            {errors.utilities && <div className="invalid-feedback d-block">{errors.utilities}</div>}
+            {errors.utilities && <div className="ui-field-error tw:block">{errors.utilities}</div>}
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-body p-4">
-            <div className="d-flex align-items-baseline justify-content-between gap-2">
-              <h2 className="fs-6 fw-semibold mb-1">Photos</h2>
-              <span className="text-xs text-body-secondary">
+        <section className="ui-panel">
+          <div className="ui-panel-body tw:p-6">
+            <div className="tw:flex tw:items-baseline tw:justify-between tw:gap-2">
+              <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-1">Photos</h2>
+              <span className="text-xs tw:text-muted">
                 {form.photos.length} / {MAX_PHOTOS}
               </span>
             </div>
-            <p className="small text-body-secondary mb-3">Clear photos of the house and rooms get more reservation requests. The first photo is the cover.</p>
-            <div className="row g-2">
+            <p className="ui-small tw:text-muted tw:mb-4">Clear photos of the house and rooms get more reservation requests. The first photo is the cover.</p>
+            <div className="ui-grid tw:gutter-2">
               {form.photos.map((src, position) => (
-                <div key={`${position}-${src.slice(-24)}`} className="col-6 col-sm-4">
+                <div key={`${position}-${src.slice(-24)}`} className="tw:w-1/2 tw:sm:w-1/3">
                   <div className="photo-tile">
-                    <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
+                    <div className="ui-media">
                       <img src={src} alt={`Listing photo ${position + 1}`} />
                     </div>
-                    {position === 0 && <span className="badge text-bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2">Cover</span>}
+                    {position === 0 && <span className="ui-tag ui-solid-dark tw:absolute tw:top-0 tw:start-0 tw:m-2">Cover</span>}
                     <div className="tile-actions">
                       {position > 0 && (
-                        <button type="button" className="btn btn-sm btn-light px-2" onClick={() => makeCover(position)} aria-label={`Make photo ${position + 1} the cover`} title="Make cover">
+                        <button type="button" className="ui-button ui-button-small ui-button-light tw:px-2" onClick={() => makeCover(position)} aria-label={`Make photo ${position + 1} the cover`} title="Make cover">
                           <Star size={14} />
                         </button>
                       )}
-                      <button type="button" className="btn btn-sm btn-light px-2 text-danger" onClick={() => removePhoto(position)} aria-label={`Remove photo ${position + 1}`} title="Remove">
+                      <button type="button" className="ui-button ui-button-small ui-button-light tw:px-2 tw:text-danger" onClick={() => removePhoto(position)} aria-label={`Remove photo ${position + 1}`} title="Remove">
                         <X size={14} />
                       </button>
                     </div>
@@ -502,26 +502,26 @@ function ListingForm({ existing: listingAtRender }) {
                 </div>
               ))}
               {form.photos.length < MAX_PHOTOS && (
-                <div className="col-6 col-sm-4">
-                  <label className="photo-add ratio mb-0" style={{ '--bs-aspect-ratio': '62.5%' }}>
-                    <span className="d-grid align-content-center justify-items-center gap-1" style={{ placeItems: 'center' }}>
+                <div className="tw:w-1/2 tw:sm:w-1/3">
+                  <label className="photo-add ui-media tw:mb-0">
+                    <span className="tw:grid tw:content-center justify-items-center tw:gap-1" style={{ placeItems: 'center' }}>
                       <ImagePlus size={24} aria-hidden="true" />
                       {processingPhotos ? 'Preparing photos…' : 'Add photos'}
-                      <input type="file" accept="image/*" multiple disabled={processingPhotos || saving} onChange={handlePhotos} className="visually-hidden" />
+                      <input type="file" accept="image/*" multiple disabled={processingPhotos || saving} onChange={handlePhotos} className="tw:sr-only" />
                     </span>
                   </label>
                 </div>
               )}
             </div>
-            {photoError && <div className="invalid-feedback d-block">{photoError}</div>}
+            {photoError && <div className="ui-field-error tw:block">{photoError}</div>}
           </div>
         </section>
 
-        <div className="d-flex flex-column-reverse flex-sm-row justify-content-sm-end gap-2">
-          <Link to={backTo} className="btn btn-outline-secondary">
+        <div className="tw:flex tw:flex-col-reverse tw:sm:flex-row tw:sm:justify-end tw:gap-2">
+          <Link to={backTo} className="ui-button ui-button-secondary">
             Cancel
           </Link>
-          <button type="submit" className="btn btn-primary" disabled={saving || processingPhotos}>
+          <button type="submit" className="ui-button ui-button-primary" disabled={saving || processingPhotos}>
             {saving && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
             {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : existing ? 'Save changes' : 'Submit for review'}
           </button>
@@ -545,7 +545,7 @@ export default function ListingFormPage() {
         heading="Listing not found"
         message="It may have been deleted, or it belongs to another landlord."
         action={
-          <Link to="/landlord/listings" className="btn btn-primary">
+          <Link to="/landlord/listings" className="ui-button ui-button-primary">
             Back to my listings
           </Link>
         }
@@ -560,7 +560,7 @@ export default function ListingFormPage() {
         title="This listing was removed"
         body={`An administrator removed ${existing.name}${existing.removedReason ? `: ${existing.removedReason}` : '.'} It can’t be edited. If you think this is a mistake, contact the RoomEase team.`}
         action={
-          <Link to={`/landlord/listings/${existing.id}`} className="btn btn-primary">
+          <Link to={`/landlord/listings/${existing.id}`} className="ui-button ui-button-primary">
             Back to the listing
           </Link>
         }

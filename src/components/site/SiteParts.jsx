@@ -45,7 +45,7 @@ export function PageBanner({ current, title, accent, lede, image, dayNight = fal
   return (
     <header ref={banner} className="site-banner">
       <BannerPhoto image={image} dayNight={dayNight} />
-      <div className="container body">
+      <div className="ui-wrap body">
         <nav className="crumbs" aria-label="Breadcrumb">
           <Link viewTransition to="/">Home</Link>
           <ChevronRight size={14} aria-hidden="true" />

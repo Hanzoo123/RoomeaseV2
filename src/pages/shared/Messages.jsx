@@ -25,25 +25,25 @@ function dayLabel(iso) {
 
 function ConversationList({ conversations, activeId, role }) {
   return (
-    <ul className="list-unstyled mb-0">
+    <ul className="tw:list-none tw:pl-0 tw:mb-0">
       {conversations.map((item) => {
         const last = item.lastMessage
         return (
           <li key={item.id}>
-            <Link to={`/${role}/messages/${item.id}`} className={`conversation-item d-flex gap-3 px-3 py-3 text-reset-link ${item.id === activeId ? 'active' : ''}`} aria-current={item.id === activeId ? 'page' : undefined}>
+            <Link to={`/${role}/messages/${item.id}`} className={`conversation-item tw:flex tw:gap-4 tw:px-4 tw:py-4 text-reset-link ${item.id === activeId ? 'active' : ''}`} aria-current={item.id === activeId ? 'page' : undefined}>
               <Avatar className="avatar-soft" person={{ name: item.otherName, avatar: item.otherAvatar }} />
-              <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                <div className="d-flex align-items-baseline justify-content-between gap-2">
-                  <span className={`small text-truncate ${item.unread ? 'fw-bold' : 'fw-semibold'}`}>{item.otherName}</span>
-                  {last && <span className="text-2xs text-body-secondary flex-shrink-0">{timeAgo(last.date)}</span>}
+              <div className="tw:grow" style={{ minWidth: 0 }}>
+                <div className="tw:flex tw:items-baseline tw:justify-between tw:gap-2">
+                  <span className={`ui-small tw:truncate ${item.unread ? 'tw:font-bold' : 'tw:font-semibold'}`}>{item.otherName}</span>
+                  {last && <span className="text-2xs tw:text-muted tw:shrink-0">{timeAgo(last.date)}</span>}
                 </div>
-                <p className="text-xs text-body-secondary text-truncate mb-1">{item.listing?.name ?? item.listingName ?? 'Removed listing'}</p>
-                <div className="d-flex align-items-center gap-2">
-                  <p className={`text-xs text-truncate mb-0 flex-grow-1 ${item.unread ? 'text-body fw-medium' : 'text-body-secondary'}`}>{last ? last.text : 'No messages yet'}</p>
+                <p className="text-xs tw:text-muted tw:truncate tw:mb-1">{item.listing?.name ?? item.listingName ?? 'Removed listing'}</p>
+                <div className="tw:flex tw:items-center tw:gap-2">
+                  <p className={`text-xs tw:truncate tw:mb-0 tw:grow ${item.unread ? 'tw:text-ink tw:font-medium' : 'tw:text-muted'}`}>{last ? last.text : 'No messages yet'}</p>
                   {item.unread > 0 && (
                     <span className="count-badge">
                       {item.unread}
-                      <span className="visually-hidden"> unread</span>
+                      <span className="tw:sr-only"> unread</span>
                     </span>
                   )}
                 </div>
@@ -107,33 +107,33 @@ function Thread({ conversation, role }) {
   const listingLink = conversation.listing && (role === 'boarder' ? `/boarder/rooms/${conversation.listing.id}` : `/landlord/listings/${conversation.listing.id}`)
 
   return (
-    <div className="d-flex flex-column h-100">
-      <div className="d-flex align-items-center gap-3 px-3 py-2 border-bottom">
-        <Link to={`/${role}/messages`} className="btn btn-link text-body p-1 d-md-none" aria-label="Back to conversations">
+    <div className="tw:flex tw:flex-col tw:h-full">
+      <div className="tw:flex tw:items-center tw:gap-4 tw:px-4 tw:py-2 tw:border-b">
+        <Link to={`/${role}/messages`} className="ui-button ui-button-link tw:text-ink tw:p-1 tw:md:hidden" aria-label="Back to conversations">
           <ArrowLeft size={20} />
         </Link>
         <Avatar className="avatar-soft" person={{ name: conversation.otherName, avatar: conversation.otherAvatar }} />
         <div style={{ minWidth: 0 }}>
-          <p className="fw-semibold small mb-0">{conversation.otherName}</p>
+          <p className="tw:font-semibold ui-small tw:mb-0">{conversation.otherName}</p>
           {listingLink ? (
-            <Link to={listingLink} className="text-xs text-decoration-none text-truncate d-block">
+            <Link to={listingLink} className="text-xs tw:no-underline tw:truncate tw:block">
               {conversation.listing.name}
             </Link>
           ) : (
-            <span className="text-xs text-body-secondary">{conversation.listingName ?? 'Removed listing'}</span>
+            <span className="text-xs tw:text-muted">{conversation.listingName ?? 'Removed listing'}</span>
           )}
         </div>
       </div>
 
-      <div ref={scrollRef} className="flex-grow-1 overflow-y-auto px-3 py-3 bg-page" aria-live="polite">
+      <div ref={scrollRef} className="tw:grow tw:overflow-y-auto tw:px-4 tw:py-4 bg-page" aria-live="polite">
         {!ready ? (
-          <div className="d-flex justify-content-center my-5 text-body-secondary" aria-busy="true">
+          <div className="tw:flex tw:justify-center tw:my-12 tw:text-muted" aria-busy="true">
             <LoaderCircle size={20} className="spin" aria-label="Loading messages" />
           </div>
         ) : error ? (
-          <p className="small text-body-secondary text-center my-5">{error}</p>
+          <p className="ui-small tw:text-muted tw:text-center tw:my-12">{error}</p>
         ) : (
-          messageCount === 0 && <p className="small text-body-secondary text-center my-5">Say hello and ask anything about the room.</p>
+          messageCount === 0 && <p className="ui-small tw:text-muted tw:text-center tw:my-12">Say hello and ask anything about the room.</p>
         )}
         {messages.map((message, index) => {
           const mine = message.senderId === user.id
@@ -142,13 +142,13 @@ function Thread({ conversation, role }) {
           return (
             <div key={message.id}>
               {showDay && (
-                <p className="text-center my-3">
-                  <span className="badge rounded-pill bg-body text-body-secondary border fw-normal">{day}</span>
+                <p className="tw:text-center tw:my-4">
+                  <span className="ui-tag tw:rounded-full tw:bg-surface tw:text-muted tw:border tw:font-normal">{day}</span>
                 </p>
               )}
-              <div className={`d-flex mb-2 ${mine ? 'justify-content-end' : 'justify-content-start'}`}>
+              <div className={`tw:flex tw:mb-2 ${mine ? 'tw:justify-end' : 'tw:justify-start'}`}>
                 <div className={`bubble ${mine ? 'bubble-mine' : 'bubble-theirs'} ${opened?.has(message.id) === false ? 'bubble-in' : ''}`}>
-                  <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>
+                  <p className="tw:mb-1" style={{ whiteSpace: 'pre-wrap' }}>
                     {message.text}
                   </p>
                   <span className="bubble-time">{timeOnly.format(new Date(message.date))}</span>
@@ -159,13 +159,13 @@ function Thread({ conversation, role }) {
         })}
       </div>
 
-      <form onSubmit={send} className="d-flex align-items-end gap-2 p-2 border-top">
-        <label htmlFor="message-input" className="visually-hidden">
+      <form onSubmit={send} className="tw:flex tw:items-end tw:gap-2 tw:p-2 tw:border-t">
+        <label htmlFor="message-input" className="tw:sr-only">
           Message {conversation.otherName}
         </label>
         <textarea
           id="message-input"
-          className="form-control"
+          className="ui-field"
           rows={1}
           maxLength={1000}
           placeholder="Write a message…"
@@ -176,7 +176,7 @@ function Thread({ conversation, role }) {
           }}
           style={{ resize: 'none', maxHeight: '8rem' }}
         />
-        <button type="submit" className="btn btn-primary" disabled={!text.trim() || sending} aria-label="Send message">
+        <button type="submit" className="ui-button ui-button-primary" disabled={!text.trim() || sending} aria-label="Send message">
           {sending ? <LoaderCircle size={16} className="spin" /> : <Send size={16} />}
         </button>
       </form>
@@ -196,34 +196,34 @@ export default function Messages({ role }) {
     <div>
       <PageHeader title="Messages" subtitle={role === 'boarder' ? 'Chat with landlords about their rooms.' : 'Answer boarders’ questions about your listings.'} />
 
-      <div className="card overflow-hidden messages-shell">
+      <div className="ui-panel tw:overflow-hidden messages-shell">
         {conversations.length === 0 ? (
-          <div className="empty-state h-100 d-flex flex-column align-items-center justify-content-center text-center p-4">
+          <div className="empty-state tw:h-full tw:flex tw:flex-col tw:items-center tw:justify-center tw:text-center tw:p-6">
             <span className="icon-tile">
               <MessageCircle size={24} aria-hidden="true" />
             </span>
-            <p className="fw-semibold mt-3 mb-1">No messages yet</p>
-            <p className="small text-body-secondary mb-3" style={{ maxWidth: '22rem' }}>
+            <p className="tw:font-semibold tw:mt-4 tw:mb-1">No messages yet</p>
+            <p className="ui-small tw:text-muted tw:mb-4" style={{ maxWidth: '22rem' }}>
               {role === 'boarder' ? 'Open any room and tap “Message landlord” to ask a question.' : 'When a boarder messages you about a listing, it shows up here.'}
             </p>
             {role === 'boarder' && (
-              <Link to="/boarder/browse" className="btn btn-primary">
+              <Link to="/boarder/browse" className="ui-button ui-button-primary">
                 Browse rooms
               </Link>
             )}
           </div>
         ) : (
-          <div className="row g-0 h-100">
-            <div className={`col-md-4 border-end h-100 overflow-y-auto ${conversationId ? 'd-none d-md-block' : ''}`}>
+          <div className="ui-grid tw:gutter-0 tw:h-full">
+            <div className={`tw:md:w-1/3 tw:border-e tw:h-full tw:overflow-y-auto ${conversationId ? 'tw:hidden tw:md:block' : ''}`}>
               <ConversationList conversations={conversations} activeId={active?.id} role={role} />
             </div>
-            <div className={`col-md-8 h-100 ${conversationId ? '' : 'd-none d-md-block'}`}>
+            <div className={`tw:md:w-2/3 tw:h-full ${conversationId ? '' : 'tw:hidden tw:md:block'}`}>
               {active ? (
                 <Thread key={active.id} conversation={active} role={role} />
               ) : (
-                <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center text-body-secondary p-4">
-                  <MessageCircle size={32} className="mb-2" aria-hidden="true" />
-                  <p className="small mb-0">{conversationId ? 'This conversation no longer exists.' : 'Choose a conversation to read it.'}</p>
+                <div className="tw:h-full tw:flex tw:flex-col tw:items-center tw:justify-center tw:text-center tw:text-muted tw:p-6">
+                  <MessageCircle size={32} className="tw:mb-2" aria-hidden="true" />
+                  <p className="ui-small tw:mb-0">{conversationId ? 'This conversation no longer exists.' : 'Choose a conversation to read it.'}</p>
                 </div>
               )}
             </div>

@@ -34,10 +34,10 @@ export function ListingHeader({ listing, room, freeBeds }) {
           <span>{room ? listing.name : paths.isPublic ? 'All houses' : 'Browse rooms'}</span>
         </Link>
         <div>
-          <CopyButton text={shareUrl} icon={Link2} copiedMessage={room ? 'Room link copied.' : 'House link copied.'} className="btn btn-sm btn-outline-secondary">
+          <CopyButton text={shareUrl} icon={Link2} copiedMessage={room ? 'Room link copied.' : 'House link copied.'} className="ui-button ui-button-small ui-button-secondary">
             Copy link
           </CopyButton>
-          <FavoriteButton listing={listing} isFavorite={favorites.includes(listing.id)} onToggle={toggleFavorite} className="border" />
+          <FavoriteButton listing={listing} isFavorite={favorites.includes(listing.id)} onToggle={toggleFavorite} className="tw:border" />
         </div>
       </div>
       <h1 className="room-details-title">{room ? room.name : listing.name}</h1>
@@ -77,7 +77,7 @@ export function SectionNav({ sections, current }) {
 
 export function ListingFacts({ facts }) {
   return (
-    <dl className="room-details-facts mb-0" aria-label="At a glance">
+    <dl className="room-details-facts tw:mb-0" aria-label="At a glance">
       {facts.map(({ icon: Icon, label, value }) => (
         <div key={label} className="room-details-stat">
           <dt><Icon size={20} aria-hidden="true" />{label}</dt>
