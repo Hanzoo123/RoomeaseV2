@@ -129,11 +129,12 @@ JS;
 $resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', 'declined' => 'text-bg-danger', 'cancelled' => 'text-bg-secondary'];
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="app-main">
+  <div class="app-main directory">
     <!-- Content Header (Page header) -->
     <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Reports</h1>
+        <p class="text-muted mb-0 mt-1">Track occupancy, rent and reservation activity.</p>
       </div><!-- /.container-fluid -->
     </div>
     <!-- /.app-content-header -->
@@ -183,25 +184,25 @@ $resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', '
 
         <div class="row">
           <div class="col-lg-8">
-            <div class="card card-olive">
+            <div class="card report-chart">
               <div class="card-header"><h3 class="card-title">Reservation requests, last 6 months</h3></div>
               <div class="card-body"><div style="height: 260px"><canvas id="requestsChart"></canvas></div></div>
             </div>
           </div>
           <div class="col-lg-4">
-            <div class="card card-olive">
+            <div class="card report-chart">
               <div class="card-header"><h3 class="card-title">Rooms by type (live listings)</h3></div>
               <div class="card-body"><div style="height: 260px"><canvas id="typeChart"></canvas></div></div>
             </div>
           </div>
           <div class="col-lg-6">
-            <div class="card card-olive">
+            <div class="card report-chart">
               <div class="card-header"><h3 class="card-title">New accounts per month</h3><div class="card-tools"><span class="badge text-bg-light"><?php echo (int) $kpi['new_accounts']; ?> in the last 30 days</span></div></div>
               <div class="card-body"><div style="height: 220px"><canvas id="signupsChart"></canvas></div></div>
             </div>
           </div>
           <div class="col-lg-6">
-            <div class="card card-olive">
+            <div class="card report-chart">
               <div class="card-header"><h3 class="card-title">Live listings by area</h3></div>
               <div class="card-body"><div style="height: 220px"><canvas id="areaChart"></canvas></div></div>
             </div>
@@ -210,21 +211,18 @@ $resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', '
 
         <div class="row">
           <div class="col-lg-12">
-            <div class="card">
-              <div class="card-header bg-olive">
-                <h3 class="card-title"><?php echo e($reports[$report]); ?> report</h3>
-              </div>
-              <div class="card-header p-2">
-                <ul class="nav nav-pills">
+            <div class="card directory-card">
+              <div class="card-header directory-tabs">
+                <ul class="nav">
                   <?php foreach ($reports as $key => $label): ?>
-                  <li class="nav-item"><a class="nav-link <?php echo $key === $report ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=reports&report=<?php echo $key; ?>"><?php echo e($label); ?></a></li>
+                  <li class="nav-item"><a class="nav-link <?php echo $key === $report ? 'active' : ''; ?>" href="dashboard.php?page=reports&report=<?php echo $key; ?>"><?php echo e($label); ?></a></li>
                   <?php endforeach; ?>
                 </ul>
               </div>
               <div class="card-body">
-                <table id="example1" class="table table-bordered table-striped">
+                <table id="example1" class="table table-hover">
                   <?php if ($report === 'listings'): ?>
-                  <thead><tr><th>Boarding house</th><th>Landlord</th><th>Area</th><th>Rent</th><th>Rooms</th><th>Free slots</th><th>Status</th><th>Views</th><th>Rating</th></tr></thead>
+                  <thead><tr><th>Boarding house</th><th>Landlord</th><th>Area</th><th>Rent</th><th>Rooms</th><th>Free slots</th><th data-priority="3">Status</th><th>Views</th><th>Rating</th></tr></thead>
                   <tbody>
                   <?php foreach ($table as $b): $state = listing_status($b); ?>
                   <tr>
@@ -241,7 +239,7 @@ $resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', '
                   <?php endforeach; ?>
                   </tbody>
                   <?php elseif ($report === 'reservations'): ?>
-                  <thead><tr><th>Requested</th><th>Boarder</th><th>Boarding house</th><th>Room</th><th>Move-in</th><th>Status</th><th>Landlord note</th></tr></thead>
+                  <thead><tr><th>Requested</th><th>Boarder</th><th>Boarding house</th><th>Room</th><th>Move-in</th><th data-priority="3">Status</th><th>Landlord note</th></tr></thead>
                   <tbody>
                   <?php foreach ($table as $r): ?>
                   <tr>
@@ -256,7 +254,7 @@ $resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', '
                   <?php endforeach; ?>
                   </tbody>
                   <?php else: ?>
-                  <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th>Last sign-in</th></tr></thead>
+                  <thead><tr><th>Name</th><th class="min-tablet-l">Email</th><th class="min-tablet-l">Phone</th><th>Role</th><th data-priority="3">Status</th><th class="min-tablet-l">Joined</th><th class="min-tablet-l">Last sign-in</th></tr></thead>
                   <tbody>
                   <?php foreach ($table as $u): ?>
                   <tr>

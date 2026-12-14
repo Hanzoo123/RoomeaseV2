@@ -193,17 +193,33 @@ if (empty($toast_message) && ($flash = take_flash())) {
     <?php if ($page === 'inbox'): ?>
     <?php require 'includes/inbox_script.php'; ?>
     <?php else: ?>
-    $("#example1").DataTable({
-      "responsive": true, "lengthChange": false, "autoWidth": false, "order": [],
-      "buttons": [
-        { extend: "copy", exportOptions: textExportOptions },
-        { extend: "csv", exportOptions: textExportOptions },
-        { extend: "excel", exportOptions: textExportOptions },
-        { extend: "pdf", exportOptions: textExportOptions },
-        { extend: "print", exportOptions: printExportOptions },
-        "colvis"
+    const directory = $('#example1').DataTable({
+      responsive: true, autoWidth: false, order: [],
+      dom: '<"directory-tools"fB>t<"directory-footer"ip>',
+      language: {
+        search: '', searchPlaceholder: 'Search this list',
+        info: '_START_–_END_ of _TOTAL_', infoEmpty: '0 results',
+        infoFiltered: ' (from _MAX_)',
+        zeroRecords: 'No matches. Try a different search.',
+        emptyTable: 'No records in this view.'
+      },
+      buttons: [
+        {
+          extend: 'collection', text: '<i class="fas fa-download me-2"></i>Export',
+          autoClose: true, align: 'button-right',
+          buttons: ['copy', 'csv', 'excel', 'pdf', 'print'].map(extend => ({
+            extend, exportOptions: extend === 'print' ? printExportOptions : textExportOptions
+          }))
+        },
+        {
+          extend: 'colvis', text: '<i class="fas fa-columns me-2"></i>Columns',
+          align: 'button-right', columns: ':not(.no-export):not(:first-child)'
+        }
       ]
-    }).buttons().container().appendTo('#example1_wrapper .col-md-6:eq(0)');
+    })
+    const tools = directory.table().container().querySelector('.directory-tools')
+    tools.querySelector('input').setAttribute('aria-label', 'Search this list')
+    document.querySelector('.directory-tabs .active')?.setAttribute('aria-current', 'page')
     <?php endif; ?>
     <?php else: ?>
     $('#example2').DataTable({

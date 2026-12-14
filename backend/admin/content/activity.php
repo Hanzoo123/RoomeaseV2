@@ -13,11 +13,12 @@ $stmt->execute($group ? $actions : []);
 $entries = $stmt->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="app-main">
+  <div class="app-main directory">
     <!-- Content Header (Page header) -->
     <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Activity Log</h1>
+        <p class="text-muted mb-0 mt-1">Track sign-ins, listing decisions and account changes.</p>
       </div><!-- /.container-fluid -->
     </div>
     <!-- /.app-content-header -->
@@ -27,15 +28,12 @@ $entries = $stmt->fetchAll();
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-12">
-            <div class="card">
-              <div class="card-header bg-olive">
-                <h3 class="card-title">Approvals, removals, account changes and sign-ins</h3>
-              </div>
-              <div class="card-header p-2">
-                <ul class="nav nav-pills">
-                  <li class="nav-item"><a class="nav-link <?php echo $group === '' ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=activity">Everything</a></li>
+            <div class="card directory-card">
+              <div class="card-header directory-tabs">
+                <ul class="nav">
+                  <li class="nav-item"><a class="nav-link <?php echo $group === '' ? 'active' : ''; ?>" href="dashboard.php?page=activity">Everything</a></li>
                   <?php foreach (ACTIVITY_GROUPS as $key => $label): ?>
-                  <li class="nav-item"><a class="nav-link <?php echo $group === $key ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=activity&group=<?php echo $key; ?>"><?php echo e($label); ?></a></li>
+                  <li class="nav-item"><a class="nav-link <?php echo $group === $key ? 'active' : ''; ?>" href="dashboard.php?page=activity&group=<?php echo $key; ?>"><?php echo e($label); ?></a></li>
                   <?php endforeach; ?>
                 </ul>
               </div>
@@ -43,16 +41,16 @@ $entries = $stmt->fetchAll();
                 <?php if (count($entries) >= 1000): ?>
                 <p class="text-muted small">Showing the latest 1,000 entries<?php echo $group ? ' in this group' : ''; ?>. Older ones are still kept in the database.</p>
                 <?php endif; ?>
-                <table id="example1" class="table table-bordered table-striped">
+                <table id="example1" class="table table-hover">
                   <thead>
                   <tr>
-                    <th>When</th>
-                    <th>Who</th>
-                    <th>Role</th>
-                    <th>Action</th>
-                    <th>Target</th>
-                    <th>Detail</th>
-                    <th>IP address</th>
+                    <th data-priority="1">When</th>
+                    <th data-priority="2">Who</th>
+                    <th class="min-tablet-p">Role</th>
+                    <th data-priority="1">Action</th>
+                    <th class="min-tablet-l">Target</th>
+                    <th class="min-tablet-l">Detail</th>
+                    <th class="min-tablet-l">IP address</th>
                   </tr>
                   </thead>
                   <tbody>
