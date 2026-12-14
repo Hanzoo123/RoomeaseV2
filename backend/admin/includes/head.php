@@ -9,13 +9,17 @@
   <link rel="stylesheet" href="plugins/fontawesome-free/css/all.min.css">
   <!-- Theme style -->
   <link rel="stylesheet" href="dist/css/adminlte.min.css?v=4.10.5">
-  <!-- DataTables -->
+  <?php if ($hasTables): ?>
   <link rel="stylesheet" href="plugins/datatables-bs5/css/dataTables.bootstrap5.min.css">
   <link rel="stylesheet" href="plugins/datatables-responsive/css/responsive.bootstrap5.min.css">
+  <?php endif; ?>
+  <?php if ($hasExports): ?>
   <link rel="stylesheet" href="plugins/datatables-buttons/css/buttons.bootstrap5.min.css">
+  <?php endif; ?>
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
   <!-- RoomEase: accent colours, dark-mode touch-ups, bell, photo -->
-  <link rel="stylesheet" href="dist/css/roomease-admin.css?v=4">
+  <link rel="stylesheet" href="dist/css/roomease-admin.css?v=5">
+  <link rel="stylesheet" href="dist/css/dashboard-motion.css?v=1">
   <script src="dist/js/roomease-theme.js?v=4"></script>
 </head>

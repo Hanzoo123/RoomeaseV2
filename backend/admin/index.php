@@ -94,7 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
   <!-- RoomEase: the logo and accent colour -->
-  <link rel="stylesheet" href="dist/css/roomease-admin.css?v=4">
+  <link rel="stylesheet" href="dist/css/roomease-admin.css?v=5">
+  <link rel="stylesheet" href="dist/css/dashboard-motion.css?v=1">
 </head>
 <body class="login-page bg-body-tertiary">
 <div class="login-box">

@@ -1,0 +1,55 @@
+/* Use browser navigation so PHP redirects, history and normal form submissions stay intact. */
+@media (min-width: 992px) { html { scrollbar-gutter: stable; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  html { scroll-behavior: smooth; }
+  .app-main, .card {
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+  .sidebar-menu .nav-link, .app-content .nav-link, .small-box-footer {
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .app-header .nav-link, .app-main .btn {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 120ms ease;
+  }
+  .app-header .nav-link:active, .app-main .btn:active { scale: .97; }
+  .app-header .dropdown-menu.show { animation: admin-arrive 160ms ease-out; }
+
+  /* Keep the shell aligned while the content changes. On phones the
+     open menu overlays the page, so transition the whole view together. */
+  @media (min-width: 992px) {
+    .app-main { view-transition-name: admin-page; background-color: var(--bs-tertiary-bg); }
+    ::view-transition-old(root) { display: none; }
+    ::view-transition-new(root) { animation: none; }
+  }
+  @media (max-width: 991.98px) {
+    ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-new(root) { animation: admin-change 200ms ease-out both; mix-blend-mode: normal; }
+  }
+  ::view-transition-group(*) { animation-duration: 220ms; }
+  /* Never fade the previous dashboard over the sign-in screen. */
+  html:has(.login-page)::view-transition-old(*) { display: none; }
+  html:has(.login-page)::view-transition-new(root) { animation: admin-arrive 180ms ease-out; }
+  ::view-transition-group(admin-page) { animation: none; overflow: clip; }
+  ::view-transition-old(admin-page), ::view-transition-new(admin-page) {
+    object-fit: none;
+    object-position: left top;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(admin-page) { animation: none; }
+  ::view-transition-new(admin-page) { animation: admin-change 240ms cubic-bezier(.2,.75,.2,1) both; }
+
+  /* Browsers without navigation transitions still ease the content into place. */
+  @supports not selector(:active-view-transition) {
+    .app-content { animation: admin-arrive 200ms ease-out; }
+  }
+}
+
+@keyframes admin-arrive {
+  from { opacity: 0; translate: 0 7px; }
+}
+@keyframes admin-change {
+  from { opacity: 0; translate: 0 6px; }
+}

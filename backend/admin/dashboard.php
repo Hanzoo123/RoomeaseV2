@@ -72,6 +72,9 @@ if ($page === 'inbox' && isset($_GET['view']) && $_SERVER['REQUEST_METHOD'] === 
 $toast_message = '';
 $toast_type = '';
 $page_script = '';
+// Detail tables need sorting, but only report and directory pages export files.
+$hasExports = in_array($page, ['listings', 'accounts', 'inbox', 'reports', 'view_users', 'activity'], true);
+$hasTables = $hasExports || in_array($page, ['view_listing', 'view_account'], true);
 $counts = sidebar_counts($pdo);
 
 // This admin's saved look (theme and colour), photo and notifications.
@@ -87,6 +90,25 @@ $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name']
 <html lang="en" data-theme="<?php echo e($prefs['theme']); ?>" data-accent="<?php echo e($prefs['accent']); ?>">
 <?php require_once 'includes/head.php';?>
 <body class="layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary">
+<script>
+  // Restore the menu width before layout, including when switching between short and long pages.
+  const desktopMenu = window.matchMedia('(min-width: 992px)');
+  function restoreMenu() {
+    try {
+      const compact = sessionStorage.getItem('roomease.admin.compact') === '1';
+      document.body.classList.toggle('sidebar-collapse', !desktopMenu.matches || compact);
+      document.body.classList.remove('sidebar-open');
+    } catch { /* AdminLTE still handles the menu when storage is disabled. */ }
+  }
+  restoreMenu();
+  window.addEventListener('pagehide', () => {
+    if (!desktopMenu.matches) return;
+    try {
+      sessionStorage.setItem('roomease.admin.compact', document.body.classList.contains('sidebar-collapse') ? '1' : '0');
+    } catch { /* Storage is optional. */ }
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) restoreMenu(); });
+</script>
 <div class="app-wrapper">
 <?php
 require_once 'includes/navbar.php';
@@ -109,11 +131,13 @@ if (empty($toast_message) && ($flash = take_flash())) {
 <script src="plugins/jquery/jquery.min.js"></script>
 <!-- Bootstrap 5 -->
 <script src="plugins/bootstrap/js/bootstrap.bundle.min.js?v=5.3.8"></script>
-<!-- DataTables  & Plugins -->
+<?php if ($hasTables): ?>
 <script src="plugins/datatables/jquery.dataTables.min.js?v=5"></script>
 <script src="plugins/datatables-bs5/js/dataTables.bootstrap5.min.js?v=5"></script>
 <script src="plugins/datatables-responsive/js/dataTables.responsive.min.js?v=5"></script>
 <script src="plugins/datatables-responsive/js/responsive.bootstrap5.min.js?v=5"></script>
+<?php endif; ?>
+<?php if ($hasExports): ?>
 <script src="plugins/datatables-buttons/js/dataTables.buttons.min.js?v=5"></script>
 <script src="plugins/datatables-buttons/js/buttons.bootstrap5.min.js?v=5"></script>
 <script src="plugins/jszip/jszip.min.js"></script>
@@ -122,6 +146,7 @@ if (empty($toast_message) && ($flash = take_flash())) {
 <script src="plugins/datatables-buttons/js/buttons.html5.min.js?v=5"></script>
 <script src="plugins/datatables-buttons/js/buttons.print.min.js?v=5"></script>
 <script src="plugins/datatables-buttons/js/buttons.colVis.min.js?v=5"></script>
+<?php endif; ?>
 <?php if ($page === 'reports'): ?>
 <!-- ChartJS -->
 <script src="plugins/chart.js/Chart.min.js"></script>
@@ -133,7 +158,10 @@ if (empty($toast_message) && ($flash = take_flash())) {
 <script>
   toastr.options.escapeHtml = true;
 
-  $(function () {
+  <?php if ($hasTables): ?>
+  // Initialize before the first dashboard snapshot to avoid a jump when controls appear.
+  (function () {
+    <?php if ($hasExports): ?>
     var exportColumns = ':not(.no-export)';
 
     function cellText(cell) {
@@ -173,6 +201,7 @@ if (empty($toast_message) && ($flash = take_flash())) {
         "colvis"
       ]
     }).buttons().container().appendTo('#example1_wrapper .col-md-6:eq(0)');
+    <?php else: ?>
     $('#example2').DataTable({
       "paging": true,
       "lengthChange": false,
@@ -183,7 +212,9 @@ if (empty($toast_message) && ($flash = take_flash())) {
       "autoWidth": false,
       "responsive": true,
     });
-  });
+    <?php endif; ?>
+  })();
+  <?php endif; ?>
 </script>
 <script>
 $(document).ready(function() {

@@ -103,12 +103,6 @@ body { font-family: system-ui, sans-serif; }
   .small-box p { font-size: .82rem; }
   .dataTables_wrapper .pagination { flex-wrap: wrap; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .app-content { animation: admin-enter .25s ease-out; }
-  .card { transition: background-color .2s, border-color .2s; }
-}
-@keyframes admin-enter { from { opacity: .5; translate: 0 4px; } }
-
 /* ---------- top bar ---------- */
 .app-header .navbar-nav .nav-link { position: relative; }
 .theme-toggle .fa-sun { display: none; }
