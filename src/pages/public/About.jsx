@@ -33,7 +33,7 @@ function HowItWorks() {
 
   return (
     <section id="how-it-works">
-      <div className="info-heading">
+      <div className="info-heading reveal">
         <h2>How it works</h2>
         <div ref={tabs} className="pill-tabs" role="tablist" aria-label="How it works" onKeyDown={navigateTabs}>
           {Object.keys(STEPS).map((role) => (
@@ -47,7 +47,7 @@ function HowItWorks() {
       </div>
       {Object.entries(STEPS).map(([role, steps]) => (
         <div key={role} role="tabpanel" id={`steps-${role}`} aria-labelledby={`tab-${role}`} hidden={role !== audience} tabIndex={0}>
-          <ol className="info-steps">
+          <ol className="info-steps reveal-stagger">
             {steps.map(([title, body], i) => (
               <li key={title}>
                 <span aria-hidden="true">{i + 1}</span>
@@ -73,7 +73,7 @@ export default function About() {
         image={photo('pages/about-header')}
       />
       <div className="container info-page">
-        <section className="info-split">
+        <section className="info-split reveal-stagger">
           <div>
             <h2>Before you make the trip</h2>
             <p>A room near VSU might save you a morning commute. A place in Poblacion might put you closer to work. Either way, you need to know what’s open and what you’ll pay.</p>
@@ -83,7 +83,7 @@ export default function About() {
           <img src={photo('home/baybay')} alt="" loading="lazy" />
         </section>
         <HowItWorks />
-        <section className="info-panel">
+        <section className="info-panel reveal">
           <img src={photo('pages/about-story-2')} alt="" loading="lazy" />
           <div>
             <h2>What listing approval means</h2>
@@ -94,7 +94,7 @@ export default function About() {
         </section>
         <section>
           <h2>The RoomEase team</h2>
-          <ul className="info-team">
+          <ul className="info-team reveal-stagger">
             {TEAM.map((name) => {
               const words = name.split(' ')
               return (

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { prefersReducedMotion } from '../../hooks/useMotion'
 import useBrowseState from '../../hooks/useBrowseState'
 import { useSitePaths } from '../../context/SitePaths'
 import { distanceKm, formatDate, formatDistance, formatPeso, rentLabel, VSU_COORDS } from '../../data/mockData'
@@ -33,7 +34,7 @@ export default function ResultsMap({ listings, distanceOf, originLabel = 'VSU', 
   function selectFromMap(id) {
     if (id === 'me') return
     setSelectedId(id)
-    itemRefs.current[id]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    itemRefs.current[id]?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
   }
 
   return (

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useSmoothWheel } from '../../hooks/useMotion'
 import { Link } from 'react-router-dom'
 import { Building2, Check, Eye, EyeOff, Search } from 'lucide-react'
 import { ThemeToggle } from '../ui/feedback'
@@ -35,8 +36,10 @@ const PANEL_PHOTO = { boarder: 'pages/about-cta', landlord: 'pages/contact-heade
 // Split-screen frame shared by the sign-in and sign-up pages. Colors follow the selected role.
 export default function AuthShell({ role, children }) {
   const copy = PANEL_COPY[role]
+  const layout = useRef(null)
+  useSmoothWheel(layout)
   return (
-    <div data-theme={role} className="container-fluid site auth-site">
+    <div ref={layout} data-theme={role} className="container-fluid site auth-site">
       <div className="row min-vh-100">
         <aside className="col-lg-6 d-none d-lg-block auth-panel">
           <img src={photo(PANEL_PHOTO[role])} alt="" />
@@ -45,7 +48,7 @@ export default function AuthShell({ role, children }) {
             <Link to="/" className="site-logo" aria-label="RoomEase home">
               <Logo tone="light" />
             </Link>
-            <div style={{ maxWidth: '32rem' }}>
+            <div key={role} className="auth-intro" style={{ maxWidth: '32rem' }}>
               <span className="eyebrow">{ROLE_META[role].tagline}</span>
               <h1>{copy.heading} <em>{copy.accent}</em></h1>
               <p className="auth-lede">{copy.body}</p>

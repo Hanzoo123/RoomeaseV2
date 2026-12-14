@@ -89,14 +89,14 @@ function FeaturedList({ listings, ratingOf }) {
 
   if (!stacked) {
     return (
-      <div className="featured-grid">
+      <div className="featured-grid reveal-stagger">
         {listings.map((listing) => <FeaturedCard key={listing.id} listing={listing} rating={ratingOf(listing.id)} />)}
       </div>
     )
   }
 
   return (
-    <div className="featured-deck" role="group" aria-label="Featured rooms" aria-roledescription="carousel">
+    <div className="featured-deck reveal" role="group" aria-label="Featured rooms" aria-roledescription="carousel">
       <div className="featured-stack" data-step={direction} onTouchStart={begin} onTouchEnd={finish}
         onTouchCancel={() => { start.current = null }}>
         {listings.map((listing, i) => {
@@ -155,7 +155,7 @@ export default function FeaturedRooms({ listings, ratingOf }) {
   const rated = listings.length >= 3 && picks.every((listing) => ratingOf(listing.id).count > 0)
   return (
     <section id="rooms" className="home-block container featured-rooms" aria-labelledby="featured-heading">
-      <div className="home-heading">
+      <div className="home-heading reveal">
         <h2 id="featured-heading">{rated ? 'Top-rated houses' : 'Available now'}</h2>
         <Link viewTransition to="/rooms?available=1&sort=rating#room-results">View all <ArrowRight size={18} /></Link>
       </div>

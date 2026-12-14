@@ -158,7 +158,7 @@ function ContactForm() {
 
 function HelpLinks() {
   return (
-    <aside className="support-options" aria-labelledby="support-options-heading">
+    <aside className="support-options reveal" aria-labelledby="support-options-heading">
       <h2 id="support-options-heading">Other ways to get help</h2>
       <div>
         <Mail aria-hidden="true" />
@@ -203,7 +203,7 @@ function Questions() {
         {FAQS.map(([question, answer], index) => {
           const expanded = open === index
           return (
-            <div className="support-question" key={question}>
+            <div className="support-question reveal" key={question}>
               <h3>
                 <button type="button" aria-expanded={expanded} aria-controls={`contact-faq-${index}`} onClick={() => setOpen(expanded ? -1 : index)}>
                   {question}

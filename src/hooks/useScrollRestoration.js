@@ -20,6 +20,9 @@ function load() {
 
 // History entry key -> how far down it was scrolled. Kept for the tab's lifetime (also across a reload).
 const positions = load()
+// React Router reuses "default" for fresh document visits. A direct visit in this tab
+// mustn't inherit another URL's position, but reload and history traversal should.
+if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') positions.delete('default')
 
 function persist() {
   try {
@@ -124,7 +127,7 @@ export function useScrollRestoration() {
     }
 
     const restoreKey = navigationType === 'POP' ? key : state?.restoreScrollKey
-    if (hash) {
+    if (hash && !positions.has(restoreKey)) {
       const id = decodeURIComponent(hash.slice(1))
       const smooth = samePage && navigationType === 'PUSH' && !prefersReducedMotion()
       // Wait for the section to exist: its page may still be loading.

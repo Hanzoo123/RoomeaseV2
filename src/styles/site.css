@@ -866,43 +866,53 @@
 }
 
 /* ---------- Motion: scroll reveal, parallax, progress, back to top ---------- */
-/* The banner text deliberately has no intro animation: animating the page's largest text pushed the
-   measured LCP from ~0.7s to ~1.65s on a throttled phone (the browser only counts the text as painted
-   once its animation settles). Reveal below only touches blocks lower down the page. */
-/* .reveal blocks, and the children of .reveal-stagger, start hidden and fade up when they scroll
-   into view (useScrollReveal adds .is-in). They use `translate`, not `transform`, so cards that
-   already tilt or lift on hover are left alone. Only when motion is allowed: otherwise they just show. */
+/* Keep above-the-fold text visible immediately. Only animate elements entering from below. */
 @media (prefers-reduced-motion: no-preference) {
-  .reveal:not(.is-in),
-  .reveal-stagger:not(.is-in) > * {
-    opacity: 0;
+  html:has(.landing, .auth-site) { scroll-behavior: smooth; }
+
+  .reveal.is-in, .reveal-stagger > .is-in {
+    animation: reveal-up .5s cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .reveal-stagger > .is-in:nth-child(2) { animation-delay: 50ms; }
+  .reveal-stagger > .is-in:nth-child(3) { animation-delay: 100ms; }
+  .reveal-stagger > .is-in:nth-child(n + 4) { animation-delay: 140ms; }
+  .room-results-grid > .is-in:nth-child(3n + 1) { animation-delay: 0s; }
+  .room-results-grid > .is-in:nth-child(3n + 2) { animation-delay: 50ms; }
+  .room-results-grid > .is-in:nth-child(3n) { animation-delay: 100ms; }
+  .landing .is-in:is(:focus-within, :target) { animation: none; }
+
+  .site-menu { animation: menu-in .22s ease-out; }
+  .auth-intro, .auth-card { animation: fade-up .36s ease-out backwards; }
+  .featured-quotes figure[aria-hidden="false"] { animation: fade-up .32s ease-out; }
+
+  @media (max-width: 767.98px) {
+    .landing .reveal-stagger > .is-in { animation-delay: 0s; }
+    .landing .home-types > .is-in:nth-child(even) { animation-delay: 50ms; }
   }
 
-  .reveal.is-in,
-  .reveal-stagger.is-in > * {
-    animation: reveal-up 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
-  }
-
-  .reveal-stagger.is-in > :nth-child(2) { animation-delay: 0.09s; }
-  .reveal-stagger.is-in > :nth-child(3) { animation-delay: 0.18s; }
-  .reveal-stagger.is-in > :nth-child(4) { animation-delay: 0.27s; }
-  .reveal-stagger.is-in > :nth-child(5) { animation-delay: 0.36s; }
-  .reveal-stagger.is-in > :nth-child(n + 6) { animation-delay: 0.45s; }
-
-  html:has(.landing) {
-    scroll-behavior: smooth;
+  @media (hover: hover) and (pointer: fine) {
+    .landing :is(.home-type, .featured-card, .list-card, .home-map) {
+      transition: translate .32s ease, box-shadow .32s ease;
+    }
+    .landing :is(.home-type, .featured-card, .list-card, .home-map):hover {
+      translate: 0 -3px;
+      box-shadow: 0 10px 26px rgb(5 25 55 / 13%);
+    }
+    .landing :is(.home-heading a, .home-area, .info-type, .support-options a) svg:last-child {
+      transition: translate .25s ease;
+    }
+    .landing :is(.home-heading a, .home-area, .info-type, .support-options a):hover svg:last-child {
+      translate: 3px 0;
+    }
   }
 }
 
 @keyframes reveal-up {
-  from {
-    opacity: 0;
-    translate: 0 26px;
-  }
+  from { opacity: .18; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
-/* The banner photo is taller than the banner and anchored to its bottom edge; useBannerParallax
-   slides it down as the page scrolls, which reaches the top edge exactly when the banner leaves. */
+/* The image has room to drift while the banner is visible. */
 .hero-image > img {
   top: auto;
   bottom: 0;
@@ -953,6 +963,18 @@
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
+}
+
+@supports (animation-timeline: scroll(root)) and (animation-duration: auto) {
+  .scroll-progress {
+    animation: page-progress auto linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes page-progress {
+    from { transform: scaleX(0); opacity: 0; }
+    1% { opacity: 1; }
+    to { transform: scaleX(1); opacity: 1; }
+  }
 }
 
 .to-top {

@@ -47,11 +47,11 @@ function RoomTypes({ types }) {
   if (types.length < 2) return null
   return (
     <section id="room-types" className="home-block container">
-      <div className="home-heading">
+      <div className="home-heading reveal">
         <h2>Browse by room type</h2>
         <Link viewTransition to="/rooms#room-results">All rooms <ArrowRight size={18} /></Link>
       </div>
-      <div className="home-types">
+      <div className="home-types reveal-stagger">
         {types.map(({ name, rent }) => (
           <Link viewTransition className="home-type" key={name}
             to={`/rooms?roomType=${encodeURIComponent(name)}&available=1&sort=price-asc#room-results`}>
@@ -69,7 +69,7 @@ function Areas({ areas }) {
   if (!areas.length) return null
   const path = (area) => `/rooms?location=${encodeURIComponent(area)}&available=1&sort=price-asc#room-results`
   return (
-    <section id="areas" className="home-block container home-areas">
+    <section id="areas" className="home-block container home-areas reveal-stagger">
       <div>
         <h2>Explore by area</h2>
         <p>Starting rents for rooms with open beds in Baybay City.</p>
@@ -107,7 +107,7 @@ function Guide({ listings }) {
     .slice(0, 3)
   return (
     <section className="home-block container">
-      <div className="home-guide">
+      <div className="home-guide reveal">
         <div>
           <ShieldCheck size={30} aria-hidden="true" />
           <h2>Before you move in</h2>
@@ -149,7 +149,7 @@ export default function Landing() {
       )}
       <Guide listings={listingsError ? [] : publicListings} />
       {!user && (
-        <div className="home-owner container">
+        <div className="home-owner container reveal">
           <span>Have a room to rent?</span>
           <Link viewTransition to="/signup" state={{ role: 'landlord' }}>List your property <ArrowUpRight size={18} /></Link>
         </div>

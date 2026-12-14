@@ -19,7 +19,7 @@ function RoomGuide() {
   const { types } = homeInventory(publicListings, ratingOf)
 
   return (
-    <section id="room-types" className="info-split">
+    <section id="room-types" className="info-split reveal-stagger">
       <img src={photo('home/double-sharing')} alt="" loading="lazy" />
       <div>
         <h2>Compare room types</h2>
@@ -57,7 +57,7 @@ export default function Services() {
       <div className="container info-page">
         <section>
           <h2>How to find a room</h2>
-          <ol className="info-steps">
+          <ol className="info-steps reveal-stagger">
             <li>
               <MapPin aria-hidden="true" />
               <h3>Choose an area</h3>
@@ -81,7 +81,7 @@ export default function Services() {
           </ol>
         </section>
         <RoomGuide />
-        <section className="info-panel">
+        <section className="info-panel reveal">
           <div>
             <h2>For landlords</h2>
             <p>Add your rooms, photos, rent and house rules. Once an administrator approves your listing, boarders can find it in search.</p>

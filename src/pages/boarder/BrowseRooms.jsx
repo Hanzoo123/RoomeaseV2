@@ -323,7 +323,7 @@ export default function BrowseRooms() {
           <ResultsMap listings={results} distanceOf={distanceOf} originLabel={origin.label} myLocation={filters.from === 'me' ? position : null} />
         </Suspense>
       ) : results.length > 0 ? (
-        <div className="room-results-grid stagger">
+        <div className={`room-results-grid ${paths.isPublic ? 'reveal-stagger' : 'stagger'}`}>
           {results.map((listing) => (
             <div key={listing.id}>
               <RoomListCard
