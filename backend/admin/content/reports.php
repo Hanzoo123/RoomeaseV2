@@ -143,41 +143,33 @@ $resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', '
     <!-- Main content -->
     <div class="app-content">
       <div class="container-fluid">
-        <div class="row">
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="info-box">
-              <span class="info-box-icon bg-olive"><i class="fas fa-home"></i></span>
-              <div class="info-box-content">
-                <span class="info-box-text">Live listings</span>
-                <span class="info-box-number"><?php echo (int) $kpi['live']; ?></span>
-              </div>
+        <div class="report-metrics">
+          <div class="info-box">
+            <span class="info-box-icon bg-olive"><i class="fas fa-home"></i></span>
+            <div class="info-box-content">
+              <span class="info-box-text">Live listings</span>
+              <span class="info-box-number"><?php echo (int) $kpi['live']; ?></span>
             </div>
           </div>
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="info-box">
-              <span class="info-box-icon text-bg-info"><i class="fas fa-bed"></i></span>
-              <div class="info-box-content">
-                <span class="info-box-text">Slots taken</span>
-                <span class="info-box-number"><?php echo $occupancy; ?>% <small>(<?php echo (int) $kpi['taken']; ?> of <?php echo (int) $kpi['capacity']; ?>)</small></span>
-              </div>
+          <div class="info-box">
+            <span class="info-box-icon text-bg-info"><i class="fas fa-bed"></i></span>
+            <div class="info-box-content">
+              <span class="info-box-text">Slots taken</span>
+              <span class="info-box-number"><?php echo $occupancy; ?>% <small>(<?php echo (int) $kpi['taken']; ?> of <?php echo (int) $kpi['capacity']; ?>)</small></span>
             </div>
           </div>
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="info-box">
-              <span class="info-box-icon text-bg-warning"><i class="fas fa-wallet"></i></span>
-              <div class="info-box-content">
-                <span class="info-box-text">Average monthly rent</span>
-                <span class="info-box-number"><?php echo $kpi['avg_rent'] ? peso($kpi['avg_rent']) : '—'; ?></span>
-              </div>
+          <div class="info-box">
+            <span class="info-box-icon text-bg-warning"><i class="fas fa-wallet"></i></span>
+            <div class="info-box-content">
+              <span class="info-box-text">Average monthly rent</span>
+              <span class="info-box-number"><?php echo $kpi['avg_rent'] ? peso($kpi['avg_rent']) : '—'; ?></span>
             </div>
           </div>
-          <div class="col-md-3 col-sm-6 col-12">
-            <div class="info-box">
-              <span class="info-box-icon text-bg-danger"><i class="fas fa-calendar-check"></i></span>
-              <div class="info-box-content">
-                <span class="info-box-text">Requests this month</span>
-                <span class="info-box-number"><?php echo (int) $kpi['requests_month']; ?> <small>(<?php echo $kpi['approval_rate'] !== null ? round($kpi['approval_rate'] * 100) : 0; ?>% approved overall)</small></span>
-              </div>
+          <div class="info-box">
+            <span class="info-box-icon text-bg-danger"><i class="fas fa-calendar-check"></i></span>
+            <div class="info-box-content">
+              <span class="info-box-text">Requests this month</span>
+              <span class="info-box-number"><?php echo (int) $kpi['requests_month']; ?> <small>(<?php echo $kpi['approval_rate'] !== null ? round($kpi['approval_rate'] * 100) : 0; ?>% approved overall)</small></span>
             </div>
           </div>
         </div>
