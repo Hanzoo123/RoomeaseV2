@@ -1,7 +1,7 @@
 <?php
 // A Bootstrap modal that asks for a reason before rejecting, removing or deactivating.
 // The button that opens it sets data-id and data-name (see the script in dashboard.php).
-function reason_modal($id, $title, $intro, $action, $actionField, $confirmLabel, $suggestions)
+function reason_modal($id, $title, $intro, $action, $actionField, $confirmLabel, $suggestions, $draft = '')
 {
   $return = $_SERVER['REQUEST_URI'] ?? '';
   ?>
@@ -18,6 +18,11 @@ function reason_modal($id, $title, $intro, $action, $actionField, $confirmLabel,
         </div>
         <div class="modal-body">
           <p class="text-muted"><?php echo e($intro); ?></p>
+          <?php if ($draft !== ''): ?>
+          <button type="button" class="btn btn-sm bg-olive mb-3" data-review-draft="<?php echo e($draft); ?>">
+            <i class="fas fa-list-ul me-1" aria-hidden="true"></i> Draft from checklist
+          </button>
+          <?php endif; ?>
           <p class="mb-1"><small>Common reasons:</small></p>
           <div class="mb-3">
             <?php foreach ($suggestions as $text): ?>
@@ -39,14 +44,14 @@ function reason_modal($id, $title, $intro, $action, $actionField, $confirmLabel,
   <?php
 }
 
-function listing_reason_modals()
+function listing_reason_modals($draft = '')
 {
   reason_modal('rejectModal', 'Send back', 'The landlord sees this reason on their listing. Once they fix it and save, it comes back to the review queue.', 'reject', 'listing_action', 'Send back for changes', [
     'Please add the full street address, so boarders can find the house.',
     'Please add at least one photo of a room.',
     'The rent looks wrong. Please check the monthly amount.',
     'Please list which bills are included in the rent.',
-  ]);
+  ], $draft);
   reason_modal('removeModal', 'Remove', 'The listing is hidden from boarders but kept, so it can be restored. The landlord is told why.', 'remove', 'listing_action', 'Remove listing', [
     'Reported as no longer renting rooms.',
     'The photos are not of this property.',

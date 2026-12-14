@@ -46,17 +46,8 @@ $rules = array_filter(array_map('trim', explode("\n", (string) $listing['house_r
 $rents = array_column($rooms, 'monthly_rent');
 $address = trim((string) $listing['address']);
 
-// What an admin checks before approving. A miss is a warning, not a blocker.
-$checklist = [
-  ['Full street address', mb_strlen($address) >= 8 && mb_strtolower($address) !== mb_strtolower($listing['area'])],
-  ['At least one photo', count($photos) > 0],
-  ['Description of 40+ characters', mb_strlen(trim((string) $listing['description'])) >= 40],
-  ['Rent between ₱500 and ₱15,000', $rents && min($rents) >= 500 && max($rents) <= 15000],
-  ['At least one room', count($rooms) > 0],
-  ['Bills included are listed', count($utilities) > 0],
-  ['House rules are listed', count($rules) > 0],
-  ['Map pin set', $listing['latitude'] !== null && $listing['longitude'] !== null],
-];
+require_once __DIR__ . '/../includes/review_checks.php';
+$checklist = review_checks($listing, $rents ? min($rents) : null, $rents ? max($rents) : null, $photos, $utilities);
 $passed = count(array_filter(array_column($checklist, 1)));
 $yesNo = function ($value) {
   return $value === null ? 'Not stated' : ($value ? 'Allowed' : 'Not allowed');
@@ -73,7 +64,11 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
           <small class="text-muted">Submitted <?php echo e(nice_date($listing['submitted_at'] ?? $listing['created_at'], true)); ?><?php echo $listing['moderated_at'] ? ' · last reviewed ' . e(nice_date($listing['moderated_at'])) : ''; ?></small>
         </div>
         <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
+          <?php if (($_GET['from'] ?? '') === 'queue'): ?>
+          <a href="dashboard.php?page=dashboard#review-queue" class="btn btn-outline-secondary btn-sm mb-1"><i class="fas fa-arrow-left"></i> Review queue</a>
+          <?php else: ?>
           <a href="dashboard.php?page=listings&status=<?php echo e($state['key']); ?>" class="btn btn-outline-secondary btn-sm mb-1"><i class="fas fa-arrow-left"></i> Back</a>
+          <?php endif; ?>
           <?php echo listing_buttons($listing); ?>
         </div>
       </div>
@@ -286,4 +281,4 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
     </div>
   </div>
 </div>
-<?php listing_reason_modals(); ?>
+<?php listing_reason_modals($state['key'] === 'review' ? review_feedback($checklist) : ''); ?>

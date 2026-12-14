@@ -226,6 +226,11 @@ $(document).ready(function() {
         $(this).find('.target-name').text(button.attr('data-name'));
         $(this).find('textarea').val('');
     });
+    $('[data-review-draft]').on('click', function () {
+        const reason = $(this).closest('.modal').find('textarea');
+        if (reason.val().trim() && !confirm('Replace your current reason with the checklist draft?')) return;
+        reason.val(this.dataset.reviewDraft).attr('rows', 6).focus();
+    });
     $('.quick-reason').on('click', function () {
         $(this).closest('.modal').find('textarea').val($(this).text().trim()).focus();
     });
