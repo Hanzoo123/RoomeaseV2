@@ -1,280 +1,160 @@
 import { useEffect, useState } from 'react'
-import { useBannerParallax } from '../hooks/useMotion'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, CalendarCheck, Star } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight, Map, MapPin, Search, ShieldCheck } from 'lucide-react'
+import { useBannerParallax } from '../hooks/useMotion'
 import { fetchReviewHighlights } from '../api/reviews'
 import { USE_API } from '../config/api'
 import { useData } from '../context/DataContext'
-import { lowestAvailableRoom } from '../data/rooms'
-import { formatPeso, LOCATIONS } from '../data/mockData'
-import StreetArt from '../components/illustrations/StreetArt'
-import FeaturedRooms from '../components/site/FeaturedRooms'
-import { ArrowLink, BannerPhoto, CountUp, Dots, Eyebrow, PillLink, photo } from '../components/site/SiteParts'
-import { CtaCard, Gallery, ServiceCards, WhyChoose } from '../components/site/Sections'
-import { Stars } from '../components/reviews/Stars'
+import { useAuth } from '../context/AuthContext'
+import { formatPeso } from '../data/mockData'
+import { homeInventory } from '../data/homeInventory'
+import { ListingsError, ListingsLoading } from '../components/listings/ListingsStatus'
+import { BannerPhoto, photo } from '../components/site/SiteParts'
+import FeaturedRooms, { ReviewSpotlight } from '../components/site/FeaturedRooms'
 import HeroSearch from '../components/site/HeroSearch'
+import '@fontsource/dm-serif-display/latin-400-italic.css'
+import '../styles/home.css'
 
-function Hero({ stats }) {
+function Hero() {
   const banner = useBannerParallax()
   return (
     <header ref={banner} className="site-banner home-hero">
       <BannerPhoto image={photo('pages/home-day-night')} dayNight />
       <div className="container body">
-        <Eyebrow>Boarding houses in Baybay City, Leyte</Eyebrow>
-        <h1>
-          Find a <span>boarding house</span> that feels like <span>home.</span>
-        </h1>
-        <p className="lede">Compare rooms near VSU and the town center, read reviews from real boarders, and reserve online in minutes.</p>
-        <div className="d-flex flex-wrap gap-3 mt-4">
-          <PillLink to="/rooms" arrow>
-            Find a place to stay
-          </PillLink>
-          <PillLink to="/signup" variant="light">
-            Get started
-          </PillLink>
-        </div>
+        <h1>Find your room in<br /><em>Baybay City</em></h1>
+        <p className="lede">Compare rent, room types and open beds in boarding houses near VSU and around town.</p>
         <HeroSearch />
-        <p className="hero-proof">
-          <Star size={16} fill="currentColor" aria-hidden="true" />
-          <strong>{stats.rating.toFixed(1)}</strong> average rating <span aria-hidden="true">·</span> <strong>{stats.reviews}</strong> verified reviews <span aria-hidden="true">·</span> Free for boarders
-        </p>
+        <nav className="home-shortcuts" aria-label="Quick searches">
+          <span>Quick searches</span>
+          <Link viewTransition to="/rooms?sort=nearest&from=vsu&available=1#room-results">Closest to VSU</Link>
+          <Link viewTransition to="/rooms?max=3000&available=1#room-results">Up to ₱3,000</Link>
+          <Link viewTransition to="/rooms?view=map#room-results"><Map size={16} /> Map view</Link>
+        </nav>
       </div>
     </header>
   )
 }
 
-function Stat({ label, children }) {
-  return (
-    <div className="col-6 col-lg-3">
-      <p className="stat-num">{children}</p>
-      <p className="stat-label">{label}</p>
-    </div>
-  )
+// Category illustrations are never used as property photos.
+const typeImages = {
+  'Single Room': 'home/single-room',
+  'Private Room': 'home/private-room',
+  'Double Sharing': 'home/double-sharing',
+  'Bed Spacer': 'home/bed-spacer',
+  Dormitory: 'room-types/dormitory',
 }
 
-function StatsBand({ stats, shown }) {
+function RoomTypes({ types }) {
+  if (types.length < 2) return null
   return (
-    <section aria-label="RoomEase in numbers" className="s-dark stats-band">
-      <div className="container">
-        <div className="row g-4 text-center reveal-stagger">
-          <Stat label="Approved boarding houses">
-            <CountUp value={shown(stats.houses)} />
-          </Stat>
-          <Stat label="Rooms available now">
-            <CountUp value={shown(stats.rooms)} />
-          </Stat>
-          <Stat label="Lowest rent with a free slot">
-            <CountUp value={Number.isFinite(stats.lowestOpen) ? stats.lowestOpen : '—'} format={formatPeso} />
-          </Stat>
-          <Stat label="Verified reviews">
-            <CountUp value={stats.reviews} />
-          </Stat>
-        </div>
+    <section id="room-types" className="home-block container">
+      <div className="home-heading">
+        <h2>Browse by room type</h2>
+        <Link viewTransition to="/rooms#room-results">All rooms <ArrowRight size={18} /></Link>
+      </div>
+      <div className="home-types">
+        {types.map(({ name, rent }) => (
+          <Link viewTransition className="home-type" key={name}
+            to={`/rooms?roomType=${encodeURIComponent(name)}&available=1&sort=price-asc#room-results`}>
+            <img src={photo(typeImages[name])} alt="" />
+            <strong>{name}</strong>
+            <span>{rent > 0 ? `From ${formatPeso(rent)} / month` : 'See available rooms'}</span>
+          </Link>
+        ))}
       </div>
     </section>
   )
 }
 
-function About({ openRooms, ready }) {
+function Areas({ areas }) {
+  if (!areas.length) return null
+  const path = (area) => `/rooms?location=${encodeURIComponent(area)}&available=1&sort=price-asc#room-results`
   return (
-    <section className="s-pad pt-0">
-      <div className="container">
-        <div className="row gy-5 gx-lg-5 align-items-center">
-          <div className="col-lg-6 reveal">
-            <div className="about-collage">
-              <div className="ac-back">
-                <img src={photo('pages/about-story-1')} alt="" loading="lazy" />
-              </div>
-              <div className="frame ac-front">
-                <img src={photo('pages/about-story-2')} alt="" loading="lazy" />
-                <Dots style={{ top: '1.25rem', right: '1.25rem', width: '105px', height: '84px', ['--site-dot']: 'rgba(255,255,255,.85)' }} />
-              </div>
-              <div className="ac-card">
-                <p className="stat-num small-num">16 of 19</p>
-                <p className="mb-0">boarders we surveyed had made a trip for no free room</p>
-              </div>
-            </div>
-          </div>
-          <div className="col-lg-6 position-relative reveal">
-            <Dots style={{ top: '-3rem', right: '2rem' }} />
-            <Eyebrow>Why RoomEase</Eyebrow>
-            <h2 className="s-title">We show you the room, and the answers, before you go.</h2>
-            <p className="lede-muted mt-4">
-              Every listing carries its rent, house rules and open slots, so a trip is only worth making when a room is actually free{ready && openRooms > 0 ? `. Right now ${openRooms} rooms are open` : ''}.
-            </p>
-            <ul className="icon-lines">
-              <li>
-                <BadgeCheck size={30} aria-hidden="true" />
-                <span>Every listing is reviewed by an admin first</span>
-              </li>
-              <li>
-                <CalendarCheck size={30} aria-hidden="true" />
-                <span>Open slots updated by the landlords themselves</span>
-              </li>
-            </ul>
-            <PillLink to="/about" arrow>
-              More about us
-            </PillLink>
-          </div>
-        </div>
+    <section id="areas" className="home-block container home-areas">
+      <div>
+        <h2>Explore by area</h2>
+        <p>Starting rents for rooms with open beds in Baybay City.</p>
+        {areas.map(({ name, count, rent }) => (
+          <Link viewTransition className="home-area" key={name} to={path(name)}>
+            <MapPin size={19} aria-hidden="true" />
+            <span><strong>{name}</strong><small>{count} {count === 1 ? 'house' : 'houses'}</small></span>
+            {rent > 0 && <span>From {formatPeso(rent)}/mo</span>}
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        ))}
       </div>
+      <Link viewTransition className="home-map" to="/rooms?view=map&available=1#room-results">
+        <img src={photo('home/baybay')} alt="" loading="lazy" />
+        <span><Map size={17} /> See houses on map</span>
+      </Link>
     </section>
   )
 }
 
-function Services() {
+function Guide({ listings }) {
+  const { reviews } = useData()
+  const [quotes, setQuotes] = useState([])
+  useEffect(() => {
+    if (!USE_API) return
+    let current = true
+    fetchReviewHighlights().then((result) => {
+      if (current && result.ok) setQuotes(result.reviews)
+    })
+    return () => { current = false }
+  }, [])
+  const highlights = (USE_API ? quotes : reviews)
+    .map((review) => ({ review, listing: listings.find((house) => house.id === review.listingId) }))
+    .filter(({ listing, review }) => listing && review.comment?.trim())
+    .slice(0, 3)
   return (
-    <section className="s-pad pt-0 position-relative">
-      <Dots style={{ top: '-1rem', left: '18%' }} />
-      <div className="container">
-        <div className="text-center mb-5 reveal">
-          <Eyebrow>What you can do</Eyebrow>
-          <h2 className="s-title">Everything in one place</h2>
+    <section className="home-block container">
+      <div className="home-guide">
+        <div>
+          <ShieldCheck size={30} aria-hidden="true" />
+          <h2>Before you move in</h2>
+          <p>Compare up to three houses side by side. Check what rent covers and ask the landlord about deposits and house rules before sending a request.</p>
+          <p>It’s free to send a request. Your stay is confirmed once the landlord approves it.</p>
+          <Link viewTransition to="/services">How RoomEase works <ArrowRight size={17} /></Link>
         </div>
-        <ServiceCards />
-        <p className="text-center mt-5 mb-0 d-flex flex-wrap justify-content-center align-items-center gap-3 reveal">
-          <span className="eyebrow m-0" style={{ color: 'var(--ink)' }}>
-            See all of our services
-          </span>
-          <ArrowLink to="/services">Learn more</ArrowLink>
-        </p>
-      </div>
-    </section>
-  )
-}
-
-function Testimonials({ items, listingById }) {
-  if (items.length === 0) return null
-  const initials = (name) =>
-    name
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-  return (
-    <section id="reviews" className="s-dark s-pad position-relative">
-      <Dots style={{ top: '3rem', left: '52%', ['--site-dot']: 'rgba(255,255,255,.35)' }} />
-      <div className="container">
-        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5 reveal">
-          <div>
-            <Eyebrow>What boarders say</Eyebrow>
-            <h2 className="s-title">Words from our boarders</h2>
-          </div>
-          <ArrowLink to="/rooms">Find a room</ArrowLink>
-        </div>
-        <div className="testi-stage">
-          <div className="testi-photos reveal" aria-hidden="true">
-            <img src={photo('room-types/private-room')} alt="" loading="lazy" />
-            <img src={photo('pages/about-story-1')} alt="" loading="lazy" />
-          </div>
-          <div className="testi-cards reveal-stagger">
-            {items.slice(0, 2).map((item) => (
-              <figure key={item.id} className="testi-card">
-                <Stars value={item.rating} size={18} className="testi-stars" />
-                <blockquote>
-                  <p>“{item.comment}”</p>
-                </blockquote>
-                <figcaption>
-                  <span className="testi-avatar">{initials(item.name)}</span>
-                  <span>
-                    <strong>{item.name}</strong>
-                    <span>{listingById(item.listingId)?.name}</span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function Areas({ listings, ready }) {
-  return (
-    <section id="areas" className="s-pad pt-0 position-relative">
-      <Dots style={{ top: '-1rem', left: '38%' }} />
-      <div className="container">
-        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-5 reveal">
-          <div>
-            <Eyebrow>Areas</Eyebrow>
-            <h2 className="s-title">Popular places to stay</h2>
-          </div>
-          <ArrowLink to="/rooms">All areas</ArrowLink>
-        </div>
-        <div className="row g-4 reveal-stagger">
-          {LOCATIONS.map((location) => {
-            const here = listings.filter((listing) => listing.area === location.name)
-            const lowest = here.length ? Math.min(...here.map((listing) => listing.price)) : null
-            return (
-              <div key={location.id} className="col-md-6 col-xl-3">
-                <article className="area-card">
-                  <Link viewTransition to={`/rooms?location=${encodeURIComponent(location.name)}`} className="area-art" aria-label={`Boarding houses in ${location.name}`}>
-                    <StreetArt variant={location.art} />
-                  </Link>
-                  <div className="area-body">
-                    <div className="d-flex flex-wrap gap-2 mb-3">
-                      <span className="tag-pill">{!ready ? '…' : `${here.length} ${here.length === 1 ? 'house' : 'houses'}`}</span>
-                      {lowest !== null && <span className="tag-pill soft">from {formatPeso(lowest)}</span>}
-                    </div>
-                    <h3>{location.name}</h3>
-                    <p>See every approved boarding house in {location.name}, with its rent, rooms and distance to VSU.</p>
-                    <ArrowLink to={`/rooms?location=${encodeURIComponent(location.name)}`}>See houses</ArrowLink>
-                  </div>
-                </article>
-              </div>
-            )
-          })}
-        </div>
+        {highlights.length > 0 ? <ReviewSpotlight reviews={highlights} /> :
+          <img alt="" loading="lazy" src={photo('pages/about-story-1')} />}
       </div>
     </section>
   )
 }
 
 export default function Landing() {
-  const { publicListings, listingsReady, reviews, ratingOf, listingById } = useData()
-  // While the listings load from the API, counts show a dash instead of a misleading 0.
-  const shown = (value) => (listingsReady ? value : '—')
-
-  const ratedListings = [...publicListings].sort((a, b) => ratingOf(b.id).average - ratingOf(a.id).average)
-  const featured = ratedListings.slice(0, 3)
-  // With the API, the review numbers and the five-star quotes come from /reviews/highlights.
-  const [highlights, setHighlights] = useState(null)
-  useEffect(() => {
-    if (!USE_API) return undefined
-    let current = true
-    fetchReviewHighlights().then((result) => current && result.ok && setHighlights(result))
-    return () => {
-      current = false
-    }
-  }, [])
-  const publicIds = new Set(publicListings.map((listing) => listing.id))
-  const publicReviews = reviews.filter((item) => publicIds.has(item.listingId))
-  const stats = {
-    houses: publicListings.length,
-    rooms: publicListings.reduce((sum, listing) => sum + listing.availableRooms, 0),
-    reviews: USE_API ? (highlights?.count ?? '—') : publicReviews.length,
-    rating: USE_API ? (highlights?.average ?? 0) : publicReviews.length ? publicReviews.reduce((sum, item) => sum + item.rating, 0) / publicReviews.length : 0,
-    lowestOpen: Math.min(...publicListings
-      .filter((listing) => listing.availableRooms > 0)
-      .map((listing) => lowestAvailableRoom(listing.roomOptions ?? listing.rooms ?? [])?.rent ?? listing.price)),
-  }
-  const testimonials = USE_API ? (highlights?.reviews ?? []).filter((item) => publicIds.has(item.listingId)) : publicReviews.filter((item) => item.rating === 5).slice(0, 3)
-
+  const { publicListings, listingsReady, listingsError, reloadListings, ratingOf } = useData()
+  const { user } = useAuth()
+  const { open, types, areas } = homeInventory(publicListings, ratingOf)
   return (
     <>
-      <Hero stats={stats} />
-      <StatsBand stats={stats} shown={shown} />
-      <div className="home-sections">
-        <FeaturedRooms listings={featured} ready={listingsReady} ratingOf={ratingOf} reviews={testimonials} />
-        <About openRooms={stats.rooms} ready={listingsReady} />
-        <Services />
-        <WhyChoose />
-        <Gallery listings={publicListings} ready={listingsReady} />
-        <Testimonials items={testimonials} listingById={listingById} />
-        <CtaCard />
-        <Areas listings={publicListings} ready={listingsReady} />
-      </div>
+      <Hero />
+      {listingsError ? (
+        <div className="home-block container"><ListingsError error={listingsError} onRetry={reloadListings} /></div>
+      ) : !listingsReady ? (
+        <div className="home-block container"><ListingsLoading className="col-md-4" /></div>
+      ) : open.length ? (
+        <>
+          <RoomTypes types={types} />
+          <FeaturedRooms listings={open} ratingOf={ratingOf} />
+          {open.length > 1 && <Areas areas={areas} />}
+        </>
+      ) : (
+        <div className="home-block container home-empty" role="status">
+          <Search size={28} aria-hidden="true" />
+          <h2>{publicListings.length ? 'No open beds right now' : 'No boarding houses listed yet'}</h2>
+          {publicListings.length ? <Link to="/rooms#room-results">See all boarding houses <ArrowRight size={18} /></Link> :
+            <p>Check back for new listings in Baybay City.</p>}
+        </div>
+      )}
+      <Guide listings={listingsError ? [] : publicListings} />
+      {!user && (
+        <div className="home-owner container">
+          <span>Have a room to rent?</span>
+          <Link viewTransition to="/signup" state={{ role: 'landlord' }}>List your property <ArrowUpRight size={18} /></Link>
+        </div>
+      )}
     </>
   )
 }

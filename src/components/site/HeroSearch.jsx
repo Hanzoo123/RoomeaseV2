@@ -6,6 +6,7 @@ import { useLingering } from '../../hooks/useMotion'
 import SearchSuggestions from './SearchSuggestions'
 import './HeroSearch.css'
 
+const shortLabels = { location: 'Area', roomType: 'Type', max: 'Rent', available: 'Beds' }
 const choices = (values) => values.map((value) => [value, value])
 const filters = [
   { key: 'location', label: 'Location', icon: MapPin, options: [['', 'All of Baybay City'], ...choices(AREAS)] },
@@ -106,7 +107,7 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
     const next = searchParams()
     const url = `/rooms${next.size ? `?${next}` : ''}`
     const showResults = event.nativeEvent.submitter?.name === 'showResults'
-    navigate(!params && showResults ? url + '#room-results' : url, params
+    navigate(!params && (showResults || next.size > 0) ? url + '#room-results' : url, params
       ? { replace: true, state: { scrollToId: 'room-results' } }
       : { viewTransition: true })
   }
@@ -116,7 +117,8 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
     group.querySelector('button').focus({ preventScroll: true })
   }
 
-  const compact = !params && Object.values(selected).filter(Boolean).length >= 3
+  const chosen = params ? [] : filters.filter(({ key }) => selected[key])
+  const compact = chosen.length >= 3
   return (
     <form className={compact ? 'hero-search is-compact' : 'hero-search'} role="search" onSubmit={submit}
       onKeyDown={suggestionKeys}
@@ -128,7 +130,7 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
       }}
     >
       <label className="hs-query">
-        <input ref={input} value={query} type="search" aria-label="Search by house name, street or barangay"
+        <input ref={input} name="q" value={query} type="search" aria-label="Search by house name, street or barangay"
           placeholder=" " autoComplete="off" aria-controls={suggesting ? id : undefined}
           aria-description="Use the arrow keys to browse suggestions. Press Enter to open a house or Escape to close suggestions."
           onFocus={() => setOpen('suggestions')}
@@ -168,6 +170,7 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
             >
               <Icon size={19} />
               <span><span>{value ? text : label}</span></span>
+              {!params && <small aria-hidden="true">{shortLabels[key]}</small>}
             </button>
             <div id={id + key} className="hs-options" role="group" aria-label={label} inert={!expanded} data-above={above}>
               <strong>{label}</strong>
@@ -198,7 +201,12 @@ export default function HeroSearch({ params, onMore, filterCount = 0 }) {
         setQuery(text)
         input.current.focus()
       }} />
-      <button className="hs-submit" type="submit" aria-label="Search rooms"><Search size={22} /></button>
+      <button className="hs-submit" type="submit" aria-label="Search rooms"><Search size={21} />{!params && <span>Search</span>}</button>
+      {chosen.length > 0 && (
+        <output className="hs-summary">
+          {chosen.map(({ key, options }) => options.find(([value]) => value === selected[key])?.[1]).join(' · ')}
+        </output>
+      )}
       {showPanel && <SearchSuggestions id={id} params={searchParams()} leaving={leaving} />}
     </form>
   )

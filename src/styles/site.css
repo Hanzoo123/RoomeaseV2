@@ -276,12 +276,44 @@
   color: #fff;
 }
 
-/* The solid header keeps its height in the document, including on room detail pages
-   where the section links stick immediately below it. */
-.site-header.is-overlay.is-stuck {
-  transform: translateY(-54px);
+/* Keep a narrow pointer target at the viewport edge when the strip slides away. */
+.site-header.is-overlay {
+  --strip-height: 54px;
 }
 
+.site-header.is-overlay.is-stuck {
+  transform: translateY(calc(-1 * var(--strip-height)));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contact-strip {
+    z-index: 1;
+    position: relative;
+    pointer-events: auto;
+  }
+
+  .contact-strip::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 10px;
+  }
+
+  .site-header.is-overlay:has(.contact-strip:not(.is-intro)) {
+    transform: translateY(calc(-1 * var(--strip-height)));
+  }
+
+  .site-header.is-overlay:has(.contact-strip:hover) {
+    transform: translateY(0);
+  }
+}
+
+.site-header.is-overlay:has(.contact-strip:focus-within) {
+  transform: translateY(0);
+}
+
+/* The solid header keeps its height in the document, including on room detail pages
+   where the section links stick immediately below it. */
 .site-header.is-solid {
   position: sticky;
   background-color: var(--accent);
@@ -411,7 +443,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  height: 54px;
+  height: var(--strip-height);
   padding: 0 1.5rem;
 }
 

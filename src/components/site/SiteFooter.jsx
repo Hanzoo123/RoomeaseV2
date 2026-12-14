@@ -44,19 +44,19 @@ export default function SiteFooter() {
               <Logo tone="light" />
             </Link>
             <p className="mb-3" style={{ maxWidth: '22rem', lineHeight: 1.8 }}>
-              The boarding house directory for Baybay City. Compare rooms, read reviews from real boarders and reserve online, free for boarders.
+              Find boarding houses in Baybay City, compare monthly rent and contact landlords for free.
             </p>
           </div>
           <div className="col-6 col-lg-2">
-            <h2>Quick Links</h2>
+            <h2>Explore</h2>
             <FooterLinks links={QUICK_LINKS} />
           </div>
           <div className="col-6 col-lg-3">
-            <h2>Site Links</h2>
+            <h2>Account & policies</h2>
             <FooterLinks links={SITE_LINKS} />
           </div>
           <div className="col-lg-3">
-            <h2>Stay with us</h2>
+            <h2>Contact</h2>
             <ul>
               <li className="contact-row">
                 <MapPin size={18} className="icon-soft mt-1" aria-hidden="true" />
