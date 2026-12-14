@@ -12,7 +12,7 @@ $message = $forbidden
     display: grid; place-items: center; padding: clamp(1rem, 4vw, 4rem);
     background: var(--tint) !important; color: var(--ink);
   }
-  .dark-mode .re-status {
+  [data-bs-theme="dark"] .re-status {
     --ink: #eef4ff; --muted: #b9c6de; --paper: #182640; --tint: #101b30; --line: #314564;
     --detail: #92bdff; --window: #ffce73;
   }
@@ -33,7 +33,7 @@ $message = $forbidden
     @keyframes re-arrive { from { transform: translateY(7px); opacity: 0; } }
   }
 </style>
-<main class="content-wrapper re-status" aria-labelledby="status-heading">
+<main class="app-main re-status" aria-labelledby="status-heading">
   <section>
     <svg viewBox="0 0 252 142" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="126" cy="72" r="69" fill="var(--tint)"/>

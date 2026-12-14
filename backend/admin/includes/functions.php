@@ -122,10 +122,10 @@ function notify($pdo, $userId, $title, $body, $link = null)
 // The same four states the React app shows landlords.
 function listing_status($listing)
 {
-  if (!empty($listing['deleted_at'])) return ['key' => 'removed', 'label' => 'Removed', 'badge' => 'badge-dark'];
-  if ($listing['moderation_status'] === 'approved') return ['key' => 'live', 'label' => 'Live', 'badge' => 'badge-success'];
-  if ($listing['moderation_status'] === 'rejected') return ['key' => 'changes', 'label' => 'Needs changes', 'badge' => 'badge-danger'];
-  return ['key' => 'review', 'label' => 'In review', 'badge' => 'badge-warning'];
+  if (!empty($listing['deleted_at'])) return ['key' => 'removed', 'label' => 'Removed', 'badge' => 'text-bg-dark'];
+  if ($listing['moderation_status'] === 'approved') return ['key' => 'live', 'label' => 'Live', 'badge' => 'text-bg-success'];
+  if ($listing['moderation_status'] === 'rejected') return ['key' => 'changes', 'label' => 'Needs changes', 'badge' => 'text-bg-danger'];
+  return ['key' => 'review', 'label' => 'In review', 'badge' => 'text-bg-warning'];
 }
 
 function time_ago($datetime)

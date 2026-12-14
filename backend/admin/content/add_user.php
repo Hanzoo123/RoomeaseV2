@@ -125,17 +125,17 @@ JS;
 ?>
 
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
 
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-8">
@@ -149,13 +149,13 @@ JS;
               <div class="card-body">
 
                 <div class="row">
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label for="username">Username <span class="text-danger">*</span></label>
                     <input type="text" class="form-control form-control-sm" id="username" name="username" placeholder="Enter username" required="" maxlength="30" value="<?php echo $old('username'); ?>" autocomplete="off">
                     <small id="usernameError" class="text-danger d-none">Username is already taken.</small>
                   </div>
 
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label for="email">Email address <span class="text-danger">*</span></label>
                     <input type="email" class="form-control form-control-sm" id="email" name="email" placeholder="Enter email" required="" maxlength="150" value="<?php echo $old('email'); ?>" autocomplete="off">
                     <small id="emailError" class="text-danger d-none">Email is already taken.</small>
@@ -163,37 +163,37 @@ JS;
                 </div>
 
                 <div class="row">
-                  <div class="col-md-4 form-group">
+                  <div class="col-md-4 mb-3">
                     <label for="firstname">First Name <span class="text-danger">*</span></label>
                     <input type="text" class="form-control form-control-sm" id="firstname" name="firstname" required="" maxlength="100" value="<?php echo $old('firstname'); ?>">
                   </div>
-                  <div class="col-md-4 form-group">
+                  <div class="col-md-4 mb-3">
                     <label for="middlename">Middle Name</label>
                     <input type="text" class="form-control form-control-sm" id="middlename" name="middlename" maxlength="100" value="<?php echo $old('middlename'); ?>">
                   </div>
-                  <div class="col-md-4 form-group">
+                  <div class="col-md-4 mb-3">
                     <label for="lastname">Last Name <span class="text-danger">*</span></label>
                     <input type="text" class="form-control form-control-sm" id="lastname" name="lastname" required="" maxlength="100" value="<?php echo $old('lastname'); ?>">
                   </div>
                 </div>
 
-                <div class="form-group">
+                <div class="mb-3">
                   <label for="password">Temporary Password <span class="text-danger">*</span></label>
                   <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="Password" required="" minlength="8">
                   <small class="text-muted">8 or more characters with an uppercase letter, a lowercase letter, a number and a symbol. They change it at their first sign-in.</small>
                 </div>
 
                 <div class="row">
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label for="role">Role</label>
-                    <select class="form-control form-control-sm" id="role" name="role" required="">
+                    <select class="form-select form-select-sm" id="role" name="role" required="">
                       <option value="administrator">Admin</option>
                       <option value="super_admin" <?php echo $old('role') === 'super_admin' ? 'selected' : ''; ?>>Super Admin</option>
                     </select>
                   </div>
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label for="status">Status</label>
-                    <select class="form-control form-control-sm" id="status" name="status" required="">
+                    <select class="form-select form-select-sm" id="status" name="status" required="">
                       <option value="active">Active</option>
                       <option value="inactive" <?php echo $old('status') === 'inactive' ? 'selected' : ''; ?>>Inactive</option>
                     </select>
@@ -214,4 +214,4 @@ JS;
       </div><!-- /.container-fluid -->
     </div>
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

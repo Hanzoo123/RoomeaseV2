@@ -34,17 +34,17 @@ $show = ($_GET['show'] ?? '') === 'unread' ? 'unread' : 'all';
 $messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' ? 'WHERE is_read = 0 ' : '') . 'ORDER BY created_at DESC')->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Contact Inbox</h1>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <?php if ($open): ?>
         <div class="row">
@@ -60,7 +60,7 @@ $messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' 
                 <div class="mailbox-read-info px-0 pt-0">
                   <h5><?php echo e($open['name']); ?></h5>
                   <h6>From: <?php echo e($open['email']); ?>
-                    <span class="mailbox-read-time float-right"><?php echo e(nice_date($open['created_at'], true)); ?></span></h6>
+                    <span class="mailbox-read-time float-end"><?php echo e(nice_date($open['created_at'], true)); ?></span></h6>
                 </div>
                 <div class="mailbox-read-message px-0">
                   <?php echo nl2br(e($open['message'])); ?>
@@ -71,9 +71,9 @@ $messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' 
                 <form method="post" action="" class="d-inline">
                   <?php echo csrf_field(); ?>
                   <input type="hidden" name="id" value="<?php echo (int) $open['contact_message_id']; ?>">
-                  <button type="submit" name="inbox_action" value="unread" class="btn btn-default btn-sm"><i class="far fa-envelope"></i> Mark unread</button>
+                  <button type="submit" name="inbox_action" value="unread" class="btn btn-outline-secondary btn-sm"><i class="far fa-envelope"></i> Mark unread</button>
                 </form>
-                <form method="post" action="" class="d-inline float-right" data-confirm="Delete this message? This can't be undone.">
+                <form method="post" action="" class="d-inline float-end" data-confirm="Delete this message? This can't be undone.">
                   <?php echo csrf_field(); ?>
                   <input type="hidden" name="id" value="<?php echo (int) $open['contact_message_id']; ?>">
                   <button type="submit" name="inbox_action" value="delete" class="btn btn-outline-danger btn-sm"><i class="far fa-trash-alt"></i> Delete</button>
@@ -92,12 +92,12 @@ $messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' 
               <div class="card-header p-2 d-flex flex-wrap align-items-center">
                 <ul class="nav nav-pills">
                   <li class="nav-item"><a class="nav-link <?php echo $show === 'all' ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=inbox">All</a></li>
-                  <li class="nav-item"><a class="nav-link <?php echo $show === 'unread' ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=inbox&amp;show=unread">Unread <span class="badge <?php echo $show === 'unread' ? 'badge-light' : 'badge-danger'; ?>"><?php echo (int) $counts['inbox']; ?></span></a></li>
+                  <li class="nav-item"><a class="nav-link <?php echo $show === 'unread' ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=inbox&amp;show=unread">Unread <span class="badge <?php echo $show === 'unread' ? 'text-bg-light' : 'text-bg-danger'; ?>"><?php echo (int) $counts['inbox']; ?></span></a></li>
                 </ul>
                 <?php if ($counts['inbox'] > 0): ?>
-                <form method="post" action="" class="ml-auto">
+                <form method="post" action="" class="ms-auto">
                   <?php echo csrf_field(); ?>
-                  <button type="submit" name="inbox_action" value="read_all" class="btn btn-default btn-sm"><i class="fas fa-check-double"></i> Mark all as read</button>
+                  <button type="submit" name="inbox_action" value="read_all" class="btn btn-outline-secondary btn-sm"><i class="fas fa-check-double"></i> Mark all as read</button>
                 </form>
                 <?php endif; ?>
               </div>
@@ -120,7 +120,7 @@ $messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' 
                     <td><?php echo e($m['topic']); ?></td>
                     <td><?php echo e(mb_strimwidth($m['message'], 0, 90, '…')); ?></td>
                     <td data-order="<?php echo e($m['created_at']); ?>"><?php echo e(time_ago($m['created_at'])); ?></td>
-                    <td><?php echo $read ? '<span class="badge badge-secondary">Read</span>' : '<span class="badge badge-danger">New</span>'; ?></td>
+                    <td><?php echo $read ? '<span class="badge text-bg-secondary">Read</span>' : '<span class="badge text-bg-danger">New</span>'; ?></td>
                     <td><a class="btn bg-olive btn-sm" href="dashboard.php?page=inbox&view=<?php echo (int) $m['contact_message_id']; ?>"><i class="fas fa-envelope-open-text"></i> Read</a></td>
                   </tr>
                   <?php endforeach; ?>
@@ -137,4 +137,4 @@ $messages = $pdo->query('SELECT * FROM contact_messages ' . ($show === 'unread' 
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

@@ -13,17 +13,17 @@ $stmt->execute($group ? $actions : []);
 $entries = $stmt->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Activity Log</h1>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-12">
@@ -77,4 +77,4 @@ $entries = $stmt->fetchAll();
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

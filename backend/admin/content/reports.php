@@ -72,7 +72,7 @@ $(function () {
 
   // Text, grid lines and the accent colour follow the admin's theme and colour choice.
   function look() {
-    var dark = document.body.classList.contains('dark-mode');
+    var dark = window.RoomEase.isDark();
     return {
       dark: dark,
       text: dark ? '#c2c7d0' : '#495057',
@@ -126,21 +126,21 @@ $(function () {
   document.addEventListener('roomease:appearance', restyle);
 });
 JS;
-$resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'declined' => 'badge-danger', 'cancelled' => 'badge-secondary'];
+$resStatus = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', 'declined' => 'text-bg-danger', 'cancelled' => 'text-bg-secondary'];
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Reports</h1>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
     <script type="application/json" id="report-data"><?php echo json_encode($chartData, JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-md-3 col-sm-6 col-12">
@@ -154,7 +154,7 @@ $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'decl
           </div>
           <div class="col-md-3 col-sm-6 col-12">
             <div class="info-box">
-              <span class="info-box-icon bg-info"><i class="fas fa-bed"></i></span>
+              <span class="info-box-icon text-bg-info"><i class="fas fa-bed"></i></span>
               <div class="info-box-content">
                 <span class="info-box-text">Slots taken</span>
                 <span class="info-box-number"><?php echo $occupancy; ?>% <small>(<?php echo (int) $kpi['taken']; ?> of <?php echo (int) $kpi['capacity']; ?>)</small></span>
@@ -163,7 +163,7 @@ $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'decl
           </div>
           <div class="col-md-3 col-sm-6 col-12">
             <div class="info-box">
-              <span class="info-box-icon bg-warning"><i class="fas fa-wallet"></i></span>
+              <span class="info-box-icon text-bg-warning"><i class="fas fa-wallet"></i></span>
               <div class="info-box-content">
                 <span class="info-box-text">Average monthly rent</span>
                 <span class="info-box-number"><?php echo $kpi['avg_rent'] ? peso($kpi['avg_rent']) : '—'; ?></span>
@@ -172,7 +172,7 @@ $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'decl
           </div>
           <div class="col-md-3 col-sm-6 col-12">
             <div class="info-box">
-              <span class="info-box-icon bg-danger"><i class="fas fa-calendar-check"></i></span>
+              <span class="info-box-icon text-bg-danger"><i class="fas fa-calendar-check"></i></span>
               <div class="info-box-content">
                 <span class="info-box-text">Requests this month</span>
                 <span class="info-box-number"><?php echo (int) $kpi['requests_month']; ?> <small>(<?php echo $kpi['approval_rate'] !== null ? round($kpi['approval_rate'] * 100) : 0; ?>% approved overall)</small></span>
@@ -196,7 +196,7 @@ $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'decl
           </div>
           <div class="col-lg-6">
             <div class="card card-olive">
-              <div class="card-header"><h3 class="card-title">New accounts per month</h3><div class="card-tools"><span class="badge badge-light"><?php echo (int) $kpi['new_accounts']; ?> in the last 30 days</span></div></div>
+              <div class="card-header"><h3 class="card-title">New accounts per month</h3><div class="card-tools"><span class="badge text-bg-light"><?php echo (int) $kpi['new_accounts']; ?> in the last 30 days</span></div></div>
               <div class="card-body"><div style="height: 220px"><canvas id="signupsChart"></canvas></div></div>
             </div>
           </div>
@@ -250,7 +250,7 @@ $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'decl
                     <td><?php echo e($r['listing']); ?></td>
                     <td><?php echo e($r['room']); ?></td>
                     <td><?php echo e(nice_date($r['move_in_date'])); ?></td>
-                    <td><span class="badge <?php echo $resStatus[$r['status']] ?? 'badge-secondary'; ?> text-capitalize"><?php echo e($r['status'] === 'accepted' ? 'approved' : $r['status']); ?></span></td>
+                    <td><span class="badge <?php echo $resStatus[$r['status']] ?? 'text-bg-secondary'; ?> text-capitalize"><?php echo e($r['status'] === 'accepted' ? 'approved' : $r['status']); ?></span></td>
                     <td><?php echo e($r['landlord_note'] ?? ''); ?></td>
                   </tr>
                   <?php endforeach; ?>
@@ -280,4 +280,4 @@ $resStatus = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'decl
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

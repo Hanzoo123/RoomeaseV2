@@ -3,7 +3,7 @@
 Find and manage boarding houses in Baybay City. Two parts:
 
 - **The website** (React + Bootstrap 5): a public site where anyone can **Find a Place to Stay** without an account, sign-in and sign-up with password reset, and full dashboards for **boarders** and **landlords**. Boarders can browse, use "near me", the map and compare, reserve, review and chat. Landlords manage listings with house rules and bills, availability, requests and analytics, and can chat too. Light and dark mode.
-- **The admin panel** (AdminLTE 3 + PHP + MySQL, for WAMP64) for **admins** and **super admins**: listing review, boarders and landlords, reports with exports, contact inbox, and for super admins, admin accounts and the activity log.
+- **The admin panel** (AdminLTE 4.10.5 + PHP + MySQL, for WAMP64) for **admins** and **super admins**: listing review, boarders and landlords, reports with exports, contact inbox, and for super admins, admin accounts and the activity log.
 - **The API** (PHP + MySQL, `backend/api/`) that the website uses. So far it handles:
   - accounts: sign-up, sign-in, "Remember me", profile and photo, password change and reset;
   - the public listings on Find Place to Stay and the room pages, including each room's own rent and free slots;
@@ -196,7 +196,7 @@ Website accounts and the admin panel share MySQL: someone who signs up on the we
 - Approve/decline reservation requests (with an optional reason the boarder sees), **reply to reviews**, and **message boarders**
 
 **Admins and super admins** (AdminLTE panel, `backend/admin/`)
-- Uses the uploaded AdminLTE template as-is: the olive theme, sidebar, cards, DataTables with Copy / CSV / Excel / PDF / Print, and toastr messages
+- Uses AdminLTE 4.10.5 with Bootstrap 5.3.8, saved theme and accent settings, and local assets. jQuery supports DataTables 1.13.11 with Bootstrap 5 adapters, Responsive 2.5.1, Buttons 2.4.3 (Copy / CSV / Excel / PDF / Print), Toastr and form handlers.
 - **Dashboard**: listings waiting for review (oldest first), site totals, new contact messages; super admins also see recent activity
 - **Listings**: In review / Live / Needs changes / Removed tabs. Approve, **send back with a reason**, **remove** (hidden, not deleted) and restore. Each one notifies the landlord. Every listing has a review page with a checklist, its rooms, stay terms, bills, house rules, the landlord's details and its history
 - **Boarders & Landlords**: deactivate (with a reason) and reactivate; account pages show listings or reservation requests
@@ -239,7 +239,7 @@ backend/
     includes/                head, navbar, sidebar, footer, helpers, moderation actions
     content/                 the pages: home, listings, view_listing, accounts, inbox, reports,
                              profile; super admin: view_users, add_user, update_user, activity
-    dist/, plugins/          AdminLTE 3.2 files the pages use
+    dist/, plugins/          AdminLTE 4.10.5 files the pages use
 database/
   roomease.sql               MySQL schema and shared reference data
   demo-data.sql              Optional accounts, listings, and activity for local demos

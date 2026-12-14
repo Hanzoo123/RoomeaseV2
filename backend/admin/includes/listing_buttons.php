@@ -14,7 +14,7 @@ function listing_buttons($listing, $size = 'btn-sm')
       . '<button type="submit" class="btn ' . $class . ' ' . $size . ' mb-1"><i class="' . $icon . '"></i> ' . $label . '</button></form> ';
   };
   $modal = function ($target, $class, $icon, $label) use ($id, $name, $size) {
-    return '<button type="button" class="btn ' . $class . ' ' . $size . ' mb-1" data-toggle="modal" data-target="#' . $target . '" data-id="' . $id . '" data-name="' . $name . '"><i class="' . $icon . '"></i> ' . $label . '</button> ';
+    return '<button type="button" class="btn ' . $class . ' ' . $size . ' mb-1" data-bs-toggle="modal" data-bs-target="#' . $target . '" data-id="' . $id . '" data-name="' . $name . '"><i class="' . $icon . '"></i> ' . $label . '</button> ';
   };
 
   if ($status === 'review') return $post('approve', 'btn-success', 'fas fa-check', 'Approve') . $modal('rejectModal', 'btn-danger', 'fas fa-times', 'Reject');

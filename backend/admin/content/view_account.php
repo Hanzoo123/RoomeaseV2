@@ -35,33 +35,33 @@ $history = $pdo->prepare("SELECT a.*, u.first_name, u.last_name FROM audit_logs 
   WHERE a.target_type = 'user' AND a.target_id = ? AND a.action NOT LIKE 'auth.%' ORDER BY a.created_at DESC LIMIT 10");
 $history->execute([$id]);
 $history = $history->fetchAll();
-$statusBadge = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'declined' => 'badge-danger', 'cancelled' => 'badge-secondary'];
+$statusBadge = ['pending' => 'text-bg-warning', 'accepted' => 'text-bg-success', 'declined' => 'text-bg-danger', 'cancelled' => 'text-bg-secondary'];
 ?>
 <!-- Content Wrapper. Contains page content -->
-<div class="content-wrapper">
-  <div class="content-header">
+<div class="app-main">
+  <div class="app-content-header">
     <div class="container-fluid">
-      <a href="dashboard.php?page=accounts" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> Back to Boarders &amp; Landlords</a>
+      <a href="dashboard.php?page=accounts" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Boarders &amp; Landlords</a>
     </div>
   </div>
   <!-- Main content -->
-  <div class="content">
+  <div class="app-content">
     <div class="container-fluid">
       <div class="row">
         <div class="col-md-4">
           <div class="card card-olive card-outline">
             <div class="card-body box-profile">
               <div class="text-center">
-                <img class="profile-user-img img-fluid img-circle" src="<?php echo $account['avatar_path'] ? '../' . e($account['avatar_path']) : 'dist/img/avatar.png'; ?>" alt="Profile picture">
+                <img class="profile-user-img img-fluid rounded-circle" src="<?php echo $account['avatar_path'] ? '../' . e($account['avatar_path']) : 'dist/img/avatar.png'; ?>" alt="Profile picture">
               </div>
               <h3 class="profile-username text-center"><?php echo e(full_name($account)); ?></h3>
               <p class="text-muted text-center"><?php echo e(role_label($account['role'])); ?></p>
-              <ul class="list-group list-group-unbordered mb-3">
-                <li class="list-group-item"><b>Status</b> <span class="float-right badge <?php echo $account['is_active'] ? 'badge-success' : 'badge-danger'; ?>"><?php echo $account['is_active'] ? 'Active' : 'Inactive'; ?></span></li>
-                <li class="list-group-item"><b>Email</b> <a class="float-right" href="mailto:<?php echo e($account['email']); ?>"><?php echo e($account['email']); ?></a></li>
-                <li class="list-group-item"><b>Phone</b> <span class="float-right"><?php echo e($account['phone_number'] ?: '—'); ?></span></li>
-                <li class="list-group-item"><b>Joined</b> <span class="float-right"><?php echo e(nice_date($account['created_at'])); ?></span></li>
-                <li class="list-group-item"><b>Last sign-in</b> <span class="float-right"><?php echo e(time_ago($account['last_login_at'])); ?></span></li>
+              <ul class="list-group list-group-flush mb-3">
+                <li class="list-group-item"><b>Status</b> <span class="float-end badge <?php echo $account['is_active'] ? 'text-bg-success' : 'text-bg-danger'; ?>"><?php echo $account['is_active'] ? 'Active' : 'Inactive'; ?></span></li>
+                <li class="list-group-item"><b>Email</b> <a class="float-end" href="mailto:<?php echo e($account['email']); ?>"><?php echo e($account['email']); ?></a></li>
+                <li class="list-group-item"><b>Phone</b> <span class="float-end"><?php echo e($account['phone_number'] ?: '—'); ?></span></li>
+                <li class="list-group-item"><b>Joined</b> <span class="float-end"><?php echo e(nice_date($account['created_at'])); ?></span></li>
+                <li class="list-group-item"><b>Last sign-in</b> <span class="float-end"><?php echo e(time_ago($account['last_login_at'])); ?></span></li>
               </ul>
               <?php if (!$account['is_active'] && $account['deactivation_reason']): ?>
               <div class="callout callout-danger py-2"><small><b>Deactivated:</b> <?php echo e($account['deactivation_reason']); ?></small></div>
@@ -108,7 +108,7 @@ $statusBadge = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'de
                   <td><?php echo e($r['room_name']); ?></td>
                   <td data-order="<?php echo e($r['created_at']); ?>"><?php echo e(nice_date($r['created_at'])); ?></td>
                   <td><?php echo e(nice_date($r['move_in_date'])); ?></td>
-                  <td><span class="badge <?php echo $statusBadge[$r['status']] ?? 'badge-secondary'; ?> text-capitalize"><?php echo e($r['status']); ?></span>
+                  <td><span class="badge <?php echo $statusBadge[$r['status']] ?? 'text-bg-secondary'; ?> text-capitalize"><?php echo e($r['status']); ?></span>
                     <?php if ($r['landlord_note']): ?><br><small class="text-muted"><?php echo e($r['landlord_note']); ?></small><?php endif; ?></td>
                 </tr>
                 <?php endforeach; ?>
@@ -127,10 +127,10 @@ $statusBadge = ['pending' => 'badge-warning', 'accepted' => 'badge-success', 'de
               <ul class="list-group list-group-flush">
                 <?php foreach ($history as $row): $info = activity_info($row['action']); ?>
                 <li class="list-group-item">
-                  <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> mr-1"></i>
+                  <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> me-1"></i>
                   <b><?php echo e($row['first_name'] ? full_name($row) : 'System'); ?></b> <?php echo e($info['text']); ?>
                   <?php if ($row['detail']): ?>: “<?php echo e($row['detail']); ?>”<?php endif; ?>
-                  <small class="text-muted float-right"><?php echo e(time_ago($row['created_at'])); ?></small>
+                  <small class="text-muted float-end"><?php echo e(time_ago($row['created_at'])); ?></small>
                 </li>
                 <?php endforeach; ?>
               </ul>

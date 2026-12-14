@@ -35,9 +35,9 @@ $waiting = function ($row) { return time() - strtotime($row['submitted_at'] ?? $
 $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAfter) { return $waiting($row) > $overdueAfter; }));
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Welcome, <?php echo e($_SESSION['firstname'] . ' ' . $_SESSION['lastname']); ?>!</h1>
         <p class="text-muted mb-0">
@@ -46,19 +46,19 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
         </p>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-3 col-6">
-            <div class="small-box bg-warning">
+            <div class="small-box text-bg-warning">
               <div class="inner">
                 <h3><?php echo (int) $stats['pending']; ?></h3>
                 <p>Listings in review</p>
               </div>
-              <div class="icon"><i class="fas fa-clipboard-check"></i></div>
+              <i class="small-box-icon fas fa-clipboard-check" aria-hidden="true"></i>
               <a href="dashboard.php?page=listings&status=review" class="small-box-footer">Review now <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
@@ -68,27 +68,27 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                 <h3><?php echo (int) $stats['live']; ?></h3>
                 <p>Live listings</p>
               </div>
-              <div class="icon"><i class="fas fa-home"></i></div>
-              <a href="dashboard.php?page=listings&status=live" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+              <i class="small-box-icon fas fa-home" aria-hidden="true"></i>
+              <a href="dashboard.php?page=listings&status=live" class="small-box-footer">View listings <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
           <div class="col-lg-3 col-6">
-            <div class="small-box bg-info">
+            <div class="small-box text-bg-info">
               <div class="inner">
                 <h3><?php echo (int) $stats['boarders'] + (int) $stats['landlords']; ?></h3>
                 <p><?php echo (int) $stats['boarders']; ?> boarders · <?php echo (int) $stats['landlords']; ?> landlords</p>
               </div>
-              <div class="icon"><i class="fas fa-user-friends"></i></div>
-              <a href="dashboard.php?page=accounts" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+              <i class="small-box-icon fas fa-user-friends" aria-hidden="true"></i>
+              <a href="dashboard.php?page=accounts" class="small-box-footer">View accounts <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
           <div class="col-lg-3 col-6">
-            <div class="small-box bg-danger">
+            <div class="small-box text-bg-danger">
               <div class="inner">
                 <h3><?php echo (int) $stats['unread']; ?></h3>
                 <p>Unread contact messages</p>
               </div>
-              <div class="icon"><i class="fas fa-inbox"></i></div>
+              <i class="small-box-icon fas fa-inbox" aria-hidden="true"></i>
               <a href="dashboard.php?page=inbox" class="small-box-footer">Open inbox <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
@@ -104,7 +104,7 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
               <div class="card-body p-0">
                 <?php if ($queue): ?>
                 <div class="table-responsive">
-                <table class="table table-striped mb-0">
+                <table class="table table-striped mb-0 review-queue">
                   <thead>
                   <tr>
                     <th>Boarding house</th>
@@ -120,8 +120,8 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                     <td><?php echo e($row['name']); ?><br><small class="text-muted"><?php echo e($row['area']); ?></small></td>
                     <td><?php echo e(full_name($row)); ?></td>
                     <td><?php echo $row['rent'] !== null ? peso($row['rent']) : '—'; ?></td>
-                    <td class="<?php echo $waiting($row) > $overdueAfter ? 'text-danger font-weight-bold' : ''; ?>"><?php echo e(time_ago($row['submitted_at'] ?? $row['created_at'])); ?></td>
-                    <td class="text-right">
+                    <td class="<?php echo $waiting($row) > $overdueAfter ? 'text-danger fw-bold' : ''; ?>"><?php echo e(time_ago($row['submitted_at'] ?? $row['created_at'])); ?></td>
+                    <td class="text-end">
                       <a class="btn bg-olive btn-sm" href="dashboard.php?page=view_listing&id=<?php echo (int) $row['boarding_house_id']; ?>"><i class="fas fa-search"></i> Review</a>
                     </td>
                   </tr>
@@ -171,7 +171,7 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                   <?php foreach ($messages as $row): ?>
                   <li class="list-group-item">
                     <a href="dashboard.php?page=inbox&view=<?php echo (int) $row['contact_message_id']; ?>"><b><?php echo e($row['name']); ?></b></a>
-                    <small class="text-muted float-right"><?php echo e(time_ago($row['created_at'])); ?></small>
+                    <small class="text-muted float-end"><?php echo e(time_ago($row['created_at'])); ?></small>
                     <br><small class="text-muted"><?php echo e($row['topic']); ?></small>
                     <p class="mb-0 text-truncate"><?php echo e($row['message']); ?></p>
                   </li>
@@ -195,7 +195,7 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                 <ul class="list-group list-group-flush">
                   <?php foreach ($activity as $row): $info = activity_info($row['action']); ?>
                   <li class="list-group-item">
-                    <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> mr-1"></i>
+                    <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> me-1"></i>
                     <b><?php echo e($row['first_name'] ? full_name($row) : 'System'); ?></b> <?php echo e($info['text']); ?><?php if ($info['group'] !== 'signins'): ?>:
                     <?php echo activity_target_link($row); ?><?php endif; ?>
                     <br><small class="text-muted"><?php echo e(time_ago($row['created_at'])); ?></small>
@@ -220,4 +220,4 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

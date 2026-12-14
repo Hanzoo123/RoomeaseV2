@@ -18,24 +18,10 @@
     return theme === 'dark' || (theme === 'auto' && !!media && media.matches);
   }
 
-  // Replaces the classes in `from` by those in `to` on one element (if it is on the page).
-  function swap(selector, from, to) {
-    var el = document.querySelector(selector);
-    if (!el) return;
-    from.forEach(function (name) { el.classList.remove(name); });
-    to.forEach(function (name) { el.classList.add(name); });
-  }
-
-  // AdminLTE's dark mode is a class on <body>; the top bar, sidebar and settings panel each also carry a
-  // light or dark colour class, so those are switched with it.
+  // Bootstrap and AdminLTE share the same color mode, including overlays.
   function paint() {
     var dark = wantsDark();
-    if (document.body) {
-      document.body.classList.toggle('dark-mode', dark);
-      swap('.main-header', dark ? ['navbar-white', 'navbar-light'] : ['navbar-gray-dark', 'navbar-dark'], dark ? ['navbar-gray-dark', 'navbar-dark'] : ['navbar-white', 'navbar-light']);
-      swap('.main-sidebar', dark ? ['sidebar-light-olive'] : ['sidebar-dark-olive'], dark ? ['sidebar-dark-olive'] : ['sidebar-light-olive']);
-      swap('.control-sidebar', dark ? ['control-sidebar-light'] : ['control-sidebar-dark'], dark ? ['control-sidebar-dark'] : ['control-sidebar-light']);
-    }
+    root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
     markChoices();
     document.dispatchEvent(new CustomEvent('roomease:appearance', { detail: { dark: dark, accent: root.getAttribute('data-accent') } }));
   }
@@ -112,5 +98,6 @@
     }
   });
 
-  document.addEventListener('DOMContentLoaded', paint);
+  paint();
+  document.addEventListener('DOMContentLoaded', markChoices);
 })();

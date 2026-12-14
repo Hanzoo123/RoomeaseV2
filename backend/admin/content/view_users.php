@@ -5,17 +5,17 @@ $stmt = $pdo->query("SELECT user_id, username, email, first_name, last_name, rol
 $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
 
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-12">
@@ -51,9 +51,9 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <td data-order="<?php echo e($b['last_login_at']); ?>"><?php echo e(time_ago($b['last_login_at'])); ?></td>
                     <td>
                       <?php if($b['is_active']):?>
-                        <span class="badge badge-success">Active</span>
+                        <span class="badge text-bg-success">Active</span>
                       <?php else:?>
-                        <span class="badge badge-danger">Inactive</span>
+                        <span class="badge text-bg-danger">Inactive</span>
                       <?php endif;?>
                     </td>
                     <td>
@@ -76,4 +76,4 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

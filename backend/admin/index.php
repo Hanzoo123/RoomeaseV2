@@ -79,27 +79,24 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RoomEase Admin | Log in</title>
   <link rel="icon" type="image/svg+xml" href="dist/img/roomease-favicon.svg">
 
-  <!-- Google Font: Source Sans Pro -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <script src="dist/js/roomease-theme.js?v=4"></script>
   <!-- Font Awesome -->
   <link rel="stylesheet" href="plugins/fontawesome-free/css/all.min.css">
-  <!-- icheck bootstrap -->
-  <link rel="stylesheet" href="plugins/icheck-bootstrap/icheck-bootstrap.min.css">
   <!-- Theme style -->
-  <link rel="stylesheet" href="dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="dist/css/adminlte.min.css?v=4.10.5">
   <!-- Toastr CSS -->
   <link rel="stylesheet" href="plugins/toastr/toastr.min.css">
   <!-- RoomEase: the logo and accent colour -->
-  <link rel="stylesheet" href="dist/css/roomease-admin.css">
+  <link rel="stylesheet" href="dist/css/roomease-admin.css?v=4">
 </head>
-<body class="hold-transition login-page">
+<body class="login-page bg-body-tertiary">
 <div class="login-box">
   <div class="login-logo">
     <a href="index.php" aria-label="RoomEase Admin, sign in"><span class="re-logo re-logo-lg" role="img" aria-label="RoomEase"></span></a>
@@ -107,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   <!-- /.login-logo -->
   <div class="card">
     <div class="card-body login-card-body">
-      <p class="login-box-msg">Sign in to start your session</p>
+      <h1 class="h4 text-center mb-4">Admin sign in</h1>
       <?php if (isset($_GET['timeout'])): ?>
       <div class="alert alert-warning py-2 small"><i class="fas fa-clock"></i> You were signed out after a while without activity. Please sign in again.</div>
       <?php endif; ?>
@@ -115,25 +112,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
       <form action="" method="post">
         <?php echo csrf_field(); ?>
         <div class="input-group mb-3">
-          <input type="text" name="login_id" class="form-control" placeholder="Username or Email" required autocomplete="username"
+          <input type="text" name="login_id" class="form-control" aria-label="Username or email" placeholder="Username or email" required autocomplete="username"
                  value="<?php echo isset($_POST['login_id']) ? htmlspecialchars($_POST['login_id']) : ''; ?>">
-          <div class="input-group-append">
-            <div class="input-group-text">
-              <span class="fas fa-user"></span>
-            </div>
-          </div>
+          <span class="input-group-text"><i class="fas fa-user" aria-hidden="true"></i></span>
         </div>
         <div class="input-group mb-3">
-          <input type="password" name="password" class="form-control" placeholder="Password" required autocomplete="current-password">
-          <div class="input-group-append">
-            <div class="input-group-text">
-              <span class="fas fa-lock"></span>
-            </div>
-          </div>
+          <input type="password" name="password" class="form-control" aria-label="Password" placeholder="Password" required autocomplete="current-password">
+          <span class="input-group-text"><i class="fas fa-lock" aria-hidden="true"></i></span>
         </div>
         <div class="row">
           <div class="col-12">
-            <button type="submit" class="btn bg-olive btn-block">Sign In</button>
+            <button type="submit" class="btn bg-olive w-100">Sign In</button>
           </div>
           <!-- /.col -->
         </div>
@@ -147,10 +136,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 <!-- jQuery -->
 <script src="plugins/jquery/jquery.min.js"></script>
-<!-- Bootstrap 4 -->
-<script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<!-- Bootstrap 5 -->
+<script src="plugins/bootstrap/js/bootstrap.bundle.min.js?v=5.3.8"></script>
 <!-- AdminLTE App -->
-<script src="dist/js/adminlte.min.js"></script>
+<script src="dist/js/adminlte.min.js?v=4.10.5"></script>
 <!-- Toastr JS -->
 <script src="plugins/toastr/toastr.min.js"></script>
 

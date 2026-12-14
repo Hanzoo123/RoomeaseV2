@@ -79,7 +79,6 @@ require_once 'includes/preferences.php';
 require_once 'includes/avatar.php';
 require_once 'includes/notifications.php';
 $prefs = admin_prefs($pdo);
-$isDark = $prefs['theme'] === 'dark';        // "auto" is settled in the browser (roomease-theme.js)
 $notifications = admin_notifications($pdo, $prefs['notif_seen']);
 $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name'], 'avatar_path' => $me['avatar_path']];
 ?>
@@ -87,9 +86,8 @@ $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name']
 <!DOCTYPE html>
 <html lang="en" data-theme="<?php echo e($prefs['theme']); ?>" data-accent="<?php echo e($prefs['accent']); ?>">
 <?php require_once 'includes/head.php';?>
-<body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed<?php echo $isDark ? ' dark-mode' : ''; ?>">
-<script>if (window.RoomEase) RoomEase.paint();</script>
-<div class="wrapper">
+<body class="layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary">
+<div class="app-wrapper">
 <?php
 require_once 'includes/navbar.php';
 require_once 'includes/sidebar.php';
@@ -97,7 +95,6 @@ require_once 'includes/sidebar.php';
 require_once $pages[$page][0];
 
 require_once 'includes/footer.php';
-require_once 'includes/appearance.php';
 
 // A toast set before a redirect (flash) is shown on the page the browser lands on.
 if (empty($toast_message) && ($flash = take_flash())) {
@@ -106,32 +103,31 @@ if (empty($toast_message) && ($flash = take_flash())) {
 }
 ?>
 </div>
-<!-- ./wrapper -->
-<script>if (window.RoomEase) RoomEase.paint();</script>
+<?php require_once 'includes/appearance.php'; ?>
 <!-- REQUIRED SCRIPTS -->
-<!-- jQuery -->
+<!-- jQuery remains for DataTables, Toastr and form handlers. -->
 <script src="plugins/jquery/jquery.min.js"></script>
-<!-- Bootstrap 4 -->
-<script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<!-- Bootstrap 5 -->
+<script src="plugins/bootstrap/js/bootstrap.bundle.min.js?v=5.3.8"></script>
 <!-- DataTables  & Plugins -->
-<script src="plugins/datatables/jquery.dataTables.min.js"></script>
-<script src="plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
-<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
-<script src="plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script src="plugins/datatables-buttons/js/dataTables.buttons.min.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.bootstrap4.min.js"></script>
+<script src="plugins/datatables/jquery.dataTables.min.js?v=5"></script>
+<script src="plugins/datatables-bs5/js/dataTables.bootstrap5.min.js?v=5"></script>
+<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js?v=5"></script>
+<script src="plugins/datatables-responsive/js/responsive.bootstrap5.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/dataTables.buttons.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/buttons.bootstrap5.min.js?v=5"></script>
 <script src="plugins/jszip/jszip.min.js"></script>
 <script src="plugins/pdfmake/pdfmake.min.js"></script>
 <script src="plugins/pdfmake/vfs_fonts.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.html5.min.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.print.min.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.colVis.min.js"></script>
+<script src="plugins/datatables-buttons/js/buttons.html5.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/buttons.print.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/buttons.colVis.min.js?v=5"></script>
 <?php if ($page === 'reports'): ?>
 <!-- ChartJS -->
 <script src="plugins/chart.js/Chart.min.js"></script>
 <?php endif; ?>
 <!-- AdminLTE App -->
-<script src="dist/js/adminlte.min.js"></script>
+<script src="dist/js/adminlte.min.js?v=4.10.5"></script>
 <!-- Toastr JS -->
 <script src="plugins/toastr/toastr.min.js"></script>
 <script>

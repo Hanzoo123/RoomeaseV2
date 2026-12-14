@@ -9,17 +9,18 @@ $open = function ($pages) use ($page) {
 $status = $_GET['status'] ?? '';
 ?>
   <!-- Main Sidebar Container -->
-  <aside class="main-sidebar <?php echo $isDark ? 'sidebar-dark-olive' : 'sidebar-light-olive'; ?> elevation-4">
+  <aside class="app-sidebar bg-body border-end">
 
     <!-- Brand: fills the strip beside the fixed top bar -->
+    <div class="sidebar-brand">
     <a href="dashboard.php?page=dashboard" class="brand-link" aria-label="RoomEase Admin, go to the dashboard">
       <span class="re-mark" aria-hidden="true"></span><!-- the house alone, when the sidebar is folded to icons -->
       <span class="re-logo" aria-hidden="true"></span>
       <small class="brand-admin text-muted">Admin</small>
     </a>
 
-    <!-- Sidebar -->
-    <div class="sidebar">
+    </div>
+    <div class="sidebar-wrapper">
       <!-- Sidebar user panel (optional) -->
       <div class="user-panel mt-3 pb-3 mb-3 d-flex align-items-center">
         <a href="dashboard.php?page=profile" title="My Profile"><?php echo avatar_html($adminUser, 'avatar-sm'); ?></a>
@@ -31,7 +32,7 @@ $status = $_GET['status'] ?? '';
 
       <!-- Sidebar Menu -->
       <nav class="mt-2">
-        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+        <ul class="nav nav-pills sidebar-menu flex-column" data-lte-toggle="treeview" data-accordion="false">
           <!-- Add icons to the links using the .nav-icon class
                with font-awesome or any other icon font library -->
           <li class="nav-item">
@@ -47,8 +48,8 @@ $status = $_GET['status'] ?? '';
               <i class="nav-icon fas fa-home"></i>
               <p>
                 Listings
-                <i class="right fas fa-angle-left"></i>
-                <?php if ($counts['review'] > 0): ?><span class="badge badge-warning right"><?php echo $counts['review']; ?></span><?php endif; ?>
+                <i class="nav-arrow fas fa-angle-right"></i>
+                <?php if ($counts['review'] > 0): ?><span class="badge text-bg-warning nav-badge"><?php echo $counts['review']; ?></span><?php endif; ?>
               </p>
             </a>
             <ul class="nav nav-treeview">
@@ -79,7 +80,7 @@ $status = $_GET['status'] ?? '';
               <i class="nav-icon fas fa-inbox"></i>
               <p>
                 Contact Inbox
-                <?php if ($counts['inbox'] > 0): ?><span class="badge badge-danger right"><?php echo $counts['inbox']; ?></span><?php endif; ?>
+                <?php if ($counts['inbox'] > 0): ?><span class="badge text-bg-danger nav-badge"><?php echo $counts['inbox']; ?></span><?php endif; ?>
               </p>
             </a>
           </li>
@@ -98,7 +99,7 @@ $status = $_GET['status'] ?? '';
               <i class="nav-icon fas fa-users"></i>
               <p>
                 User Management
-                <i class="right fas fa-angle-left"></i>
+                <i class="nav-arrow fas fa-angle-right"></i>
               </p>
             </a>
             <ul class="nav nav-treeview">
@@ -135,7 +136,7 @@ $status = $_GET['status'] ?? '';
             </a>
           </li>
           <li class="nav-item">
-            <button type="submit" form="logout-form" class="nav-link w-100 text-left text-dark bg-transparent border-0">
+            <button type="submit" form="logout-form" class="nav-link w-100 text-start text-body bg-transparent border-0">
               <i class="nav-icon fas fa-sign-out-alt"></i>
               <p>
                 Logout

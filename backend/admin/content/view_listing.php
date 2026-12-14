@@ -64,23 +64,23 @@ $yesNo = function ($value) {
 $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only'];
 ?>
 <!-- Content Wrapper. Contains page content -->
-<div class="content-wrapper">
-  <div class="content-header">
+<div class="app-main">
+  <div class="app-content-header">
     <div class="container-fluid">
       <div class="row mb-2">
         <div class="col-sm-7">
           <h1 class="m-0"><?php echo e($listing['name']); ?> <span class="badge <?php echo $state['badge']; ?> align-middle" style="font-size: .9rem"><?php echo e($state['label']); ?></span></h1>
           <small class="text-muted">Submitted <?php echo e(nice_date($listing['submitted_at'] ?? $listing['created_at'], true)); ?><?php echo $listing['moderated_at'] ? ' · last reviewed ' . e(nice_date($listing['moderated_at'])) : ''; ?></small>
         </div>
-        <div class="col-sm-5 text-sm-right mt-2 mt-sm-0">
-          <a href="dashboard.php?page=listings&status=<?php echo e($state['key']); ?>" class="btn btn-default btn-sm mb-1"><i class="fas fa-arrow-left"></i> Back</a>
+        <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
+          <a href="dashboard.php?page=listings&status=<?php echo e($state['key']); ?>" class="btn btn-outline-secondary btn-sm mb-1"><i class="fas fa-arrow-left"></i> Back</a>
           <?php echo listing_buttons($listing); ?>
         </div>
       </div>
     </div>
   </div>
   <!-- Main content -->
-  <div class="content">
+  <div class="app-content">
     <div class="container-fluid">
       <?php if ($state['key'] === 'changes' && $listing['rejection_reason']): ?>
       <div class="callout callout-danger">
@@ -122,7 +122,7 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
                 <dd class="col-sm-8"><?php echo $listing['description'] ? nl2br(e($listing['description'])) : '<span class="text-muted">None</span>'; ?></dd>
                 <dt class="col-sm-4">Amenities</dt>
                 <dd class="col-sm-8 mb-0">
-                  <?php foreach ($amenities as $amenity): ?><span class="badge badge-light border mr-1"><?php echo e($amenity); ?></span><?php endforeach; ?>
+                  <?php foreach ($amenities as $amenity): ?><span class="badge text-bg-light border me-1"><?php echo e($amenity); ?></span><?php endforeach; ?>
                   <?php if (!$amenities): ?><span class="text-muted">None listed</span><?php endif; ?>
                 </dd>
               </dl>
@@ -159,7 +159,7 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
                     <?php echo $moveInTotal === null ? 'Ask landlord' : '₱' . number_format($moveInTotal, $moveInTotal == floor($moveInTotal) ? 0 : 2); ?>
                   </td>
                   <td><?php echo (int) $room['slots_taken']; ?> of <?php echo (int) $room['capacity']; ?></td>
-                  <td><span class="badge <?php echo $free ? 'badge-success' : 'badge-secondary'; ?>"><?php echo $free ? 'Has a free slot' : ($room['is_open'] ? 'Full' : 'Closed'); ?></span></td>
+                  <td><span class="badge <?php echo $free ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?php echo $free ? 'Has a free slot' : ($room['is_open'] ? 'Full' : 'Closed'); ?></span></td>
                 </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -187,13 +187,13 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
                 <div class="col-md-6">
                   <p class="mb-1"><b>Bills included</b></p>
                   <?php if ($utilities): ?>
-                  <ul class="pl-3">
+                  <ul class="ps-3">
                     <?php foreach ($utilities as $utility): ?><li><?php echo e($utility['utility_name']); ?> <span class="text-muted">· <?php echo e($utility['billing_policy'] ?: 'Included'); ?></span></li><?php endforeach; ?>
                   </ul>
                   <?php else: ?><p class="text-muted">None listed.</p><?php endif; ?>
                   <p class="mb-1"><b>House rules</b></p>
                   <?php if ($rules): ?>
-                  <ul class="pl-3 mb-0">
+                  <ul class="ps-3 mb-0">
                     <?php foreach ($rules as $rule): ?><li><?php echo e($rule); ?></li><?php endforeach; ?>
                   </ul>
                   <?php else: ?><p class="text-muted mb-0">None listed.</p><?php endif; ?>
@@ -212,7 +212,7 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
                 <?php foreach ($photos as $photo): ?>
                 <div class="col-sm-4 mb-3">
                   <img src="../<?php echo e($photo['image_path']); ?>" class="img-fluid rounded" alt="Listing photo">
-                  <?php if ($photo['is_primary']): ?><span class="badge badge-dark mt-1">Cover</span><?php endif; ?>
+                  <?php if ($photo['is_primary']): ?><span class="badge text-bg-dark mt-1">Cover</span><?php endif; ?>
                 </div>
                 <?php endforeach; ?>
               </div>
@@ -228,14 +228,14 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
             <div class="card-header">
               <h3 class="card-title">Review checklist</h3>
               <div class="card-tools">
-                <span class="badge <?php echo $passed === count($checklist) ? 'badge-success' : 'badge-warning'; ?>"><?php echo $passed; ?> of <?php echo count($checklist); ?></span>
+                <span class="badge <?php echo $passed === count($checklist) ? 'text-bg-success' : 'text-bg-warning'; ?>"><?php echo $passed; ?> of <?php echo count($checklist); ?></span>
               </div>
             </div>
             <div class="card-body">
               <ul class="list-unstyled mb-0">
                 <?php foreach ($checklist as [$label, $ok]): ?>
                 <li class="mb-1">
-                  <i class="fas <?php echo $ok ? 'fa-check-circle text-success' : 'fa-exclamation-circle text-warning'; ?> mr-1"></i>
+                  <i class="fas <?php echo $ok ? 'fa-check-circle text-success' : 'fa-exclamation-circle text-warning'; ?> me-1"></i>
                   <?php echo e($label); ?>
                 </li>
                 <?php endforeach; ?>
@@ -246,17 +246,17 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
           <div class="card card-olive card-outline">
             <div class="card-body box-profile">
               <div class="text-center">
-                <img class="profile-user-img img-fluid img-circle" src="dist/img/avatar.png" alt="Landlord">
+                <img class="profile-user-img img-fluid rounded-circle" src="dist/img/avatar.png" alt="Landlord">
               </div>
               <h3 class="profile-username text-center"><?php echo e(full_name($listing)); ?></h3>
               <p class="text-muted text-center">Landlord<?php echo $listing['landlord_active'] ? '' : ' · deactivated'; ?></p>
-              <ul class="list-group list-group-unbordered mb-3">
-                <li class="list-group-item"><b>Listings</b> <span class="float-right"><?php echo (int) $listing['landlord_listings']; ?></span></li>
-                <li class="list-group-item"><b>Email</b> <a class="float-right" href="mailto:<?php echo e($listing['email']); ?>?subject=<?php echo rawurlencode('Your RoomEase listing: ' . $listing['name']); ?>"><?php echo e($listing['email']); ?></a></li>
-                <li class="list-group-item"><b>Phone</b> <span class="float-right"><?php echo e($listing['contact_number'] ?: $listing['phone_number'] ?: '—'); ?></span></li>
-                <li class="list-group-item"><b>Joined</b> <span class="float-right"><?php echo e(nice_date($listing['landlord_since'])); ?></span></li>
+              <ul class="list-group list-group-flush mb-3">
+                <li class="list-group-item"><b>Listings</b> <span class="float-end"><?php echo (int) $listing['landlord_listings']; ?></span></li>
+                <li class="list-group-item"><b>Email</b> <a class="float-end" href="mailto:<?php echo e($listing['email']); ?>?subject=<?php echo rawurlencode('Your RoomEase listing: ' . $listing['name']); ?>"><?php echo e($listing['email']); ?></a></li>
+                <li class="list-group-item"><b>Phone</b> <span class="float-end"><?php echo e($listing['contact_number'] ?: $listing['phone_number'] ?: '—'); ?></span></li>
+                <li class="list-group-item"><b>Joined</b> <span class="float-end"><?php echo e(nice_date($listing['landlord_since'])); ?></span></li>
               </ul>
-              <a href="dashboard.php?page=view_account&id=<?php echo (int) $listing['landlord_id']; ?>" class="btn bg-olive btn-block btn-sm">View account</a>
+              <a href="dashboard.php?page=view_account&id=<?php echo (int) $listing['landlord_id']; ?>" class="btn bg-olive w-100 btn-sm">View account</a>
             </div>
           </div>
 
@@ -269,7 +269,7 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
               <ul class="list-group list-group-flush">
                 <?php foreach ($history as $row): $info = activity_info($row['action']); ?>
                 <li class="list-group-item">
-                  <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> mr-1"></i>
+                  <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> me-1"></i>
                   <b><?php echo e($row['first_name'] ? full_name($row) : 'System'); ?></b> <?php echo e($info['text']); ?>
                   <?php if ($row['detail']): ?><br><small>“<?php echo e($row['detail']); ?>”</small><?php endif; ?>
                   <br><small class="text-muted"><?php echo e(time_ago($row['created_at'])); ?></small>

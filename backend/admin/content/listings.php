@@ -34,17 +34,17 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
   ORDER BY COALESCE(b.submitted_at, b.created_at) $order")->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Listings</h1>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-12">
@@ -58,7 +58,7 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
                   <?php foreach ($filters as $key => [$label]): ?>
                   <li class="nav-item">
                     <a class="nav-link <?php echo $key === $status ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=listings&status=<?php echo $key; ?>">
-                      <?php echo e($label); ?> <span class="badge badge-light"><?php echo (int) $tabCounts[$key]; ?></span>
+                      <?php echo e($label); ?> <span class="badge text-bg-light"><?php echo (int) $tabCounts[$key]; ?></span>
                     </a>
                   </li>
                   <?php endforeach; ?>
@@ -98,7 +98,7 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
                         <br><small class="text-muted"><?php echo e($b['removal_reason']); ?></small>
                       <?php endif; ?>
                     </td>
-                    <td class="text-nowrap">
+                    <td>
                       <a class="btn bg-olive btn-sm mb-1" href="dashboard.php?page=view_listing&id=<?php echo (int) $b['boarding_house_id']; ?>"><i class="fas fa-eye"></i> View</a>
                       <?php echo listing_buttons($b); ?>
                     </td>
@@ -118,5 +118,5 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->
 <?php listing_reason_modals(); ?>

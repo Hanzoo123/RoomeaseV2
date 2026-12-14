@@ -20,17 +20,17 @@ $accounts = $pdo->query("SELECT u.*,
   ORDER BY u.created_at DESC")->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Boarders &amp; Landlords</h1>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-12">
@@ -44,7 +44,7 @@ $accounts = $pdo->query("SELECT u.*,
                   <?php foreach ($filters as $key => [$label]): ?>
                   <li class="nav-item">
                     <a class="nav-link <?php echo $key === $filter ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=accounts&filter=<?php echo $key; ?>">
-                      <?php echo e($label); ?> <span class="badge badge-light"><?php echo (int) $tabCounts[$key]; ?></span>
+                      <?php echo e($label); ?> <span class="badge text-bg-light"><?php echo (int) $tabCounts[$key]; ?></span>
                     </a>
                   </li>
                   <?php endforeach; ?>
@@ -76,12 +76,12 @@ $accounts = $pdo->query("SELECT u.*,
                     <td><?php echo $b['role'] === 'landlord' ? (int) $b['listings'] . ' listings' : (int) $b['requests'] . ' requests'; ?></td>
                     <td>
                       <?php if($b['is_active']):?>
-                        <span class="badge badge-success">Active</span>
+                        <span class="badge text-bg-success">Active</span>
                       <?php else:?>
-                        <span class="badge badge-danger">Inactive</span>
+                        <span class="badge text-bg-danger">Inactive</span>
                       <?php endif;?>
                     </td>
-                    <td class="text-nowrap">
+                    <td>
                       <a class="btn bg-olive btn-sm mb-1" href="dashboard.php?page=view_account&id=<?php echo $b['user_id'];?>"><i
                         class="fas fa-eye"></i> View</a>
                       <?php echo account_buttons($b); ?>
@@ -102,5 +102,5 @@ $accounts = $pdo->query("SELECT u.*,
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->
 <?php account_reason_modal(); ?>
