@@ -83,6 +83,17 @@
 .home-type strong { font-size: clamp(1.05rem, 1.4vw, 1.3rem); letter-spacing: -.025em; }
 .home-type span { font-size: .85rem; margin-top: .15rem; }
 .home-type:hover { color: #fff; }
+
+/* Keep the price, label and tap target stationary on entry. Only the
+   illustration settles, using the existing below-the-fold observer. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-page .home-types > .home-type.is-in { animation: none; }
+  .home-type.is-in img { animation: room-type-settle 200ms ease-out; }
+}
+@keyframes room-type-settle {
+  from { scale: 1.035; }
+  to { scale: 1; }
+}
 .featured-grid { grid-template-columns: repeat(auto-fit, minmax(30%, 1fr)); }
 @media (min-width: 768px) {
   .featured-grid .featured-card:only-child > a { flex-direction: row; }
