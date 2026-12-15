@@ -4,12 +4,13 @@ import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
+import { Collection } from '../../components/dashboard/Collection'
 import { EmptyState, PageHeader, Tabs } from '../../components/ui'
 
 const STATUSES = ['Pending', 'Approved', 'Declined', 'Cancelled']
 
 export default function ReservationRequests() {
-  const { myListings, incomingReservations, incomingReservationsReady, listingById, setReservationStatus } = useData()
+  const { myListings, incomingReservations, incomingReservationsReady, incomingReservationsError, reloadIncomingReservations, listingById, setReservationStatus } = useData()
   const [tab, setTab] = useState('Pending')
   const [listingFilter, setListingFilter] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -27,39 +28,37 @@ export default function ReservationRequests() {
   const listingName = (id, reservation) => listingById(id)?.name ?? reservation?.listingName ?? 'Removed listing'
 
   return (
-    <div>
-      <PageHeader title="Reservation Requests" subtitle="Review boarders’ requests and approve or decline them." />
+    <div className="request-page">
+      <PageHeader title="Reservation Requests" eyebrow="Bookings" icon={CalendarDays} subtitle="Review boarders’ requests and approve or decline them." />
 
-      <div className="tw:flex tw:flex-col tw:lg:flex-row tw:lg:items-center tw:justify-between tw:gap-4">
-        <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter requests by status" />
-        <label className="tw:flex tw:items-center tw:gap-2 ui-small">
-          <span className="tw:text-muted tw:whitespace-nowrap">Property</span>
-          <select value={listingFilter} onChange={(event) => setListingFilter(event.target.value)} className="ui-select tw:font-medium">
-            <option value="">All properties</option>
-            {myListings.map((listing) => (
-              <option key={listing.id} value={listing.id}>
-                {listing.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="tw:mt-6">
-        {!incomingReservationsReady ? (
-          <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading requests">
-            <span className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '12rem' }} />
+      <Collection ready={incomingReservationsReady} error={incomingReservationsError} onRetry={reloadIncomingReservations} layout="rows" label="reservation requests">
+        <div className="request-filters">
+          <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter requests by status" />
+          <div className="request-property tw:flex tw:items-center tw:gap-2 ui-small">
+            <label htmlFor="request-property" className="tw:text-muted tw:whitespace-nowrap">Property</label>
+            <select id="request-property" value={listingFilter} onChange={(event) => setListingFilter(event.target.value)} className="ui-select tw:font-medium">
+              <option value="">All properties</option>
+              {myListings.map((listing) => (
+                <option key={listing.id} value={listing.id}>
+                  {listing.name}
+                </option>
+              ))}
+            </select>
           </div>
-        ) : visible.length > 0 ? (
-          <ReservationsTable reservations={visible} listingName={listingName} onView={setSelectedId} />
-        ) : (
-          <EmptyState
-            icon={CalendarDays}
-            title={tab === 'All' ? 'No reservation requests yet' : `No ${tab.toLowerCase()} requests`}
-            body={tab === 'Pending' ? 'You’re all caught up.' : 'Requests from boarders will show up here.'}
-          />
-        )}
-      </div>
+        </div>
+
+        <div className="request-records">
+          {visible.length > 0 ? (
+            <ReservationsTable reservations={visible} listingName={listingName} onView={setSelectedId} />
+          ) : (
+            <EmptyState
+              icon={CalendarDays}
+              title={tab === 'All' ? 'No reservation requests yet' : `No ${tab.toLowerCase()} requests`}
+              body={tab === 'Pending' ? 'You’re all caught up.' : 'Requests from boarders will show up here.'}
+            />
+          )}
+        </div>
+      </Collection>
 
       {dialog && (
         <ReservationDialog
