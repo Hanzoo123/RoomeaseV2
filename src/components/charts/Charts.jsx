@@ -11,8 +11,8 @@ ChartJS.defaults.font.family = '"Inter Variable", system-ui, sans-serif'
 
 // Chart chrome per theme: recessive hairline grid, secondary-ink text, card surface for gaps.
 const THEMES = {
-  light: { text: '#78716c', grid: '#e7e5e4', surface: '#ffffff', accent: '#0284c7', tooltipBg: '#1c1917' },
-  dark: { text: '#a8a29e', grid: '#292524', surface: '#1c1917', accent: '#38bdf8', tooltipBg: '#0c0a09' },
+  light: { text: '#526078', grid: '#e7e5e4', surface: '#ffffff', accent: '#0284c7', tooltipBg: '#1c1917' },
+  dark: { text: '#b1c0d6', grid: '#292524', surface: '#1c1917', accent: '#38bdf8', tooltipBg: '#0c0a09' },
 }
 
 function useChartTheme() {
@@ -50,7 +50,7 @@ export function ChartCard({ title, subtitle, table, height = 260, children, foot
   return (
     <section className="ui-panel tw:h-full">
       <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col">
-        <div className="tw:flex tw:items-start tw:justify-between tw:gap-2 tw:mb-4">
+        <div className="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-2 tw:mb-4">
           <div>
             <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">{title}</h2>
             {subtitle && <p className="text-xs tw:text-muted tw:mb-0">{subtitle}</p>}
@@ -65,7 +65,7 @@ export function ChartCard({ title, subtitle, table, height = 260, children, foot
         {showTable ? (
           <div className="ui-table-scroll">{table}</div>
         ) : (
-          <div ref={watch} className="tw:relative tw:grow" style={{ height, minHeight: height }}>
+          <div ref={watch} className="tw:relative tw:grow tw:min-w-0 tw:[contain:inline-size] tw:[&>canvas]:max-w-full" style={{ height, minHeight: height }}>
             {seen && children}
           </div>
         )}
