@@ -1,19 +1,21 @@
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import Avatar from '../../components/ui/Avatar'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { BedSingle, CloudOff, Phone } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { EmptyState, PageHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
 import { formatDate, formatPeso } from '../../data/mockData'
 import { roomProfilePath } from '../../data/rooms'
-import { reservationLink } from '../../data/reservations'
+import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
+import { isCurrentStay, reservationAnchor, reservationLink } from '../../data/reservations'
 
 export default function MyRoom() {
+  const { hash } = useLocation()
   const { myReservations, myReservationsReady, myReservationsError, reloadMyReservations, publicListings, ownerOf } = useData()
   if (!myReservationsReady) return <PageSkeleton />
 
-  const approved = myReservations.filter((request) => request.status === 'Approved' && request.stayStatus !== 'moved_out')
+  const approved = myReservations.filter((request) => isCurrentStay(request))
   const pending = myReservations.some((request) => request.status === 'Pending')
   return (
     <div>
@@ -39,13 +41,14 @@ export default function MyRoom() {
             const facts = [
               ['Stay status', request.stayStatus === 'moved_in' ? 'Moved in' : 'Awaiting move-in'],
               [request.hasSnapshot ? 'Monthly rent at request' : 'Current listed monthly rent', rent != null && formatPeso(rent)],
+              ['Move-in total at request', request.hasSnapshot && formatMoveInAmount(moveInTotal(request))],
               ['Room type', room?.type ?? request.roomType],
               ['Capacity', capacity && `${capacity} ${capacity === 1 ? 'bed' : 'beds'}`],
               ['Requested move-in', request.moveIn && formatDate(request.moveIn)],
               ['Address', listing?.address ?? request.address],
               ['Landlord', owner?.name],
             ]
-            return <article key={request.id} className="ui-panel">
+            return <article key={request.id} id={reservationAnchor(request.id)} aria-current={hash === `#${reservationAnchor(request.id)}` ? 'location' : undefined} className="ui-panel reservation-record tw:wrap-anywhere">
               <div className="ui-panel-body tw:p-6">
                 <p className="ui-small tw:text-muted tw:mb-1">{listing?.name ?? request.listingName ?? 'Boarding house'}</p>
                 <h2 className="ui-title-4 tw:mb-4">{room?.name ?? request.roomName ?? 'Approved room'}</h2>

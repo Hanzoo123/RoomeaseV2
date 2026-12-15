@@ -77,6 +77,9 @@ function seedState() {
 
 // Fills in fields added after a listing was saved, so older saved data keeps working.
 function normalizeListing(listing) {
+  // Seed totals can overstate beds in single rooms. Use the same inventory as approvals.
+  const rooms = listing.rooms ?? roomsFromTotals(listing)
+  const { availableRooms, availableSlots, totalRooms } = summarizeRooms(rooms)
   return {
     ...listing,
     photos: listing.photos ?? (listing.photo ? [listing.photo] : []),
@@ -95,7 +98,7 @@ function normalizeListing(listing) {
     petsAllowed: listing.petsAllowed ?? null,
     cookingAllowed: listing.cookingAllowed ?? null,
     roomTypes: listing.roomTypes ?? [listing.roomType],
-    rooms: listing.rooms ?? roomsFromTotals(listing),
+    rooms, availableRooms, availableSlots, totalRooms,
   }
 }
 
@@ -794,7 +797,7 @@ export function DataProvider({ children }) {
     [sendContactMessage],
   )
 
-  const resetDemoData = useCallback(() => setState(seedState()), [])
+  const resetDemoData = useCallback(() => setState(hydrate({})), [])
 
   const value = useMemo(() => {
     const { listings, reservations, notifications, conversations, favorites, recentlyViewed, compare, preferences, activity, contactMessages } = state
@@ -889,6 +892,7 @@ export function DataProvider({ children }) {
       incomingReservations,
       incomingReservationsReady: incomingApi.ready,
       incomingReservationsError: incomingApi.error,
+      reloadIncomingReservations: incomingApi.reload,
       notifications: myNotifications,
       notificationsReady: notificationsApi.ready,
       conversations: myConversations,

@@ -1,4 +1,6 @@
-import { distanceKm, formatDistance, formatPeso, GENDER_POLICIES, VSU_COORDS } from './mockData'
+import { distanceKm, formatDate, formatDistance, formatPeso, GENDER_POLICIES, VSU_COORDS } from './mockData.js'
+import { isCurrentStay, reservationAnchor, reservationLink } from './reservations.js'
+import { freeSlotsOf, matchListingRooms } from './rooms.js'
 
 // The numbers and sentences behind the dashboards. Everything here is plain functions of the
 // data the app already holds (listings, requests, chats), so the same code serves the demo
@@ -172,23 +174,33 @@ export function recommendRooms({ listings, favorites, reservations, recentlyView
 
 // ---------- Boarder: what happens next ----------
 
-// The boarder's open loops, most pressing first: an approval to follow up, new messages, a
-// request still waiting, a request that was declined (with similar open rooms).
-export function boarderSteps({ reservations, conversations, listings, listingById, ownerOf, now = Date.now(), limit = 4 }) {
+// Keep the headline and its link tied to the same request, even after a listing changes.
+export function boarderSteps({ reservations, conversations, listings, listingById, now = Date.now(), limit = 4 }) {
   const steps = []
   const recent = (reservation) => daysSince(reservation.decidedAt ?? reservation.date, now) <= 14
+  const active = reservations.filter((item) => item.status === 'Pending' || isCurrentStay(item, now))
+  const rank = (item) => item.status === 'Pending' ? 2 : item.stayStatus === 'moved_in' ? 0 : 1
 
-  for (const reservation of reservations.filter((item) => item.status === 'Approved' && (recent(item) || daysUntil(item.moveIn, now) >= -14))) {
-    const listing = listingById(reservation.listingId)
-    const name = listing?.name ?? reservation.listingName ?? 'The boarding house'
-    const landlord = listing ? ownerOf(listing) : { name: reservation.landlordName, phone: reservation.landlordPhone }
+  for (const reservation of active.sort((a, b) => rank(a) - rank(b) || a.date.localeCompare(b.date))) {
+    const pending = reservation.status === 'Pending'
+    const resident = reservation.stayStatus === 'moved_in'
+    const name = listingById(reservation.listingId)?.name ?? reservation.listingName ?? 'Boarding house'
+    const room = [reservation.roomName, reservation.roomType].filter(Boolean).join(' · ')
+    const moveIn = !resident && reservation.moveIn ? `Move-in ${formatDate(reservation.moveIn)}` : ''
+    const rent = reservation.rent != null ? `${formatPeso(reservation.rent)} / month` : ''
+    const waited = pending && daysSince(reservation.date, now) >= 3
     steps.push({
-      key: `approved-${reservation.id}`,
-      tone: 'good',
-      label: 'Approved',
-      title: `${name} said yes`,
-      detail: `Move-in ${whenText(reservation.moveIn, now)}${landlord?.name ? `. Contact ${landlord.name} to arrange it.` : '.'}`,
-      actions: [{ label: 'See request', to: '/boarder/reservations' }, ...(landlord?.phone ? [{ label: 'Call', href: `tel:${landlord.phone.replace(/\s+/g, '')}` }] : [])],
+      key: `stay-${reservation.id}`,
+      tone: pending ? (waited ? 'warn' : 'wait') : 'good',
+      label: pending ? 'Pending request' : resident ? 'Current stay' : 'Approved · Awaiting move-in',
+      title: name,
+      detail: [room, rent, moveIn].filter(Boolean).join(' · '),
+      actions: [
+        pending
+          ? { label: 'View request', to: reservationLink(reservation.id) }
+          : { label: 'My room', to: `/boarder/my-room#${reservationAnchor(reservation.id)}` },
+        ...(waited ? [{ label: 'Keep looking', to: '/boarder/browse' }] : []),
+      ],
     })
   }
 
@@ -204,36 +216,19 @@ export function boarderSteps({ reservations, conversations, listings, listingByI
     })
   }
 
-  for (const reservation of reservations.filter((item) => item.status === 'Pending').sort((a, b) => a.date.localeCompare(b.date))) {
-    const listing = listingById(reservation.listingId)
-    const name = listing?.name ?? reservation.listingName ?? 'the boarding house'
-    const waited = daysSince(reservation.date, now)
-    steps.push({
-      key: `pending-${reservation.id}`,
-      tone: waited >= 3 ? 'warn' : 'wait',
-      label: waited >= 3 ? `No reply for ${waited} days` : 'Waiting',
-      title: `Waiting for ${name}`,
-      detail:
-        waited >= 3
-          ? `${reservation.roomType}, sent ${sinceText(reservation.date, now)}. Message the landlord, or keep looking in case it falls through.`
-          : `${reservation.roomType}, sent ${sinceText(reservation.date, now)}. You’ll get a notification when they answer.`,
-      actions: [{ label: 'See request', to: '/boarder/reservations' }, ...(waited >= 3 ? [{ label: 'Keep looking', to: '/boarder/browse' }] : [])],
-    })
-  }
-
   for (const reservation of reservations.filter((item) => item.status === 'Declined' && recent(item))) {
     const listing = listingById(reservation.listingId)
     const name = listing?.name ?? reservation.listingName ?? 'The boarding house'
-    const ceiling = listing ? Math.ceil((listing.price * 1.2) / 500) * 500 : null
-    const similar = listings.filter(
-      (item) => item.id !== reservation.listingId && item.availableRooms > 0 && (item.roomTypes ?? [item.roomType]).includes(reservation.roomType) && (!ceiling || item.price <= ceiling),
-    )
-    const params = new URLSearchParams({ roomType: reservation.roomType, ...(ceiling ? { max: String(ceiling) } : {}) })
+    const rent = reservation.rent ?? (listing && matchListingRooms(listing, { availableOnly: true })?.searchRoom?.rent)
+    const ceiling = rent ? Math.ceil((rent * 1.2) / 500) * 500 : null
+    const similar = listings.filter((item) => item.id !== reservation.listingId &&
+      matchListingRooms(item, { roomType: reservation.roomType, max: ceiling, availableOnly: true }))
+    const params = new URLSearchParams({ available: '1', roomType: reservation.roomType, ...(ceiling ? { max: String(ceiling) } : {}) })
     steps.push({
       key: `declined-${reservation.id}`,
       tone: 'bad',
       label: 'Declined',
-      title: `${name} can’t take you`,
+      title: name,
       detail: `${reservation.landlordNote ? `“${reservation.landlordNote}” ` : ''}${similar.length ? `${similar.length} similar ${similar.length === 1 ? 'room is' : 'rooms are'} still open.` : 'No similar rooms are open right now.'}`.trim(),
       actions: [{ label: similar.length ? 'See similar rooms' : 'Browse rooms', to: similar.length ? `/boarder/browse?${params}` : '/boarder/browse' }],
     })
@@ -251,7 +246,8 @@ export function landlordQueue({ reservations, listings, conversations, listingBy
     .filter((item) => item.status === 'Pending')
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((reservation) => {
-      const listing = listingById(reservation.listingId)
+      const listing = listings.find((item) => item.id === reservation.listingId) ?? listingById(reservation.listingId)
+      const room = listing?.rooms?.find((item) => item.id === reservation.roomId)
       return {
         kind: 'request',
         key: `request-${reservation.id}`,
@@ -259,7 +255,7 @@ export function landlordQueue({ reservations, listings, conversations, listingBy
         listing,
         waited: daysSince(reservation.date, now),
         moveInIn: reservation.moveIn ? daysUntil(reservation.moveIn, now) : null,
-        slotsLeft: listing?.availableSlots ?? null,
+        slotsLeft: room ? freeSlotsOf(room) : null,
       }
     })
   const chats = conversations
@@ -271,14 +267,14 @@ export function landlordQueue({ reservations, listings, conversations, listingBy
   return [...requests, ...chats, ...sentBack]
 }
 
-// The four numbers at the top of the landlord dashboard. Each carries the sentence that says
-// what to do about it.
+// Requests include every listing. Availability counts only live properties.
 export function landlordKpis({ listings, reservations, now = Date.now() }) {
   const pending = reservations.filter((item) => item.status === 'Pending')
   const oldest = pending.length ? Math.max(...pending.map((item) => daysSince(item.date, now))) : 0
-  const totalRooms = listings.reduce((sum, listing) => sum + listing.totalRooms, 0)
-  const freeRooms = listings.reduce((sum, listing) => sum + listing.availableRooms, 0)
-  const freeSlots = listings.reduce((sum, listing) => sum + listing.availableSlots, 0)
+  const live = listings.filter((item) => item.approval === 'Approved' && !item.removed)
+  const totalRooms = live.reduce((sum, listing) => sum + listing.totalRooms, 0)
+  const freeRooms = live.reduce((sum, listing) => sum + listing.availableRooms, 0)
+  const freeSlots = live.reduce((sum, listing) => sum + listing.availableSlots, 0)
   const approved = reservations.filter((item) => item.status === 'Approved').length
   const declined = reservations.filter((item) => item.status === 'Declined').length
   const answered = approved + declined

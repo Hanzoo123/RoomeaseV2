@@ -42,12 +42,13 @@ export function StatCard({ icon: Icon, value, label, iconClassName, filled = fal
   )
 }
 
-export function WelcomeBanner({ title, subtitle, actionLabel, actionTo }) {
+export function WelcomeBanner({ label, tone, title, subtitle, actionLabel, actionTo }) {
   return (
-    <section className="ui-panel dashboard-welcome">
-      <div>
-        <h1 className="tw:mb-2">{title}</h1>
-        <p className="tw:text-muted tw:mb-0">{subtitle}</p>
+    <section className="ui-panel dashboard-welcome tw:wrap-anywhere">
+      <div className="tw:flex-[1_1_22rem]">
+        {label && <span className="tone-chip tw:mb-2" data-tone={tone}>{label}</span>}
+        <h1 className="ui-page-title tw:mb-2">{title}</h1>
+        {subtitle && <p className="tw:text-muted tw:mb-0">{subtitle}</p>}
       </div>
       <Link to={actionTo} className="ui-button ui-button-primary">
         {actionLabel}
