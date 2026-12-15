@@ -9,9 +9,8 @@
   --f-body: "Inter Variable", system-ui, sans-serif;
   --f-display: var(--f-body);
   --ink: oklch(0.147 0.004 49.25);
-  --muted: oklch(0.553 0.013 58.071);
+  --muted: #625b56;
   --line: oklch(0.923 0.003 48.717);
-  --dashboard-input: var(--line);
   --dashboard-hover: oklch(0.97 0.001 106.424);
   --sidebar: oklch(0.985 0.001 106.423);
   --accent: oklch(0.488 0.243 264.376);
@@ -33,7 +32,7 @@
   --r-btn: calc(var(--dashboard-radius) + 0.5rem);
   --r-field: var(--r-btn);
   --r-area: var(--r-btn);
-  --ui-body-bg: var(--site-bg);
+  --ui-body-bg: var(--site-surface);
   --ui-body-color: var(--ink);
   --ui-emphasis-color: var(--ink);
   --ui-secondary-color: var(--muted);
@@ -42,12 +41,12 @@
 
 [data-mode="dark"] .site.app-site {
   --ink: oklch(0.985 0.001 106.423);
-  --muted: oklch(0.709 0.01 56.259);
+  --muted: #bcb5b0;
   --line: rgb(255 255 255 / 10%);
-  --dashboard-input: rgb(255 255 255 / 15%);
   --dashboard-hover: oklch(0.268 0.007 34.298);
   --sidebar: oklch(0.216 0.006 56.043);
-  --accent: oklch(0.424 0.199 265.638);
+  --accent: #2354c7;
+  --accent-light: #90c1ff;
   --accent-rgb: 144, 193, 255;
   --accent-hover: oklch(0.488 0.243 264.376);
   --accent-soft: oklch(0.25 0.07 264);
@@ -121,8 +120,7 @@
 
 .app-site :is(.ui-field, .ui-select):not(.ui-invalid),
 .app-site .topbar-search .ui-field {
-  border-color: transparent;
-  background-color: color-mix(in oklch, var(--dashboard-input) 50%, transparent);
+  background-color: var(--dashboard-hover);
 }
 
 .app-site .topbar-search .ui-field {
@@ -130,7 +128,7 @@
 }
 
 .app-site :is(.ui-field, .ui-select):not(.ui-invalid):focus {
-  border-color: rgba(var(--accent-rgb), 0.65);
+  border-color: var(--ui-link-color);
   background-color: var(--site-surface);
 }
 
@@ -231,7 +229,7 @@
   height: 3.1rem;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .stat-value {
@@ -385,7 +383,7 @@
 }
 
 .back-link {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .auth-card {
@@ -416,7 +414,6 @@
 .auth-card .ui-field,
 .auth-card .ui-select {
   height: 3rem;
-  border: 1px solid var(--line);
   border-radius: .85rem;
   background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
 }
@@ -428,7 +425,6 @@
 
 .auth-card .ui-field:focus,
 .auth-card .ui-select:focus {
-  border-color: var(--accent);
   background-color: var(--site-surface);
 }
 
@@ -471,16 +467,16 @@
 
 /* A small coloured dot before a label. --tone comes from the data-tone of the element or its card. */
 [data-tone] {
-  --tone: var(--accent);
+  --tone: var(--ui-link-color);
 }
 [data-tone="good"] {
-  --tone: var(--ui-success);
+  --tone: var(--ui-success-text-emphasis);
 }
 [data-tone="warn"] {
-  --tone: var(--ui-warning);
+  --tone: var(--rating-ink);
 }
 [data-tone="bad"] {
-  --tone: var(--ui-danger);
+  --tone: var(--ui-form-invalid-border-color);
 }
 [data-tone="wait"] {
   --tone: var(--muted);
@@ -671,7 +667,7 @@ a.kpi:hover {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--ui-link-color);
 }
 
 .property-stats {
@@ -721,7 +717,7 @@ a.kpi:hover {
 }
 
 .rule-chips svg {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .move-in {
@@ -736,7 +732,7 @@ a.kpi:hover {
 .move-in svg {
   flex: none;
   margin-top: 0.2em;
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .move-in strong {
@@ -764,7 +760,7 @@ a.kpi:hover {
 .reason-list svg {
   flex: none;
   margin-top: 0.2em;
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 @media (max-width: 575.98px) {

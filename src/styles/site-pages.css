@@ -331,7 +331,7 @@
   gap: 1rem;
   margin: 0;
   padding: 1rem 1.1rem;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--control-line);
   border-radius: 18px;
   font-size: 0.95rem;
   font-weight: 600;
@@ -343,12 +343,12 @@
 }
 
 .drawer-switch.is-on {
-  border-color: var(--accent);
+  border-color: var(--ui-link-color);
   background: var(--accent-soft);
 }
 
 .drawer-switch.is-on svg {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .drawer-switch input {
@@ -370,7 +370,7 @@
 }
 
 .pill-neutral {
-  border-color: var(--line);
+  border-color: var(--control-line);
   background: transparent;
   color: var(--ink);
 }
@@ -926,10 +926,6 @@ main.pb-compare .room-details {
 
 @media (max-width: 389px) {
   .browse-tools { grid-template-columns: 1fr; }
-}
-[data-mode="dark"] .landing .ui-button-outline {
-  --ui-btn-color: var(--accent-light);
-  --ui-btn-border-color: var(--accent-light);
 }
 
 .gallery-expand {

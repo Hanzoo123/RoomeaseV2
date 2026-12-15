@@ -218,7 +218,7 @@ export function Tabs({ tabs, value, onChange, label }) {
               >
                 {tab.label}
                 {tab.count !== undefined && (
-                  <span className={`ui-tag tw:rounded-full ${active ? 'tw:bg-white/25' : 'ui-tint-secondary ui-ink-secondary'}`}>{tab.count}</span>
+                  <span className={`ui-tag tw:rounded-full ${active ? 'tw:bg-white tw:text-accent' : 'ui-tint-secondary ui-ink-secondary'}`}>{tab.count}</span>
                 )}
               </button>
             </li>

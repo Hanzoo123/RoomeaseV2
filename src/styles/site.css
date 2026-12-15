@@ -146,6 +146,7 @@
 
 .pill-primary {
   background: var(--accent);
+  border-color: var(--ui-link-color);
   color: #fff;
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.16);
 }
@@ -162,7 +163,7 @@
 }
 
 .pill-light:hover {
-  background: var(--accent-soft);
+  background: #edf3ff;
   color: var(--accent-hover);
 }
 
@@ -177,7 +178,7 @@
   color: #fff;
 }
 
-[data-mode="dark"] .site .pill-outline {
+[data-mode="dark"] .site .pill-outline:not(:hover) {
   border-color: var(--accent-light);
   color: var(--accent-light);
 }

@@ -95,7 +95,7 @@
 .room-tools select {
   width: 100%;
   cursor: pointer;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: .75rem;
   background-color: var(--site-surface);
   color: var(--ink);
