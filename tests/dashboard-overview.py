@@ -23,6 +23,40 @@ def sign_in(context, base, role, name, errors):
     return page
 
 
+def check_mobile_shortcuts(page, role):
+    section, label, choice = (
+        ("Discover", "Filter rooms", "Saved") if role == "boarder"
+        else ("Requests", "Filter recent requests", "Pending")
+    )
+    group = page.get_by_role("group", name=label)
+    for motion in ("no-preference", "reduce"):
+        page.emulate_media(reduced_motion=motion)
+        page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        page.locator(".overview-jumps").get_by_role("button", name=section).click()
+        target = page.locator("#" + section.lower())
+        expect(target).to_be_focused()
+        page.wait_for_function("""id => {
+            const y = document.getElementById(id).getBoundingClientRect().top
+            return y >= document.querySelector('.topbar').getBoundingClientRect().bottom && y < 105
+        }""", arg=section.lower())
+        expect(group).to_have_attribute("data-slider-ready", "")
+        animated = group.evaluate("""el => getComputedStyle(el, '::before')
+            .transitionProperty.includes('transform')""")
+        assert animated == (motion == "no-preference")
+        for name in (choice, "All"):
+            button = group.get_by_role("button", name=name, exact=True)
+            button.click()
+            expect(button).to_have_attribute("aria-pressed", "true")
+            expect(group.locator('[aria-pressed="true"]')).to_have_count(1)
+            page.wait_for_function("""label => {
+                const group = document.querySelector('[aria-label="' + label + '"]')
+                const active = group.querySelector('[aria-pressed=true]')
+                const x = new DOMMatrix(getComputedStyle(group, '::before').transform).m41
+                return Math.abs(x - active.offsetLeft) < 2
+            }""", arg=label)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def check_layout(page, base, role, action, path):
     metrics = page.locator(".overview-metrics > *")
     expect(metrics).to_have_count(4)
@@ -44,6 +78,7 @@ def check_layout(page, base, role, action, path):
     expect(metrics.first).to_have_css("background-color", "rgb(255, 254, 250)")
 
     page.set_viewport_size({"width": 390, "height": 844})
+    check_mobile_shortcuts(page, role)
     page.get_by_role("button", name="Open menu").click()
     drawer = page.locator(".app-drawer")
     account = drawer.locator('button[aria-label^="Account menu"]')

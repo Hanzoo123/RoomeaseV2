@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useRef } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
+import './workspace-navigation.css'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import { PageSkeleton } from '../ui/feedback'
@@ -48,10 +49,18 @@ export default function DashboardLayout({ role }) {
 
   return (
     <div data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
+      <a href="#workspace-main" className="ui-skip tw:fixed tw:top-0 tw:start-0 tw:m-2 ui-button ui-button-primary tw:z-[1100]"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('workspace-main').focus({ preventScroll: true })
+          window.scrollTo(0, 0)
+        }}>
+        Skip to content
+      </a>
       <Sidebar role={role} open={menuOpen} onClose={menu.close} onExited={restoreMenuFocus} />
       <div className="app-shell" inert={menuOpen}>
         <Topbar role={role} menuOpen={menuOpen} onMenu={(event) => { menuTrigger.current = event.currentTarget; menu.toggle() }} />
-        <main className={`tw:grow tw:pb-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
+        <main id="workspace-main" tabIndex={-1} className={`tw:grow tw:pb-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
           <div key={pathname} className="content-width">
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />

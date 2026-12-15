@@ -13,7 +13,7 @@
   color: var(--ov-blue);
   text-decoration: none;
   cursor: pointer;
-  font-size: .8125rem;
+  font-size: .875rem;
   font-weight: 600;
 }
 .lo-dashboard :is(.lo-heading a, .lo-property a, summary):hover { text-decoration: underline; }
@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   color: var(--ov-muted);
-  font-size: .8125rem;
+  font-size: .875rem;
   overflow-wrap: anywhere;
 }
 .lo-dashboard .overview-title, .lo-value, .lo-share b { color: var(--ov-ink); }
@@ -32,7 +32,7 @@
 .lo-trends, .lo-requests { container-type: inline-size; }
 .lo-trend-content { display: flex; flex: 1; gap: var(--ov-gap); margin-top: 1.25rem; }
 .lo-plot { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.lo-detail { color: var(--ov-muted); margin: .375rem 0; }
+.lo-detail { font-variant-numeric: tabular-nums; color: var(--ov-ink); margin: .375rem 0; }
 .lo-chart { position: relative; min-height: 138px; flex: 1; color: #635efe; }
 [data-mode="dark"] .lo-chart { color: #9c99ff; }
 .lo-chart :is(svg,input) { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -50,17 +50,17 @@
 }
 .lo-axis, .lo-share > div {
   text-transform: uppercase;
-  font-size: .675rem;
+  font-size: .75rem;
   font-weight: 600;
   letter-spacing: .1em;
   margin-block: .6rem .2rem;
 }
-.lo-share { width: 28%; border-left: 1px solid var(--ov-line); padding-left: var(--ov-gap); }
-.lo-share a { text-decoration: none; font-size: .75rem; padding-block: .875rem; color: var(--ov-ink); }
+.lo-share { width: 31%; border-left: 1px solid var(--ov-line); padding-left: var(--ov-gap); }
+.lo-share a { text-decoration: none; font-size: .8125rem; min-height: 44px; padding-block: .875rem; color: var(--ov-ink); }
 .lo-share b { white-space: nowrap; }
 .lo-share a:hover { color: var(--ov-blue); }
 .lo-share a + a { border-top: 1px solid var(--ov-line); }
-.lo-share span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-share span { min-width: 0; text-wrap: pretty; }
 .lo-share span::before {
   content: '';
   display: inline-block;
@@ -76,7 +76,7 @@
 @container (max-width: 495px) {
   .lo-trend-content { flex-direction: column; }
   .lo-share { width: 100%; padding: 0; border: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
-  .lo-share > div { grid-column: 1/-1; }
+  .lo-share > :is(div, p) { grid-column: 1/-1; }
   .lo-share a, .lo-share a + a { padding-block: .5rem; border: none; }
 }
 
@@ -109,21 +109,67 @@
 .lo-requests > .lo-heading:last-child { margin-top: auto; }
 .lo-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 5.5rem 5.5rem;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 6rem 5.5rem;
   gap: .625rem;
   align-items: center;
   width: 100%;
   text-align: left;
   border-top: 1px solid var(--ov-line);
-  font-size: .75rem;
-  padding: .8rem 0;
+  font-size: .8125rem;
+  padding: .875rem 0;
+  font-variant-numeric: tabular-nums;
 }
 .lo-rows { border-bottom: 1px solid var(--ov-line); }
-.lo-row b { display: block; color: var(--ov-ink); font-size: .8125rem; }
+.lo-row b { display: block; color: var(--ov-ink); font-size: .875rem; }
 .lo-row > :nth-child(3) span { display: none; }
 .lo-row .ui-tag { padding: .3rem .5rem; justify-self: start; }
-button.lo-row:hover { background: var(--ov-bg); }
-@container (max-width: 450px) {
+button.lo-row:is(:hover, :focus-visible) { background: var(--ov-bg); }
+button.lo-row:is(:hover, :focus-visible) b { color: var(--ov-blue); }
+.lo-dashboard button:disabled { opacity: .65; cursor: wait; }
+.lo-dashboard :is(.lo-heading a, .lo-cta, .lo-rent select, summary) { min-height: 44px; }
+.lo-dashboard :is(.lo-requests, .lo-trends) .overview-tabs button { min-width: 44px; }
+.lo-rent-split { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.lo-rent-split strong { display: block; color: var(--ov-ink); font-variant-numeric: tabular-nums; }
+.lo-rent-split > :last-child { text-align: end; }
+.lo-rent-split span::before {
+  content: '';
+  display: inline-block;
+  height: .5rem;
+  width: .5rem;
+  border-radius: 50%;
+  margin-right: .375rem;
+  background: var(--ov-blue);
+}
+.lo-rent-split span:last-child::before { background: color-mix(in srgb, var(--ov-blue) 25%, var(--ov-paper)); }
+.lo-guide {
+  position: absolute;
+  top: 12%;
+  bottom: 8%;
+  border-left: 1px dashed currentColor;
+  opacity: 0;
+}
+.lo-chart:is(:hover, :focus-within) .lo-guide { opacity: .5; }
+.lo-chart input { touch-action: pan-y; }
+@container (max-width: 340px) {
+  .lo-share { grid-template-columns: 1fr; }
+  .lo-dashboard .lo-heading .overview-tabs button { padding-inline: .5rem; }
+}
+@media (pointer: coarse) {
+  .lo-dashboard .overview-tabs button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lo-bar span { transition: width 300ms ease-out; }
+  .lo-guide { transition: opacity 140ms ease; }
+  .lo-dashboard :is(.lo-row, .lo-cta) { transition: background-color 150ms ease; }
+  .lo-property { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  .lo-property:is(:hover, :focus-within) {
+    border-color: color-mix(in srgb, var(--ov-blue) 35%, var(--ov-line));
+    box-shadow: 0 4px 16px #1015200d;
+  }
+  .lo-rows, .lo-rent details[open] > div { animation: lo-show 175ms ease-out; }
+  @keyframes lo-show { from { opacity: .55; transform: translateY(2px); } }
+}
+@container (max-width: 490px) {
   .lo-row { grid-template-columns: minmax(0,1fr) auto; gap: 2px .5rem; }
   .lo-row:first-child { display: none; }
   .lo-row .ui-tag { grid-area: 1 / 2; }
@@ -134,7 +180,7 @@ button.lo-row:hover { background: var(--ov-bg); }
 .lo-rent { align-self: start; }
 .lo-rent .lo-bar { background: color-mix(in srgb, var(--ov-blue) 25%, var(--ov-paper)); }
 .lo-rent .lo-heading span { min-width: 0; }
-.lo-rent select { color: var(--ov-blue); font-weight: 600; background: var(--ov-paper); padding-block: .375rem; }
+.lo-rent select { color: var(--ov-ink); background: var(--ov-paper); padding: .375rem .625rem; border: 1px solid var(--ov-muted); border-radius: var(--r-btn); }
 .lo-rent .lo-value { margin-top: 1.5rem; font-size: 2.625rem; }
 .lo-rent details { margin-top: 1.25rem; border-top: 1px solid var(--ov-line); padding-top: 1rem; }
 .lo-rent details > div { border-top: 1px solid var(--ov-line); padding-top: .75rem; margin-top: .75rem; }

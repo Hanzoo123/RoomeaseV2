@@ -16,7 +16,7 @@ function TrendLine({ series }) {
     const mid = (prev.x + x) / 2
     return path + ' C' + mid + ' ' + prev.y + ',' + mid + ' ' + y + ',' + x + ' ' + y
   }, '')
-  const countLabel = (i) => series[i].label + ' · ' + series[i].count + (series[i].count === 1 ? ' request' : ' requests')
+  const countLabel = (i) => series[i].label + ' ' + series[i].key.slice(0, 4) + ' · ' + series[i].count + (series[i].count === 1 ? ' request' : ' requests')
   const total = series.reduce((sum, row) => row.count + sum, 0)
   return (
     <div className="lo-plot">
@@ -25,8 +25,11 @@ function TrendLine({ series }) {
         <RequestExport series={series} />
       </div>
       <span className="lo-detail">{countLabel(index)}</span>
-      <div className="lo-chart" onPointerLeave={() => setActive(null)}
+      <div className="lo-chart" onPointerLeave={(event) => {
+          if (event.pointerType === 'mouse' && !event.currentTarget.matches(':focus-within')) setActive(null)
+        }}
         onPointerMove={(event) => {
+          if (event.pointerType !== 'mouse' || event.buttons) return
           const rect = event.currentTarget.getBoundingClientRect()
           setActive(Math.max(0, Math.min(last, Math.round(last * (event.clientX - rect.left) / rect.width))))
         }}>
@@ -41,6 +44,7 @@ function TrendLine({ series }) {
           <path d={line + ' L500 150H0Z'} fill="url(#lo-fill)" />
           <path d={line} stroke="currentColor" vectorEffect="non-scaling-stroke" strokeWidth="2.5" fill="none" />
         </svg>
+        <span className="lo-guide" aria-hidden="true" style={{ left: points[index].x / 5 + '%' }} />
         <i style={{ left: points[index].x / 5 + '%', top: points[index].y / 1.5 + '%' }} />
         <input type="range" aria-label="Inspect request counts" min="0" max={last} value={index} aria-valuetext={countLabel(index)}
           onChange={(e) => setActive(Number(e.target.value))} onBlur={() => setActive(null)} />
@@ -71,9 +75,10 @@ export default function ReservationTrends({ requests, live }) {
         {capacity > 0 && (
           <div className="lo-share">
             <div>Beds by property</div>
+            <p>{capacity} beds total</p>
             {houses.slice(0, 4).map(({ listing, beds }) => (
               <Link to={'/landlord/listings/' + listing.id} key={listing.id}>
-                <span title={listing.name}>{listing.name}</span><b>{Math.round(100 * beds / capacity)}%</b>
+                <span>{listing.name}</span><b>{Math.round(100 * beds / capacity)}%</b>
               </Link>
             ))}
             {houses.length > 4 && <Link to="/landlord/listings">View all {houses.length}</Link>}

@@ -1,13 +1,14 @@
+import OverviewFilters from '../dashboard/OverviewFilters'
 import { Download } from 'lucide-react'
 import { STATUS_ORDER } from './analytics'
 
 export function PeriodPicker({ range, onChange }) {
   return (
-    <div className="overview-tabs" role="group" aria-label="Chart period">
+    <OverviewFilters label="Chart period" value={range}>
       {['12M', '6M', '30D'].map((item) => (
         <button type="button" key={item} aria-pressed={item === range} onClick={() => onChange(item)}>{item}</button>
       ))}
-    </div>
+    </OverviewFilters>
   )
 }
 

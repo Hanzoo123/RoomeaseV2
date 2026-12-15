@@ -11,11 +11,13 @@ import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { formatDate } from '../../data/mockData'
 import { formatMoveInAmount, MOVE_IN_COST_FIELDS, moveInTotal } from '../../data/moveInCosts'
-import { moveInMessage, reservationLink } from '../../data/reservations'
+import { moveInMessage, reservationAnchor, reservationLink } from '../../data/reservations'
 
 function StayPhoto({ request, listing, room }) {
   const [night, setNight] = useState(false)
-  const cover = request?.roomPhotos?.[0] || room?.photos?.[0] || listing?.photos?.[0] || listing?.photo
+  const [failed, setFailed] = useState([])
+  const cover = [request?.roomPhotos?.[0], room?.photos?.[0], listing?.photos?.[0], listing?.photo]
+    .find((src) => src && !failed.includes(src))
   const pending = request?.status === 'Pending'
   const Badge = !request ? Compass : pending ? Clock : CircleCheck
   const name = request ? listing?.name ?? request.listingName ?? 'Your reservation' : 'Find your next room'
@@ -24,7 +26,14 @@ function StayPhoto({ request, listing, room }) {
 
   return (
     <section className="stay-photo">
-      <img src={cover || photo('pages/rooms-day-night')} alt="" className={cover ? '' : night ? 'evening' : 'daytime'} />
+      {cover ? (
+        <img src={cover} alt="" onError={() => setFailed((items) => [...items, cover])} />
+      ) : (
+        <>
+          <img alt="" src={photo('pages/rooms-day-night')} className="daytime" />
+          <img alt="" src={photo('pages/rooms-day-night')} className="evening" data-visible={night} />
+        </>
+      )}
       <div className="stay-row">
         <span className="stay-status" data-pending={pending}>
           <Badge size={15} /> {request?.stayStatus === 'moved_in' ? 'Moved in' : request?.status ?? 'Discover'}
@@ -36,7 +45,7 @@ function StayPhoto({ request, listing, room }) {
           </button>
         )}
       </div>
-      <Link className="stay-row stay-open" to={!request ? '/boarder/browse' : pending ? reservationLink(request.id) : '/boarder/my-room'}>
+      <Link className="stay-row stay-open" to={!request ? '/boarder/browse' : pending ? reservationLink(request.id) : `/boarder/my-room#${reservationAnchor(request.id)}`}>
         <div>
           <small><KeyRound size={14} /> {details || (request ? 'Reservation' : 'Browse rooms')}</small>
           <h2>{name}</h2>
@@ -65,14 +74,19 @@ function MessageLandlord({ request, listing, owner }) {
     const state = { draft: moveInMessage(request) }
     if (conversation) return navigate(`/boarder/messages/${conversation.id}`, { state })
     setBusy(true)
-    const result = await startConversation({ listing, boarderId: user.id, boarderName: user.name, landlordName: owner?.name })
-    setBusy(false)
-    if (result.ok) navigate(`/boarder/messages/${result.id}`, { state })
-    else toast(result.error, 'error')
+    try {
+      const result = await startConversation({ listing, boarderId: user.id, boarderName: user.name, landlordName: owner?.name })
+      if (result.ok) navigate(`/boarder/messages/${result.id}`, { state })
+      else toast(result.error, 'error')
+    } catch {
+      toast('Couldn’t open the conversation. Please try again.', 'error')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
-    <button type="button" className="stay-action" onClick={message} disabled={busy}>
+    <button type="button" className="stay-action" onClick={message} aria-busy={busy} disabled={busy}>
       {busy ? 'Opening chat…' : 'Message landlord'} <ArrowRight size={15} />
     </button>
   )
@@ -119,7 +133,7 @@ export function StayPanel({ arrival, listing }) {
         <>
           <div><h2 className="overview-title">Your room search</h2><p>Start with a location and a monthly budget.</p></div>
           <div className="stay-list">
-            <Link to="/boarder/browse"><Search size={16} />Browse available rooms</Link>
+            <Link to="/boarder/browse?available=1"><Search size={16} />Browse available rooms</Link>
             <Link to="/boarder/favorites"><Heart size={16} />Review your shortlist</Link>
             <Link to="/boarder/messages"><MessageCircle size={16} />Check messages</Link>
           </div>

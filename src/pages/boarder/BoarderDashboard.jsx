@@ -1,3 +1,4 @@
+import OverviewFilters from '../../components/dashboard/OverviewFilters'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarCheck, CalendarDays, CloudOff, Heart, House, MapPin, MessageCircle, Search } from 'lucide-react'
@@ -7,7 +8,7 @@ import { boarderSteps, recommendRooms, whenText } from '../../data/insights'
 import { formatMoveInAmount } from '../../data/moveInCosts'
 import { listingRoomPath, matchListingRooms } from '../../data/rooms'
 import RoomPreview from '../../components/listings/RoomPreview'
-import { reservationLink } from '../../data/reservations'
+import { isCurrentStay, reservationLink } from '../../data/reservations'
 import { Greeting, Metric } from '../../components/dashboard/Overview'
 import { NextSteps } from '../../components/dashboard/NextSteps'
 import StreetArt from '../../components/illustrations/StreetArt'
@@ -28,12 +29,18 @@ function SearchPanel() {
   const navigate = useNavigate()
   const [form, setForm] = useState(DEFAULT_FILTERS)
   const [error, setError] = useState('')
-  const update = (key) => (value) => setForm((current) => ({ ...current, [key]: value }))
+  function update(key) {
+    return (value) => {
+      setForm((current) => ({ ...current, [key]: value }))
+      if (key === 'min' || key === 'max') setError('')
+    }
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
     if (form.min && form.max && Number(form.min) > Number(form.max)) {
-      setError('Min rent can’t be higher than max rent.')
+      setError('Minimum rent can’t be higher than maximum rent.')
+      event.currentTarget.querySelector('input')?.focus()
       return
     }
     const params = new URLSearchParams(Object.entries(form).filter(([, value]) => value))
@@ -56,7 +63,7 @@ function SearchPanel() {
         <form onSubmit={handleSubmit} className="tw:mt-6">
           <div className="ui-grid tw:gutter-4">
             <div className="tw:sm:w-1/2 tw:lg:w-1/3">
-              <SelectBox label="Location" showLabel={false} icon={MapPin} value={form.location} onChange={update('location')}>
+              <SelectBox label="Location" icon={MapPin} value={form.location} onChange={update('location')}>
                 <option value="">Baybay City</option>
                 {AREAS.map((area) => (
                   <option key={area} value={area}>
@@ -125,36 +132,35 @@ function Recommendation({ listing, reasons }) {
 }
 
 function Explore() {
-  const { publicListings, listingsReady, listingsError, reloadListings, favorites, myReservations, recentlyViewed, ratingOf } = useData()
+  const { publicListings, listingsReady, listingsError, reloadListings, favorites, favoritesReady, favoritesError, reloadFavorites, myReservations, recentlyViewed, ratingOf } = useData()
   const [filter, setFilter] = useState('All')
   const saved = filter === 'Saved'
   const budget = filter === 'Under ₱3,500'
-  const picks = recommendRooms({
-    listings: publicListings.map((listing) => {
-      const match = matchListingRooms(listing, {})
-      return match.searchRoom ? { ...match, roomType: match.searchRoom.type, price: match.searchRoom.rent } : match
-    }),
-    favorites, reservations: myReservations, recentlyViewed, ratingOf,
-    count: budget ? publicListings.length : 4,
-  })
   const items = saved
     ? publicListings.filter((listing) => favorites.includes(listing.id)).map((listing) => ({ listing: matchListingRooms(listing, {}) }))
-    : picks.items.filter(({ listing }) => !budget || (listing.price > 0 && listing.price < 3500))
+    : recommendRooms({
+      listings: publicListings, favorites, reservations: myReservations, recentlyViewed, ratingOf,
+      count: budget ? publicListings.length : 4,
+    }).items.filter(({ listing }) => !budget || (listing.searchRoom.rent > 0 && listing.searchRoom.rent < 3500))
   const more = saved ? '/boarder/favorites' : budget ? '/boarder/browse?max=3499&available=1' : '/boarder/browse'
 
   return (
     <section id="discover" tabIndex={-1}>
       <div className="stay-row stay-filters">
         <h2 className="overview-title">Explore rooms</h2>
-        <div className="overview-tabs" role="group" aria-label="Filter rooms">
+        <OverviewFilters label="Filter rooms" value={filter}>
           {['All', 'Saved', 'Under ₱3,500'].map((option) => (
             <button key={option} type="button" aria-pressed={filter === option} onClick={() => setFilter(option)}>{option}</button>
           ))}
-        </div>
+        </OverviewFilters>
       </div>
-      {!listingsReady ? <ListingsLoading /> : listingsError ? <ListingsError error={listingsError} onRetry={reloadListings} /> :
-        items.length ? (
-          <div className="stay-picks">
+      {!listingsReady || (saved && !favoritesReady) ? <ListingsLoading count={4} className="tw:w-1/2 tw:lg:w-1/4" /> :
+        listingsError ? <ListingsError error={listingsError} onRetry={reloadListings} /> :
+        saved && favoritesError ? (
+          <EmptyState icon={CloudOff} title="Saved rooms couldn’t be loaded" body={favoritesError}
+            action={<button type="button" className="ui-button ui-button-primary" onClick={reloadFavorites}>Try again</button>} />
+        ) : items.length ? (
+          <div key={filter} className="stay-picks">
             {items.slice(0, 4).map(({ listing, reasons }) => (
               <Recommendation key={listing.id} listing={listing} reasons={reasons} />
             ))}
@@ -168,17 +174,17 @@ function Explore() {
 }
 
 function BoarderMetrics({ request, room }) {
-  const { favorites, myReservations, counts, publicListings, listingsReady, listingsError } = useData()
+  const { favorites, favoritesReady, favoritesError, myReservations, counts, publicListings, listingsReady, listingsError, conversationsReady, conversationsError } = useData()
   const rent = request?.hasSnapshot ? request.rent : room?.rent ?? request?.rent
   const open = publicListings.filter((listing) => listing.availableRooms > 0).length
   const available = listingsReady && !listingsError
   const pending = myReservations.filter((item) => item.status === 'Pending').length
-  const approved = myReservations.filter((item) => item.status === 'Approved').length
+  const active = myReservations.filter((item) => isCurrentStay(item)).length
   const dateLabel = request?.status === 'Approved' ? 'Planned' : 'Requested'
   return (
     <div className="overview-metrics">
-      <Metric label="Saved rooms" value={available ? favorites.length : '–'} hint="On your shortlist" icon={Heart} to="/boarder/favorites" />
-      <Metric label="Reservations" value={myReservations.length} hint={pending ? `${pending} pending` : approved ? `${approved} approved` : 'No pending requests'} icon={CalendarCheck} to="/boarder/reservations" />
+      <Metric label="Saved rooms" value={available && favoritesReady && !favoritesError ? favorites.length : '–'} hint="On your shortlist" icon={Heart} to="/boarder/favorites" />
+      <Metric label="Reservations" value={myReservations.length} hint={pending ? `${pending} pending` : active ? `${active} active` : 'No pending requests'} icon={CalendarCheck} to="/boarder/reservations" />
       {request ? (
         <>
           <Metric label="Monthly rent" value={rent != null ? formatMoveInAmount(rent) : '–'}
@@ -190,7 +196,7 @@ function BoarderMetrics({ request, room }) {
       ) : (
         <>
           <Metric label="Open houses" value={available ? open : '–'} hint="With beds available" icon={House} to="/boarder/browse?available=1" />
-          <Metric label="Messages" value={counts.messages} hint="Unread messages" icon={MessageCircle} to="/boarder/messages" />
+          <Metric label="Messages" value={conversationsReady && !conversationsError ? counts.messages : '–'} hint="Unread messages" icon={MessageCircle} to="/boarder/messages" />
         </>
       )}
     </div>
@@ -235,14 +241,16 @@ export default function BoarderDashboard() {
             <h2 className="overview-title">Recent updates</h2>
             <Link className="arrow-link" to="/boarder/reservations">All requests</Link>
           </div>
-          <NextSteps steps={steps} hasRequests={myReservations.length > 0} />
+          {steps.length ? <NextSteps steps={steps} /> : (
+            <p className="ui-small tw:text-muted tw:mb-0">No updates yet. Your requests and replies will appear here.</p>
+          )}
         </section>
         {request && <MoveInCosts request={request} room={room} listing={listing} />}
       </div>
       <SearchPanel />
 
       <section>
-        <SectionHeader title="Popular Locations" actionTo="/boarder/browse" />
+        <SectionHeader title="Popular locations" actionTo="/boarder/browse" />
         <div className="ui-grid tw:gutter-4">
           {LOCATIONS.map((location) => {
             const count = publicListings.filter((listing) => listing.area === location.name).length

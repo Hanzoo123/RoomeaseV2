@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Bell, MapPin, Menu, Plus, Search } from 'lucide-react'
 import { ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
@@ -11,7 +11,9 @@ export default function Topbar({ role, onMenu, menuOpen }) {
   const navigate = useNavigate()
   const { counts } = useData()
   const [params] = useSearchParams()
-  const initialQuery = params.get('q') || ''
+  const { pathname } = useLocation()
+  const onResults = pathname === SEARCH_TARGET[role]
+  const initialQuery = onResults ? params.get('q') || '' : ''
   const notifications = counts.notifications
 
   const search = useRef(null)
@@ -20,8 +22,10 @@ export default function Topbar({ role, onMenu, menuOpen }) {
 
   useEffect(() => {
     const focusSearch = (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('[aria-modal="true"]')) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open], [aria-modal="true"]')) {
         event.preventDefault()
+        search.current?.focus()
         search.current?.select()
       }
     }
@@ -32,7 +36,11 @@ export default function Topbar({ role, onMenu, menuOpen }) {
   function handleSearch(event) {
     event.preventDefault()
     const q = search.current.value.trim()
-    navigate(q ? `${SEARCH_TARGET[role]}?q=${encodeURIComponent(q)}` : SEARCH_TARGET[role])
+    // Keep the map, sort order and other active filters when refining a search.
+    const next = new URLSearchParams(onResults ? params : undefined)
+    if (q) next.set('q', q)
+    else next.delete('q')
+    navigate({ pathname: SEARCH_TARGET[role], search: next.toString() })
   }
 
   return (
@@ -48,7 +56,7 @@ export default function Topbar({ role, onMenu, menuOpen }) {
             ref={search}
             type="search"
             enterKeyHint="search"
-            key={initialQuery}
+            key={JSON.stringify([pathname, initialQuery])}
             defaultValue={initialQuery}
             placeholder="Search"
             aria-label={ROLE_META[role].searchPlaceholder.replace('...', '')}
@@ -64,7 +72,7 @@ export default function Topbar({ role, onMenu, menuOpen }) {
           <ThemeToggle className="icon-btn tw:hidden tw:sm:inline-grid" />
           <Link to={`/${role}/notifications`} aria-label={`Notifications, ${notifications} unread`} className="icon-btn">
             <Bell size={20} />
-            {notifications > 0 && <span className="count-badge count-badge-sm">{notifications}</span>}
+            {notifications > 0 && <span className="count-badge count-badge-sm">{notifications > 99 ? '99+' : notifications}</span>}
           </Link>
           <Link className="workspace-action" to={boarder ? '/boarder/browse' : '/landlord/add-listing'}>
             <ActionIcon size={16} aria-hidden="true" />

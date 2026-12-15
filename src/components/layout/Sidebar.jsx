@@ -21,7 +21,7 @@ function Summary({ title, percent, children }) {
 }
 
 function BoarderSummary() {
-  const { myReservationsReady, myReservationsError, myReservations, favorites } = useData()
+  const { myReservationsReady, myReservationsError, myReservations, favorites, favoritesReady, favoritesError } = useData()
   const { tasks, done, percent } = useArrival()
   if (!myReservationsReady || myReservationsError) return null
   if (tasks.length) {
@@ -30,7 +30,7 @@ function BoarderSummary() {
   const pending = myReservations.filter((item) => item.status === 'Pending').length
   return (
     <Summary title="Your shortlist">
-      {favorites.length} saved · {pending} pending {pending === 1 ? 'request' : 'requests'}
+      {favoritesReady && !favoritesError && <>{favorites.length} saved · </>}{pending} pending {pending === 1 ? 'request' : 'requests'}
     </Summary>
   )
 }
@@ -71,7 +71,10 @@ function SidebarContent({ role, onClose }) {
                 className={active?.to === to ? 'sidebar-link active' : 'sidebar-link'}>
                 <Icon size={18} strokeWidth={1.6} className="tw:shrink-0" aria-hidden="true" />
                 <span className="tw:grow">{label}</span>
-                {count > 0 && <span className="count-badge">{count}<span className="tw:sr-only"> new</span></span>}
+                {count > 0 && <span className="count-badge">
+                  <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
+                  <span className="tw:sr-only"> {count} {badge === 'messages' ? 'unread' : 'pending'}</span>
+                </span>}
               </Link>
             )
           })}

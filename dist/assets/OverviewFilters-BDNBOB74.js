@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DyZJNswf.js";import{t}from"./useSlidingIndicator-EWaZLKQ3.js";var n=e();function r({label:e,value:r,children:i}){let a=t(r,`button`,`aria-pressed`);return(0,n.jsx)(`div`,{ref:a,className:`overview-tabs`,role:`group`,"aria-label":e,children:i})}export{r as t};

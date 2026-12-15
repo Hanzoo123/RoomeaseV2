@@ -1,3 +1,4 @@
+import OverviewFilters from '../../components/dashboard/OverviewFilters'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BedDouble, Building2, Clock3, MessageSquare } from 'lucide-react'
@@ -20,7 +21,7 @@ import './landlord-overview.css'
 
 const plural = (count, one, many = one + 's') => count + ' ' + (count === 1 ? one : many)
 
-function Occupancy({ beds, oldest, onReview }) {
+function Occupancy({ beds, oldest, onReview, approvingId }) {
   return (
     <section className="overview-dark lo-occupancy">
       <h2 className="overview-title">Bed occupancy</h2>
@@ -38,7 +39,7 @@ function Occupancy({ beds, oldest, onReview }) {
         <div>{oldest ? <><b>Oldest request</b><br />{oldest.boarder} asked {sinceText(oldest.date)}</> : 'No requests waiting for a reply.'}</div>
       </div>
       {oldest ? (
-        <button className="lo-cta" onClick={() => onReview(oldest.id)}>View request <ArrowRight size={15} /></button>
+        <button className="lo-cta" disabled={approvingId === oldest.id} onClick={() => onReview(oldest.id)}>View request <ArrowRight size={15} /></button>
       ) : (
         <Link className="lo-cta" to="/landlord/availability">Manage rooms <ArrowRight size={15} /></Link>
       )}
@@ -46,24 +47,26 @@ function Occupancy({ beds, oldest, onReview }) {
   )
 }
 
-function RequestList({ requests, listingName, onReview, approval }) {
+function RequestList({ requests, listingName, onReview, approval, approvingId }) {
   const [filter, setFilter] = useState('All')
   const visible = requests.filter((r) => filter === 'All' || r.status === filter).slice(0, 5)
   return (
     <section className="overview-panel lo-requests">
       <div className="lo-heading">
         <h2 className="overview-title">Reservation requests</h2>
-        <div className="overview-tabs" role="group" aria-label="Filter recent requests">
+        <OverviewFilters label="Filter recent requests" value={filter}>
           {['All', 'Pending', 'Approved'].map((item) => (
             <button key={item} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>
           ))}
-        </div>
+        </OverviewFilters>
       </div>
       {visible.length ? (
-        <div className="lo-rows">
+        <div className="lo-rows" key={filter}>
           <div className="lo-row" aria-hidden="true"><span>Boarder</span><span>Room</span><span>Move-in</span><span>Status</span></div>
           {visible.map((r) => (
-            <button key={r.id} className="lo-row" aria-label={'View request from ' + r.boarder} onClick={() => onReview(r.id)}>
+            <button key={r.id} className="lo-row" disabled={approvingId === r.id}
+              aria-description={[listingName(r), r.roomName || r.roomType, r.moveIn && formatDate(r.moveIn), r.status].filter(Boolean).join(', ')}
+              aria-label={'View request from ' + r.boarder} onClick={() => onReview(r.id)}>
               <span><b>{r.boarder}</b><span>{listingName(r)}</span></span>
               <span>{r.roomName || r.roomType}</span>
               <span><span>Move-in </span>{r.moveIn ? formatDate(r.moveIn) : '—'}</span>
@@ -97,13 +100,16 @@ function RentOverview({ requests, listingName }) {
         </select>
       </div>
       {stays.length === 0 ? (
-        <p role="status">{filter ? 'No stays with rent match this filter.' : 'Rent estimates appear here once a reservation with a rent amount is held or a boarder moves in.'}</p>
+        <p role="status">{filter ? 'No stays with rent match this filter.' : 'Estimates appear when a reserved or occupied bed has a known rent.'}</p>
       ) : (
         <>
-          <strong className="lo-value">{formatMoveInAmount(total)}</strong>
-          <p>Estimated from {plural(stays.length, 'tracked stay')} with a rent amount. Payments are handled separately.</p>
+          <strong role="status" className="lo-value">{formatMoveInAmount(total)}</strong>
+          <p>Estimated from {plural(stays.length, 'tracked stay')} with known rent. Payments are handled separately.</p>
           <div className="lo-bar" aria-hidden="true"><span style={{ width: total ? (100 * residentRent / total) + '%' : 0 }} /></div>
-          <div className="lo-heading"><span>{movedIn.length} moved in</span><span>{stays.length - movedIn.length} reserved</span></div>
+          <div className="lo-rent-split">
+            <span>{movedIn.length} moved in<strong>{formatMoveInAmount(residentRent)}</strong></span>
+            <span>{stays.length - movedIn.length} reserved<strong>{formatMoveInAmount(total - residentRent)}</strong></span>
+          </div>
           <details>
             <summary>View breakdown</summary>
             {stays.map((r) => (
@@ -203,10 +209,10 @@ export default function LandlordDashboard() {
 
       <div className="overview-split">
         <ReservationTrends requests={requests} live={live} />
-        <Occupancy beds={beds} oldest={queue[0]?.reservation} onReview={setSelectedId} />
+        <Occupancy beds={beds} oldest={queue[0]?.reservation} onReview={setSelectedId} approvingId={approvingId} />
       </div>
       <div className="overview-split" id="requests" tabIndex={-1}>
-        <RequestList requests={requests} listingName={listingName} onReview={setSelectedId} approval={approval} />
+        <RequestList requests={requests} listingName={listingName} onReview={setSelectedId} approval={approval} approvingId={approvingId} />
         <RentOverview requests={requests} listingName={listingName} />
       </div>
 

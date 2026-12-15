@@ -16,6 +16,13 @@ The signed-in React pages at `/boarder` and `/landlord` share the workspace navi
 - The chart and CSV count reservation submissions by day or month for the selected period. The CSV contains only period keys and counts.
 - Search matches property name, area and address. Press Ctrl+K or Command+K to focus the search field.
 
+## Dashboard interactions
+
+- Discover on the boarder dashboard and Requests on the landlord dashboard move focus to the relevant section below the pinned header. Updates jumps to recent activity. The shortcuts remain visible on phones.
+- Room, request and chart filters use the shared `OverviewFilters` component. Each group has one pressed button. Tab to a choice and press Enter or Space to select it. The highlight follows the selected button as labels resize.
+- With reduced motion enabled, shortcuts jump immediately and filter highlights change without sliding. Run `python3 tests/dashboard-overview.py http://localhost:5173` against a demo server started with `VITE_USE_API=false npm run dev` to check both motion preferences.
+- The top bar preserves existing filters when searching from the results page. The account menu supports arrow keys, Home, End and Escape.
+
 ## Shared workspace and pilot pages
 
 All boarder and landlord routes use the same signed-in layout, including the original SVG logo, role label, top bar and sidebar. The top bar measures 63 px below 768 px and 71 px from 768 px, including the border. The sidebar switches to a drawer below 992 px. The room navigation measures the top bar so it can stay pinned below it.

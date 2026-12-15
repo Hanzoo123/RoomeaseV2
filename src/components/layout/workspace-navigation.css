@@ -1,0 +1,38 @@
+/* Keep icons aligned as the active link and its border move between routes. */
+.app-site .sidebar-panel .sidebar-link {
+  border-inline-start: 3px solid transparent;
+  padding-inline-start: 9px;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.app-site .sidebar-panel .sidebar-link.active { border-inline-start-color: var(--ov-blue); }
+.app-site .workspace-account, .app-site .workspace-summary strong { font-size: .875rem; }
+.app-site .workspace-summary { font-size: .8125rem; }
+.app-site .workspace-brand small { font-size: .625rem; letter-spacing: .16em; }
+.app-site .workspace-scroll, .app-site .sidebar-panel .ui-menu { overscroll-behavior: contain; }
+.app-site .sidebar-panel .ui-menu {
+  transform-origin: bottom center;
+  max-height: calc(100dvh - 105px - env(safe-area-inset-bottom));
+}
+.app-site .sidebar-panel .ui-menu-item { min-height: 44px; }
+.app-site .sidebar-panel :is(.ui-menu-item, .sidebar-link, .workspace-account):focus-visible {
+  outline: 2px solid var(--ov-blue);
+  outline-offset: -2px;
+}
+.app-site .workspace-prompt {
+  max-width: calc(100% - 7rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-site .workspace-account[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.app-site .workspace-account:is(:hover, :focus-visible) > svg { color: var(--ov-blue); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-site .workspace-account > svg { transition: transform 180ms ease-out, color 150ms; }
+  .app-site .workspace-summary div span { transition: width 260ms ease-out; }
+  .app-site .sidebar-panel :is(.sidebar-link, .ui-menu-item), .app-site .workspace-action {
+    transition: color 140ms, background-color 140ms, border-color 140ms, box-shadow 140ms;
+  }
+  .app-site dialog.app-drawer::backdrop { animation: overlay-in 180ms ease-out; }
+  .app-site dialog.app-drawer[data-leaving]::backdrop { animation: overlay-out var(--exit-ms) ease-in forwards; }
+}

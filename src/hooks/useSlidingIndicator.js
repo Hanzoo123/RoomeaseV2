@@ -10,7 +10,7 @@ import { useLayoutEffect, useRef } from 'react'
 // selected background, so nothing is ever invisible), `data-slider-ready` once the first placement
 // has been painted, so the pill appears in place instead of sliding in from the corner.
 // Data attributes rather than classes, because React would wipe classes it didn't set.
-export function useSlidingIndicator(selected) {
+export function useSlidingIndicator(selected, selector = '[role="tab"]', attribute = 'aria-selected') {
   const wrap = useRef(null)
 
   useLayoutEffect(() => {
@@ -18,7 +18,7 @@ export function useSlidingIndicator(selected) {
     if (!root) return undefined
 
     const place = () => {
-      const tab = root.querySelector('[role="tab"][aria-selected="true"]')
+      const tab = root.querySelector(`${selector}[${attribute}="true"]`)
       const box = tab?.getBoundingClientRect()
       if (!box || box.width === 0) return
       const outer = root.getBoundingClientRect()
@@ -37,12 +37,12 @@ export function useSlidingIndicator(selected) {
     // Tabs change size when a count changes or the font finishes loading.
     const resize = new ResizeObserver(place)
     resize.observe(root)
-    root.querySelectorAll('[role="tab"]').forEach((tab) => resize.observe(tab))
+    root.querySelectorAll(selector).forEach((tab) => resize.observe(tab))
     return () => {
       cancelAnimationFrame(frame)
       resize.disconnect()
     }
-  }, [selected])
+  }, [selected, selector, attribute])
 
   return wrap
 }
