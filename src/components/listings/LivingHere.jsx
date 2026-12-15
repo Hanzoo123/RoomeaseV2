@@ -42,19 +42,19 @@ export default function LivingHere({ listing, title = 'Living here', id, showUti
     <section className={plain ? 'room-details-section' : 'ui-panel'} id={id}>
       <div className={plain ? undefined : 'ui-panel-body tw:p-6'}>
         <h2 className="ui-title-5 tw:font-semibold tw:mb-4">{plain && <ClipboardList aria-hidden="true" />}{title}</h2>
-        <dl className="ui-grid tw:gutter-2 tw:mb-0">
+        <div className="stay-terms-grid ui-grid tw:gutter-2 tw:mb-0">
           {terms.map(({ icon: Icon, label, value }) => (
             <div key={label} className="tw:w-1/2 tw:md:w-1/3">
               <div className="fact-tile tw:h-full tw:flex tw:gap-2">
                 <Icon size={16} className="tw:text-action tw:shrink-0 tw:mt-1" aria-hidden="true" />
-                <div>
+                <dl className="tw:mb-0 tw:min-w-0">
                   <dt className="text-xs tw:font-normal tw:text-muted">{label}</dt>
                   <dd className="ui-small tw:font-semibold tw:mb-0">{value}</dd>
-                </div>
+                </dl>
               </div>
             </div>
           ))}
-        </dl>
+        </div>
 
         <div className="ui-grid tw:gutter-6 tw:mt-1">
           {showUtilities && (

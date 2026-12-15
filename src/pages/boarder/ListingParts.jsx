@@ -25,7 +25,8 @@ export function ListingHeader({ listing, room, freeBeds }) {
   const back = room ? { pathname: path, search: state?.houseSearch, hash: '#rooms' } : { pathname: paths.browse, search: state?.browseSearch }
   const houseState = { browseSearch: state?.browseSearch, browseKey: state?.browseKey }
   const backState = room ? { ...houseState, restoreScrollKey: state?.houseKey } : { restoreScrollKey: state?.browseKey }
-  const address = [listing.address, listing.area, listing.city].filter(Boolean).join(', ')
+  const parts = [listing.address, listing.area, listing.city].filter(Boolean)
+  const address = paths.isPublic ? parts.join(', ') : [...new Set(parts.flatMap((part) => part.split(/, */)))].join(', ')
   return (
     <header className="room-details-header">
       <div className="detail-actions">

@@ -4,10 +4,14 @@ import { MAX_COMPARE, useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, availabilityOf, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, VSU_COORDS } from '../../data/mockData'
 import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
-import { reservationRoom } from '../../data/rooms'
+import { freeSlotsOf, openBedsLabel, reservationRoom } from '../../data/rooms'
 import { Stars } from '../../components/reviews/Stars'
 import { EmptyState, ListingImage, PageHeader, Tag } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+import RoomPreview from '../../components/listings/RoomPreview'
+import { FavoriteButton } from '../../components/listings/RoomCard'
+import { ListingsError } from '../../components/listings/ListingsStatus'
+import './discovery.css'
 
 function BestBadge({ children }) {
   return (
@@ -19,29 +23,14 @@ function BestBadge({ children }) {
 }
 
 export default function CompareRooms() {
-  const { compare, comparedRoomIds, listingById, toggleCompare, clearCompare, ratingOf, ownerOf, listingsReady } = useData()
+  const { compare, comparedRoomIds, listingById, toggleCompare, clearCompare, ratingOf, ownerOf, listingsReady, listingsError, reloadListings, favorites, toggleFavorite } = useData()
   const paths = useSitePaths()
   const rooms = compare.map(listingById).filter(Boolean)
 
-  if (!listingsReady) return <PageSkeleton />
+  const heading = paths.isPublic ? {} : { icon: Scale, eyebrow: 'Shortlist' }
 
-  if (rooms.length < 2) {
-    return (
-      <div>
-        <PageHeader title="Compare rooms" subtitle={`Pick 2 to ${MAX_COMPARE} rooms to see them side by side.`} />
-        <EmptyState
-          icon={Scale}
-          title={rooms.length ? 'Add one more room to compare' : 'No rooms selected yet'}
-          body={`Tap the compare button (the scale icon) on any room card in ${paths.isPublic ? 'Find a Place to Stay' : 'Browse Rooms'}.`}
-          action={
-            <Link to={paths.browse} className="ui-button ui-button-primary">
-              Browse rooms
-            </Link>
-          }
-        />
-      </div>
-    )
-  }
+  if (!listingsReady) return <PageSkeleton />
+  if (!paths.isPublic && listingsError) return <ListingsError error={listingsError} onRetry={reloadListings} />
 
   const stats = rooms.map((room) => {
     const selectedId = comparedRoomIds[room.id]
@@ -57,6 +46,33 @@ export default function CompareRooms() {
       toTown: distanceKm(room.coords, BAYBAY_CENTER),
     }
   })
+
+  if (rooms.length < 2) {
+    return (
+      <div className={paths.isPublic ? undefined : 'workspace-compare'}>
+        <PageHeader {...heading} title="Compare rooms" subtitle={`Pick 2 to ${MAX_COMPARE} rooms to see them side by side.`} />
+        <EmptyState
+          icon={Scale}
+          title={rooms.length ? 'Add one more room to compare' : 'No rooms selected yet'}
+          body={`Tap the compare button (the scale icon) on any room card in ${paths.isPublic ? 'Find a Place to Stay' : 'Browse Rooms'}.`}
+          action={
+            <Link to={paths.browse} className="ui-button ui-button-primary">
+              Browse rooms
+            </Link>
+          }
+        />
+        {!paths.isPublic && rooms.length === 1 && (
+          <div className="compare-single ui-panel">
+            <Link to={stats[0].path} className="text-reset-link tw:truncate">{rooms[0].name}</Link>
+            <button className="ui-button ui-button-secondary" type="button" onClick={clearCompare} aria-label={`Remove ${rooms[0].name} from compare`}>
+              <X size={16} aria-hidden="true" /> Remove
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   const lowestPrice = Math.min(...stats.filter(({ availableRoom }) => availableRoom).map(({ availableRoom }) => availableRoom.rent))
   const bestRating = Math.max(...stats.map((item) => item.rating.average))
   const closestVsu = Math.min(...stats.map((item) => item.toVsu))
@@ -67,7 +83,7 @@ export default function CompareRooms() {
       label: 'Monthly rent',
       cell: ({ room, availableRoom, selectedUnavailable }) => selectedUnavailable ? 'Room unavailable' : (
         <>
-          <span className="tw:font-bold">{formatPeso(availableRoom?.rent ?? room.price)}</span>
+          <span className="tw:font-bold">{!paths.isPublic && !availableRoom && !room.price ? 'Ask landlord' : formatPeso(availableRoom?.rent ?? room.price)}</span>
           {availableRoom?.name && <span className="tw:block ui-small tw:text-muted">{availableRoom.name}</span>}
           {availableRoom?.rent === lowestPrice && <BestBadge>Lowest price</BestBadge>}
         </>
@@ -103,9 +119,13 @@ export default function CompareRooms() {
     { label: 'Room type', cell: ({ room, availableRoom, selectedUnavailable }) => selectedUnavailable ? '—' : availableRoom?.type ?? room.roomType },
     {
       label: 'Availability',
-      cell: ({ room }) => (
+      cell: ({ room, availableRoom }) => (
         <>
-          <Tag>{availabilityOf(room)}</Tag>
+          {paths.isPublic ? <Tag>{availabilityOf(room)}</Tag> : (
+            <span className="workspace-status" data-state={availableRoom ? 'live' : 'full'}>
+              {availableRoom ? openBedsLabel(availableRoom.freeSlots ?? freeSlotsOf(availableRoom)) : 'Room unavailable'}
+            </span>
+          )}
           <span className="tw:block ui-small tw:text-muted tw:mt-1">
             {room.availableRooms} of {room.totalRooms} rooms · {room.availableSlots} slots
           </span>
@@ -127,8 +147,8 @@ export default function CompareRooms() {
   ]
 
   return (
-    <div>
-      <PageHeader
+    <div className={paths.isPublic ? undefined : 'workspace-compare'}>
+      <PageHeader {...heading}
         title="Compare rooms"
         subtitle="Best values in each row are highlighted."
         actions={
@@ -146,19 +166,34 @@ export default function CompareRooms() {
       />
 
       <div className="ui-panel tw:overflow-hidden">
-        <div className="ui-table-scroll">
-          <table className="ui-table tw:align-middle tw:mb-0 compare-table">
+        <div className="ui-table-scroll" tabIndex={paths.isPublic ? undefined : 0}>
+          <table className="ui-table tw:align-middle tw:mb-0 compare-table" aria-label="Room comparison">
             <thead>
               <tr>
                 <th scope="col" className="compare-label">
-                  <span className="tw:sr-only">Feature</span>
+                  {paths.isPublic ? <span className="tw:sr-only">Feature</span> : (
+                    <div className="compare-summary">
+                      <Scale size={22} aria-hidden="true" />
+                      <span>{rooms.length} houses</span>
+                      <small>Scroll sideways to compare</small>
+                    </div>
+                  )}
                 </th>
-                {stats.map(({ room, path }) => (
+                {stats.map(({ room, path, availableRoom }) => (
                   <th key={room.id} scope="col" className="tw:font-normal">
                     <div className="tw:relative">
-                      <div className="ui-media tw:rounded-xl tw:overflow-hidden tw:mb-2">
-                        <ListingImage listing={room} kind="room" />
-                      </div>
+                      {paths.isPublic ? (
+                        <div className="ui-media tw:rounded-xl tw:overflow-hidden tw:mb-2">
+                          <ListingImage listing={room} kind="room" />
+                        </div>
+                      ) : (
+                        <>
+                          <Link className="compare-cover" to={path} aria-label={`View ${room.name}`}>
+                            <RoomPreview listing={{ ...room, searchRoom: availableRoom }} />
+                          </Link>
+                          <FavoriteButton listing={room} isFavorite={favorites.includes(room.id)} onToggle={toggleFavorite} />
+                        </>
+                      )}
                       <button
                         type="button"
                         className="ui-button ui-button-small ui-button-light tw:border tw:rounded-[50%] tw:absolute tw:top-0 tw:end-0 tw:m-2 tw:p-1 tw:leading-none"
@@ -168,7 +203,7 @@ export default function CompareRooms() {
                         <X size={14} />
                       </button>
                     </div>
-                    <Link to={path} className="tw:font-semibold text-reset-link">
+                    <Link to={path} className="tw:font-semibold text-reset-link" title={room.name}>
                       {room.name}
                     </Link>
                   </th>
@@ -189,7 +224,7 @@ export default function CompareRooms() {
                 </tr>
               ))}
               <tr>
-                <th scope="row" className="compare-label" />
+                <th scope="row" className="compare-label"><span className="tw:sr-only">Open listing</span></th>
                 {stats.map(({ room, path, availableRoom }) => (
                   <td key={room.id}>
                     <Link to={path} className="ui-button ui-button-primary ui-button-small tw:w-full">

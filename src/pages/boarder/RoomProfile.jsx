@@ -46,7 +46,8 @@ function Costs({ room, listing, onAsk }) {
 
 export default function RoomProfile({ listing, room, onAsk, children }) {
   const { state } = useLocation()
-  const path = useSitePaths().room(listing.id)
+  const paths = useSitePaths()
+  const path = paths.room(listing.id)
   const { rootRef, currentSection } = useListingScroll(room.id, SECTIONS)
   const open = freeSlotsOf(room)
   const months = listing.minimumStayMonths
@@ -63,7 +64,10 @@ export default function RoomProfile({ listing, room, onAsk, children }) {
   return (
     <div ref={rootRef} className="room-details room-profile">
       <ListingHeader listing={listing} room={room} />
-      {room.photos?.length > 0 && <PhotoGallery key={room.id} listing={{ ...listing, name: room.name, photos: room.photos }} layout="wide" />}
+      {(room.photos?.length > 0 || !paths.isPublic) && (
+        <PhotoGallery key={room.id} listing={{ ...listing, name: room.name, photos: room.photos, photo: null }}
+          layout="wide" sampleType={paths.isPublic ? null : room.type} />
+      )}
       <SectionNav sections={SECTIONS} current={currentSection} />
       <div className="room-details-grid">
         <div className="room-details-overview" id="overview">

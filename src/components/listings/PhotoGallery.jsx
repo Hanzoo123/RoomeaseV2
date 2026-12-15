@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { publicUrl } from '../../config/base'
+import { ROOM_TYPE_INFO } from '../../data/mockData'
 import { useSitePaths } from '../../context/SitePaths'
 import { useRoomPhotoTransition } from '../../hooks/useMotion'
 import HouseArt from '../illustrations/HouseArt'
@@ -8,9 +10,12 @@ import { toneOf } from '../illustrations/tone'
 
 const OTHER_ROOM = { single: 'desk', desk: 'single', bunk: 'single' }
 
-// Real photos when the landlord uploaded some; otherwise three illustrated views.
-function slidesFor(listing) {
+// Only the dashboard detail pages opt into a labeled room-type sample.
+function slidesFor(listing, sampleType) {
   if (listing.photos?.length) return listing.photos.map((src, index) => ({ key: `photo-${index}`, src, label: `Photo ${index + 1}` }))
+  if (sampleType && listing.photo) return [{ key: 'cover', src: listing.photo, label: 'Photo 1' }]
+  const sample = ROOM_TYPE_INFO[sampleType]?.photo
+  if (sample) return [{ key: 'sample', src: publicUrl(sample), label: 'Sample photo', sample: true }]
   const tone = toneOf(listing)
   return [
     { key: 'room', art: 'room', variant: listing.art.room, tone, label: 'Room' },
@@ -137,7 +142,7 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
       <div className="photo-viewer-header">
         <div className="photo-viewer-title">
           <p className="tw:font-semibold tw:mb-0">{title}</p>
-          <p className="photo-viewer-caption ui-small tw:mb-0" aria-live="polite">{slide.src ? 'Photo ' : `Illustration · ${slide.label} · `}{index + 1} / {slides.length}</p>
+          <p className="photo-viewer-caption ui-small tw:mb-0" aria-live="polite">{slide.sample ? 'Sample photo' : `${slide.src ? 'Photo ' : 'Illustration · ' + slide.label + ' · '}${index + 1} / ${slides.length}`}</p>
         </div>
         <div className="tw:flex tw:shrink-0 tw:gap-2">
           <button type="button" className="photo-viewer-control" onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? 'Fit image' : 'Zoom in'} title={zoomed ? 'Fit image' : 'Zoom in'}>
@@ -201,8 +206,8 @@ function Lightbox({ slides, index, setIndex, title, onClose }) {
 }
 
 // React photo carousel, with thumbnails and a full-screen view.
-export default function PhotoGallery({ listing, layout }) {
-  const slides = slidesFor(listing)
+export default function PhotoGallery({ listing, layout, sampleType }) {
+  const slides = slidesFor(listing, sampleType)
   const paths = useSitePaths()
   const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const [index, setIndex] = useState(0)
@@ -262,7 +267,7 @@ export default function PhotoGallery({ listing, layout }) {
                 type="button"
                 className="gallery-opener ui-media ui-wide"
                 style={photoTransition}
-                aria-label={`Enlarge photo ${active + 1} of ${slides.length}`}
+                aria-label={slides[active].sample ? 'Enlarge sample photo' : `Enlarge photo ${active + 1} of ${slides.length}`}
                 aria-haspopup="dialog"
                 onClick={openPhotos}
               >
@@ -272,7 +277,7 @@ export default function PhotoGallery({ listing, layout }) {
           </div>
           {slides.length > 1 && <Controls onPrev={prev} onNext={next} />}
           <span className="ui-tag tw:pointer-events-none ui-solid-dark tw:absolute tw:top-0 tw:start-0 tw:m-4 tw:z-3">
-            {!slides[active].src && 'Illustration · '}{active + 1} / {slides.length}
+            {slides[active].sample ? 'Sample photo' : <>{!slides[active].src && 'Illustration · '}{active + 1} / {slides.length}</>}
           </span>
           <button type="button" className="gallery-expand" aria-haspopup="dialog" aria-label="Open gallery" onClick={openPhotos}>
             <Expand size={18} aria-hidden="true" />

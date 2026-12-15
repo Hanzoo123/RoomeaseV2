@@ -1,0 +1,193 @@
+@layer app {
+/* The public routes share the gallery, forms and directory, but keep their own theme. */
+.app-site.listing-site {
+  --listing-accent: var(--accent);
+  --listing-accent-hover: var(--accent-hover);
+  --listing-accent-rgb: var(--accent-rgb);
+  --listing-rule: var(--ov-line);
+  --listing-tint: var(--ov-bg);
+  --listing-link: var(--ov-blue);
+  --listing-link-rgb: var(--ui-primary-rgb);
+}
+
+.app-site .room-details {
+  --listing-radius: var(--r-card);
+  --inset: clamp(1rem, 1.6vw, 1.5rem);
+  gap: var(--ov-gap);
+  overflow-wrap: anywhere;
+}
+.app-site .room-details :is(.room-details-grid, .room-details-overview, .room-details-sections) {
+  gap: var(--ov-gap);
+  min-width: 0;
+}
+.app-site .room-details .room-details-title {
+  font-size: clamp(2.4rem, 3.8vw, 3.75rem);
+  line-height: 1.05;
+  margin-bottom: .65rem;
+}
+.app-site .room-details .detail-actions { margin-bottom: .65rem; }
+.app-site .room-details-back { font-size: .8125rem; color: var(--ov-blue); min-height: 44px; }
+.app-site .detail-meta { font-size: .8125rem; }
+.app-site .room-details :is(.ui-button, .fav-btn, .gallery-expand, .room-comparison .icon-btn) { min-height: 44px; }
+.app-site .room-details :is(.fav-btn, .gallery-expand, .room-comparison .icon-btn) { min-width: 44px; }
+.app-site .room-details .room-status { font-size: .75rem; background: var(--ov-line); color: var(--ink); }
+.app-site .room-details .room-status[data-open="true"] { background: #e4f4ea; color: #176044; }
+[data-mode="dark"] .app-site .room-details .room-status[data-open="true"] { background: #193c34; color: #95e1bd; }
+.app-site .listing-gallery :is(.listing-gallery-grid, .listing-gallery-previews) { gap: .75rem; }
+.app-site .listing-gallery .ui-tag {
+  font-size: .75rem;
+  padding: .5rem .8rem;
+  background: #1c2333df;
+}
+.app-site .room-details-nav {
+  align-items: stretch;
+  gap: .25rem;
+  background: var(--ov-bg);
+  padding-block: .45rem;
+  margin-block: -.45rem;
+  border: none;
+}
+.app-site .room-details-nav a {
+  justify-content: center;
+  font-size: .8125rem;
+  padding: .6rem 1rem;
+  border-radius: var(--r-btn);
+  min-height: 44px;
+}
+.app-site .room-details-nav a::after { display: none; }
+.app-site .room-details-nav a:is(:hover, [aria-current]) {
+  color: var(--ov-blue);
+  background: var(--ov-paper);
+  box-shadow: var(--site-shadow);
+}
+.app-site .room-details .room-details-facts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+}
+.app-site .room-details .room-details-stat,
+.app-site .room-details .room-details-section,
+.app-site .room-details #reviews,
+.app-site .room-details .room-details-booking-card {
+  padding: var(--inset);
+  background: var(--ov-paper);
+  border: 1px solid var(--ov-line);
+  border-radius: var(--r-card);
+  box-shadow: var(--site-shadow);
+}
+.app-site .room-details #reviews, .app-site .room-details .room-details-booking-card { padding: 0; }
+.app-site .room-details .room-details-stat { padding: .95rem; }
+.app-site .room-details-stat dt {
+  display: flex;
+  justify-content: space-between;
+  gap: .25rem;
+  align-items: center;
+  font-size: .775rem;
+}
+.app-site .room-details-stat dt svg { order: 1; width: 16px; margin: 0; }
+.app-site .room-details .room-details-stat-value,
+.app-site .room-details #reviews .ui-display {
+  font: 600 clamp(1.65rem, 2.1vw, 2.25rem)/1.15 var(--ov-serif);
+  font-variant-numeric: lining-nums;
+  letter-spacing: -.04em;
+}
+.app-site .room-details-stat-value { margin-top: .5rem; }
+.app-site .room-details h2 {
+  font: 600 clamp(1.7rem, 2.15vw, 2.2rem)/1.12 var(--ov-serif);
+  letter-spacing: -.035em;
+}
+.app-site .room-details .fact-tile {
+  padding: .75rem;
+  border-radius: var(--r-box);
+  border: none;
+}
+.app-site .room-details .room-details-utilities { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr)); }
+.app-site .room-details #stay-terms .stay-terms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  margin: 0;
+  gap: .625rem;
+}
+.app-site .room-details #stay-terms .stay-terms-grid > div { width: auto !important; padding: 0; margin: 0; }
+.app-site .room-details :is(.ui-button-outline, .move-in svg) { color: var(--ov-blue); }
+.app-site .room-details .ui-button-outline:hover { color: white; }
+.app-site .room-details .directory-main { gap: .65rem; }
+.app-site .room-details .directory-row { border-radius: var(--r-box); }
+.app-site .room-details .directory-row[data-selected="true"],
+.app-site .room-details .picked-rooms { background: var(--accent-soft); }
+.app-site .room-details .directory-icon { background: var(--accent-soft); }
+.app-site .room-details .directory-description strong { font-size: 1rem; font-weight: 600; }
+.app-site .room-details .room-tools select { border-radius: var(--r-btn); }
+.app-site .room-details .directory-meta { flex-wrap: wrap; gap: .25rem; }
+.app-site .room-details .directory-meta > span { flex: 1 1 6rem; }
+.app-site .room-details .picked-rooms { flex-wrap: wrap; font-size: .8rem; }
+.app-site .room-details .picked-rooms .ui-button { font-size: .8rem; padding-inline: .5rem; }
+.app-site .room-details :is(.directory-main, .directory-meta button, .room-tools label, .ui-button, input, textarea, select) {
+  scroll-margin-block: calc(var(--listing-sticky-offset) + 5rem) 6rem;
+}
+.app-site .room-details #reviews .ui-display { font-size: 3rem; }
+.app-site .room-details #reviews .rating-bar .ui-meter-fill { background: var(--ov-blue); }
+.app-site .booking-summary {
+  padding: var(--inset);
+  margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) var(--inset);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background: #1c2333;
+  color: white;
+  --ink: white;
+  --muted: #d7dfed;
+  --listing-link: #adc6ff;
+  --ui-link-color: #adc6ff;
+  --ui-link-hover-color: white;
+}
+.app-site .booking-summary h2 { font: 550 .875rem/1.45 var(--f-body); margin: 0; letter-spacing: 0; color: white; }
+.app-site .booking-summary .booking-rent { margin-top: .5rem; }
+.app-site .booking-summary .booking-rent span { font-family: var(--f-body); letter-spacing: -.04em; }
+.app-site .booking-summary > p:last-child { margin-bottom: 0 !important; }
+.app-site .booking-summary a { text-underline-offset: .2rem; }
+.app-site .booking-selection {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .875rem;
+  margin: 0;
+}
+.app-site .booking-selection svg { color: var(--ov-blue); }
+.app-site .room-details-booking-card .ui-panel-body { padding: var(--inset); }
+.app-site .room-details-booking-card :is(form, input, select) { min-width: 0; }
+.app-site .room-details-booking-card textarea { min-height: 5rem; }
+.app-site .mobile-reservation-bar p { min-width: 0; }
+.app-site .mobile-reservation-bar p > span:last-child { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.app-site .mobile-reservation-bar { box-shadow: 0 -8px 30px #1c23330d; }
+
+/* When the sidebar appears there is less space than on a tablet. */
+@media (min-width: 992px) {
+  .app-site .room-details-grid { grid-template-columns: minmax(0, 1fr) clamp(19rem, 28vw, 25rem); }
+  .app-site .listing-gallery-frame { height: clamp(17rem, 24vw, 24rem); }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .app-site .room-details-nav a { padding-inline: .6rem; }
+}
+@media (max-width: 767.98px) {
+  .app-site .room-details-nav a { flex: 1 1 auto; padding-inline: .25rem; }
+  .app-site .room-details-booking-card :is(input, select, textarea) { font-size: 1rem; }
+  .app-site .listing-gallery-frame .ui-media { aspect-ratio: 1.7; }
+}
+@media (max-width: 639.98px), (min-width: 992px) and (max-width: 1289.98px) {
+  .app-site .room-details .room-details-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px), (min-width: 992px) and (max-width: 1199.98px) {
+  .app-site .room-details .directory-main { grid-template-columns: auto minmax(0, 1fr) auto; gap: .35rem .5rem; }
+  .app-site .directory-main > :first-child { grid-row: span 2; width: 3rem; }
+  .app-site .directory-main > svg { grid-column: 3; grid-row: 1 / 3; }
+  .app-site .directory-rent { text-align: left; }
+  .app-site .directory-rent strong { display: inline; font-size: 1rem; }
+  .app-site .directory-row { padding-inline: .75rem; }
+  .app-site .room-details .room-tools label:last-child { margin-left: 0; }
+  .app-site .room-details .room-tools label { flex: 1 1 100%; }
+}
+@media (max-width: 575.98px) {
+  .app-site .room-details .room-details-facts { gap: .625rem; }
+  .app-site .room-details-nav { gap: .125rem; }
+  .app-site .room-details-nav a { padding: .5rem .175rem; font-size: clamp(.68rem, 3.2vw, .8rem); }
+  .app-site .room-details .room-details-stat { padding: .75rem; }
+}
+}

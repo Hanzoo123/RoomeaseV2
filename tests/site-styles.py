@@ -56,6 +56,19 @@ def check_site(browser, base):
     expect(page.get_by_role("dialog")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).not_to_be_visible()
+    # Signed-out comparison shares the component while retaining the public layout.
+    picks = page.locator(".room-results-grid .compare-pick")
+    for index in (0, 1):
+        picks.nth(index).click()
+    page.locator(".compare-bar a").click()
+    expect(page.locator(".compare-table")).to_be_visible()
+    expect(page.locator(".workspace-compare")).to_have_count(0)
+    expect(page.locator(".compare-table button[aria-label$='from compare']")).to_have_count(2)
+    for width in (320, 390, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_function("document.documentElement.scrollWidth <= innerWidth", timeout=1500)
+        if width < 768:
+            assert page.locator(".ui-table-scroll").evaluate("e => e.scrollWidth > e.clientWidth")
     visit("login", "#password")
     page.get_by_label("Show password", exact=True).click()
     expect(page.locator("#password")).to_have_attribute("type", "text")
