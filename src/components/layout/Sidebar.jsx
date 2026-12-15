@@ -1,40 +1,87 @@
-import { NavLink } from 'react-router-dom'
+import { Link, matchPath, NavLink, useLocation } from 'react-router-dom'
+import { Settings } from 'lucide-react'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
-import { useLingering } from '../../hooks/useMotion'
+import { prefersReducedMotion, useLingering } from '../../hooks/useMotion'
+import useArrival from '../../pages/boarder/useArrival'
+import { bedCounts } from '../../pages/landlord/landlordOverview'
 import Logo from '../ui/Logo'
+import { Veranda } from '../illustrations/WorkspaceArt'
+import UserMenu from './UserMenu'
 
-function SidebarContent({ role, onNavigate, onClose }) {
+function Summary({ title, percent, children }) {
+  return (
+    <div className="workspace-summary">
+      <strong>{title}{percent != null && <span>{percent}%</span>}</strong>
+      {percent != null && <div><span style={{ width: percent + '%' }} /></div>}
+      {children}
+    </div>
+  )
+}
+
+function BoarderSummary() {
+  const { myReservationsReady, myReservationsError, myReservations, favorites } = useData()
+  const { tasks, done, percent } = useArrival()
+  if (!myReservationsReady || myReservationsError) return null
+  if (tasks.length) {
+    return <Summary title="Move-in progress" percent={percent}>{done.length} of {tasks.length} steps done</Summary>
+  }
+  const pending = myReservations.filter((item) => item.status === 'Pending').length
+  return (
+    <Summary title="Your shortlist">
+      {favorites.length} saved · {pending} pending {pending === 1 ? 'request' : 'requests'}
+    </Summary>
+  )
+}
+
+function LandlordSummary() {
+  const { myListings, myListingsReady, myListingsError } = useData()
+  if (!myListingsReady || myListingsError) return null
+  const live = myListings.filter((listing) => listing.approval === 'Approved' && !listing.removed)
+  const beds = bedCounts(live.flatMap((listing) => listing.rooms))
+  if (!beds.total) return null
+  return <Summary title="Occupancy" percent={beds.percent}>{beds.taken} of {beds.total} beds taken</Summary>
+}
+
+function SidebarContent({ role, onClose }) {
   const { counts } = useData()
-  const meta = ROLE_META[role]
-
+  const { pathname } = useLocation()
+  const active = NAVIGATION[role].find(({ to, sections = [] }) =>
+    [to, ...sections].some((path) => matchPath(path, pathname)),
+  )
   return (
     <div className="sidebar-panel">
-      <div className="sidebar-header tw:flex tw:items-center tw:justify-between tw:gap-4">
-        <div className="sidebar-brand">
-          <Logo tone="brand" height={30} />
-          <small>{meta.label} workspace</small>
-        </div>
-        {onClose && <button type="button" className="ui-dismiss" onClick={onClose} aria-label="Close menu" />}
+      <div className="workspace-brand">
+        <Link to={`/${role}`} onClick={onClose}>
+          <Logo tone="brand" />
+          <small>{ROLE_META[role].label} portal</small>
+        </Link>
+        {onClose && <button type="button" autoFocus className="ui-dismiss" onClick={onClose} aria-label="Close menu" />}
       </div>
 
-      <nav aria-label="Main" className="tw:grow tw:overflow-y-auto tw:px-4 tw:flex tw:flex-col tw:gap-1">
-        {NAVIGATION[role].map(({ label, to, icon: Icon, end, badge }) => {
-          const count = badge ? counts[badge] : 0
-          return (
-            <NavLink viewTransition key={to} to={to} end={end} onClick={onNavigate} className="sidebar-link">
-              <Icon size={18} className="tw:shrink-0" aria-hidden="true" />
-              <span className="tw:grow">{label}</span>
-              {count > 0 && (
-                <span className="count-badge">
-                  {count}
-                  <span className="tw:sr-only"> new</span>
-                </span>
-              )}
-            </NavLink>
-          )
-        })}
-      </nav>
+      <div className="workspace-scroll">
+        <span className="workspace-label">Workspace</span>
+        <nav aria-label="Main">
+          {NAVIGATION[role].map(({ label, to, icon: Icon, badge }) => {
+            const count = badge ? counts[badge] : 0
+            return (
+              <Link key={to} to={to} onClick={onClose} viewTransition={!onClose && !prefersReducedMotion()}
+                aria-current={active?.to === to ? 'page' : undefined}
+                className={active?.to === to ? 'sidebar-link active' : 'sidebar-link'}>
+                <Icon size={18} strokeWidth={1.6} className="tw:shrink-0" aria-hidden="true" />
+                <span className="tw:grow">{label}</span>
+                {count > 0 && <span className="count-badge">{count}<span className="tw:sr-only"> new</span></span>}
+              </Link>
+            )
+          })}
+        </nav>
+        {role === 'boarder' ? <BoarderSummary /> : <LandlordSummary />}
+        <Veranda />
+      </div>
+      <NavLink to={`/${role}/settings`} onClick={onClose} className="sidebar-link">
+        <Settings size={18} strokeWidth={1.6} aria-hidden="true" />Settings
+      </NavLink>
+      <UserMenu role={role} onNavigate={onClose} />
     </div>
   )
 }
@@ -46,12 +93,15 @@ export default function Sidebar({ role, open, onClose }) {
       <aside className="app-sidebar tw:hidden tw:lg:block">
         <SidebarContent role={role} />
       </aside>
-
       {drawer && (
         <div className="tw:lg:hidden">
           <div className="ui-drawer-shade fade show" data-leaving={leaving || undefined} onClick={onClose} aria-hidden="true" />
-          <aside className="ui-drawer ui-drawer-start show app-drawer" data-leaving={leaving || undefined} inert={leaving} aria-label="Menu">
-            <SidebarContent role={role} onNavigate={onClose} onClose={onClose} />
+          <aside className="ui-drawer ui-drawer-start show app-drawer" data-leaving={leaving || undefined}
+            inert={leaving} role="dialog" aria-modal="true" aria-label="Menu"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.currentTarget.querySelector('[aria-expanded="true"]')) onClose()
+            }}>
+            <SidebarContent role={role} onClose={onClose} />
           </aside>
         </div>
       )}

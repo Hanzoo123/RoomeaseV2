@@ -52,7 +52,7 @@ export function CompareBar() {
 
   return (
     <div className={`compare-bar ui-panel tw:shadow-lg ${paths.isPublic ? 'compare-bar-centered' : ''}`} role="region" aria-label="Rooms to compare">
-      <div className="ui-panel-body tw:py-2 tw:px-4 tw:flex tw:items-center tw:gap-4">
+      <div className={`ui-panel-body tw:py-2 tw:flex tw:items-center ${paths.isPublic ? 'tw:px-4 tw:gap-4' : 'compare-content'}`}>
         <div className="tw:flex tw:gap-2">
           {compare.map((id) => {
             const listing = listingById(id)
@@ -76,7 +76,9 @@ export function CompareBar() {
           <button type="button" className="ui-button ui-button-small ui-button-secondary" onClick={clearCompare}>
             Clear
           </button>
-          <Link to={paths.compare} className={`ui-button ui-button-small ui-button-primary ${compare.length < 2 ? 'disabled' : ''}`} aria-disabled={compare.length < 2}>
+          <Link to={paths.compare} className={`ui-button ui-button-small ui-button-primary ${compare.length < 2 ? 'disabled' : ''}`}
+            aria-disabled={compare.length < 2} tabIndex={compare.length < 2 ? -1 : undefined}
+            onClick={(event) => { if (compare.length < 2) event.preventDefault() }}>
             <Scale size={14} aria-hidden="true" />
             Compare
           </Link>

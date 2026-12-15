@@ -111,13 +111,15 @@ export function Modal({ title, onClose, children, footer, leaving = false }) {
   })
 
   useEffect(() => {
-    dialogRef.current?.focus()
+    const previous = document.activeElement
+    dialogRef.current?.focus({ preventScroll: true })
     document.body.classList.add('modal-open')
     const onKeyDown = (event) => event.key === 'Escape' && onCloseRef.current()
     window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.classList.remove('modal-open')
       window.removeEventListener('keydown', onKeyDown)
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
     }
   }, [])
 
@@ -132,6 +134,19 @@ export function Modal({ title, onClose, children, footer, leaving = false }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab') return
+          const dialog = event.currentTarget
+          const controls = [...dialog.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
+            .filter((node) => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length)
+          const first = controls[0] ?? dialog
+          const last = controls.at(-1) ?? dialog
+          if (event.shiftKey ? event.target === first || event.target === dialog : event.target === last) {
+            event.preventDefault()
+            const target = event.shiftKey ? last : first
+            target.focus()
+          }
+        }}
         tabIndex={-1}
         onMouseDown={(event) => event.target === event.currentTarget && onClose()}
       >
@@ -152,11 +167,12 @@ export function Modal({ title, onClose, children, footer, leaving = false }) {
   )
 }
 
-export function PageHeader({ title, subtitle, actions, back }) {
+export function PageHeader({ title, subtitle, actions, back, eyebrow, icon: Icon }) {
   return (
     <div className="page-head">
       <div>
         {back}
+        {eyebrow && <div className="overview-date tw:mb-2">{Icon && <Icon size={14} aria-hidden="true" />}{eyebrow}</div>}
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>
@@ -202,17 +218,27 @@ export function Notice({ tone = 'success', children }) {
 
 export function Tabs({ tabs, value, onChange, label }) {
   const wrap = useSlidingIndicator(value)
+  function moveFocus(event) {
+    const index = tabs.findIndex((tab) => tab.value === value)
+    const targets = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }
+    const next = targets[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    wrap.current.querySelectorAll('[role="tab"]')[next].focus()
+    onChange(tabs[next].value)
+  }
   return (
     <div ref={wrap} className="tabs-wrap tw:overflow-x-auto">
-      <ul role="tablist" aria-label={label} className="ui-tabs ui-tabs-pill tw:flex-nowrap tw:gap-1">
+      <ul role="tablist" onKeyDown={moveFocus} aria-label={label} className="ui-tabs ui-tabs-pill tw:flex-nowrap tw:gap-1">
         {tabs.map((tab) => {
           const active = value === tab.value
           return (
-            <li key={tab.value} className="ui-tabs-item">
+            <li key={tab.value} role="presentation" className="ui-tabs-item">
               <button
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => onChange(tab.value)}
                 className={`ui-tab tw:flex tw:items-center tw:gap-2 tw:whitespace-nowrap ${active ? 'active' : ''}`}
               >

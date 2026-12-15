@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formRoom, MAX_ROOMS, roomErrors, roomValues } from '../src/data/rooms.js'
+import { formRoom, heldBeds, MAX_ROOMS, roomErrors, roomValues } from '../src/data/rooms.js'
 
 const room = formRoom({ name: 'Room 1', rent: 1500 })
 
@@ -34,4 +34,15 @@ test('one-room editor checks sibling names and total capacity for the listing', 
   const others = Array.from({ length: MAX_ROOMS }, (_, i) => ({ name: 'Unit ' + i }))
   assert.ok(roomErrors([room], others).rooms)
   assert.deepEqual(roomErrors([room], others.slice(1)), {})
+})
+
+test('only approved, tracked stays in the edited room protect the bed count', () => {
+  const stay = { listingId: 'a', roomId: '1', status: 'Approved', stayStatus: 'reserved' }
+  const rows = [
+    stay, { ...stay, stayStatus: 'moved_in' }, { ...stay, stayStatus: 'moved_out' },
+    { ...stay, stayStatus: null }, { ...stay, status: 'Cancelled' },
+    { ...stay, roomId: '2' }, { ...stay, listingId: 'b' },
+  ]
+  assert.equal(heldBeds(rows, 'a', '1'), 2)
+  assert.equal(heldBeds(rows, 'a', '3'), 0)
 })

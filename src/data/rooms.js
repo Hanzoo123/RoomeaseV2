@@ -8,6 +8,14 @@ import { MOVE_IN_COST_FIELDS } from './moveInCosts.js'
 
 export const freeSlotsOf = (room) => (room.isOpen ? Math.max(0, room.capacity - room.slotsTaken) : 0)
 
+// Only tracked approved stays reserve inventory. Older approvals have no bed hold.
+export function heldBeds(reservations, listingId, roomId) {
+  return reservations.filter((item) =>
+    item.listingId === listingId && item.roomId === roomId && item.status === 'Approved' &&
+    (item.stayStatus === 'reserved' || item.stayStatus === 'moved_in'),
+  ).length
+}
+
 export function lowestAvailableRoom(rooms) {
   return rooms.reduce((lowest, room) => {
     const beds = room.freeSlots ?? freeSlotsOf(room)
@@ -40,6 +48,10 @@ export function matchListingRooms(listing, { min, max, roomType, availableOnly }
   const candidates = open.length ? open : matching
   const searchRoom = candidates.toSorted((a, b) => a.rent - b.rent || b.freeSlots - a.freeSlots)[0] ?? null
   return { ...listing, searchRoom, matchingOpenRooms: open.length }
+}
+
+export function previewRent(listing) {
+  return listing.searchRoom?.rent ?? (listing.totalRooms ? listing.price : null)
 }
 
 export function roomProfilePath(listingPath, roomId) {

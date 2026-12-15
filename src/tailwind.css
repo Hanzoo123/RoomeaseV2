@@ -10,6 +10,7 @@
 @import "./styles/site.css" layer(app);
 @import "./styles/site-pages.css" layer(app);
 @import "./styles/app.css" layer(app);
+@import "./styles/workspace.css" layer(app);
 @source "./**/*.{js,jsx}";
 @source "../index.html";
 

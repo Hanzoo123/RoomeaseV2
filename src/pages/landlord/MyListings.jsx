@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Building2, LoaderCircle, Plus, Trash2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Building2, LoaderCircle, Trash2 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { useLingering } from '../../hooks/useMotion'
 import ListingRow from '../../components/listings/ListingRow'
-import { ListingsError } from '../../components/listings/ListingsStatus'
+import { Collection } from '../../components/dashboard/Collection'
 import { listingStatus } from '../../components/listings/ListingStatus'
 import { EmptyState, Modal, PageHeader, Tabs } from '../../components/ui'
 
@@ -15,7 +15,10 @@ const inTab = (listing, value) => !TAB_KEYS[value] || listingStatus(listing).key
 
 export default function MyListings() {
   const { myListings, myListingsReady, myListingsError, reloadMyListings, deleteListing } = useData()
-  const [tab, setTab] = useState('All')
+  const [params] = useSearchParams()
+  const query = params.get('q')?.trim() || ''
+  const [filter, setFilter] = useState({})
+  const setTab = (value) => setFilter({ query, value })
   const [deleting, setDeleting] = useState(null)
   const [deleteDialog, deleteLeaving] = useLingering(deleting)
   const [busy, setBusy] = useState(false)
@@ -33,61 +36,58 @@ export default function MyListings() {
     setDeleting(null)
   }
 
+  const matches = query
+    ? myListings.filter(({ name, area, address }) => [name, area, address].join(' ').toLowerCase().includes(query.toLowerCase()))
+    : myListings
   const tabs = Object.keys(TAB_KEYS)
-    .map((value) => ({ value, label: value, count: myListings.filter((listing) => inTab(listing, value)).length }))
+    .map((value) => ({ value, label: value, count: matches.filter((listing) => inTab(listing, value)).length }))
     .filter((item) => item.value !== 'Removed' || item.count > 0)
-  const visible = myListings.filter((listing) => inTab(listing, tab))
+  const tab = filter.query === query && tabs.some((item) => item.value === filter.value) ? filter.value : 'All'
+  const visible = matches.filter((listing) => inTab(listing, tab))
 
   return (
-    <div>
+    <div className="workspace-listings">
       <PageHeader
         title="My Boarding Houses"
-        subtitle="Edit details, check approval status and manage your listings."
-        actions={
-          <Link to="/landlord/add-listing" className="ui-button ui-button-primary">
-            <Plus size={16} aria-hidden="true" />
-            Add New Listing
-          </Link>
-        }
+        eyebrow="Property portfolio"
+        icon={Building2}
+        subtitle="Check availability, review approval status and update your listings."
       />
 
-      <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter listings by approval status" />
-
-      <div className="tw:flex tw:flex-col tw:gap-4 tw:mt-6">
-        {!myListingsReady ? (
-          <div className="tw:flex tw:flex-col tw:gap-4 ui-skeleton-group" aria-busy="true" aria-label="Loading your listings">
-            {[0, 1].map((key) => (
-              <span key={key} className="ui-skeleton tw:rounded-2xl tw:w-full" style={{ height: '8rem' }} />
-            ))}
-          </div>
-        ) : myListingsError ? (
-          <ListingsError error={myListingsError} onRetry={reloadMyListings} />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon={Building2}
-            title={tab === 'All' ? 'No listings yet' : `Nothing under “${tab}”`}
-            body={tab === 'All' ? 'Add a boarding house to submit it for review.' : 'Listings with this status will appear here.'}
-            action={
-              tab === 'All' ? (
-                <Link to="/landlord/add-listing" className="ui-button ui-button-primary">Add New Listing</Link>
-              ) : (
-                <button type="button" className="ui-button ui-button-secondary" onClick={() => setTab('All')}>Show all listings</button>
-              )
-            }
-          />
-        ) : (
-          visible.map((listing) => (
-            <ListingRow key={listing.id} listing={listing}>
-              {!listing.removed && (
-                <button type="button" onClick={() => setDeleting(listing)} className="ui-button ui-button-link tw:p-0 ui-small tw:font-medium ui-link-danger tw:no-underline tw:inline-flex tw:items-center tw:gap-1">
-                  <Trash2 size={16} aria-hidden="true" />
-                  Delete
-                </button>
-              )}
-            </ListingRow>
-          ))
+      <Collection ready={myListingsReady} label="your listings" layout="rows" error={myListingsError} onRetry={reloadMyListings}>
+        {query && (
+          <p className="tw:break-all ui-small">
+            Search results for “{query}” · <Link to="/landlord/listings" onClick={() => setTab('All')}>Clear search</Link>
+          </p>
         )}
-      </div>
+        <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter listings by approval status" />
+
+        <div className="workspace-rows">
+          {query && !matches.length ? (
+            <EmptyState icon={Building2} title="No matching listings" body="Try another name, address or area." />
+          ) : visible.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title={tab === 'All' ? 'No listings yet' : `Nothing under “${tab}”`}
+              body={tab === 'All' ? 'Choose Add listing above to submit your first boarding house for review.' : 'Listings with this status will appear here.'}
+              action={tab !== 'All' && (
+                <button type="button" className="ui-button ui-button-secondary" onClick={() => setTab('All')}>Show all listings</button>
+              )}
+            />
+          ) : (
+            visible.map((listing) => (
+              <ListingRow key={listing.id} listing={listing}>
+                {!listing.removed && (
+                  <button type="button" onClick={() => setDeleting(listing)} className="workspace-delete"
+                    aria-label={`Delete ${listing.name}`} title="Delete listing">
+                    <Trash2 size={17} aria-hidden="true" />
+                  </button>
+                )}
+              </ListingRow>
+            ))
+          )}
+        </div>
+      </Collection>
 
       {deleteDialog && (
         <Modal

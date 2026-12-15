@@ -29,7 +29,7 @@ import {
   readNotification,
   sendContact,
 } from '../api/messages'
-import { roomsFromTotals, summarizeRooms } from '../data/rooms'
+import { heldBeds, roomsFromTotals, summarizeRooms } from '../data/rooms'
 import { activeReservationFor, hasStayed, reservationLink } from '../data/reservations'
 import { USE_API } from '../config/api'
 import { useAuth } from './AuthContext'
@@ -109,6 +109,8 @@ function hydrate(saved) {
   })
   return { ...state, listings: state.listings.map(normalizeListing), reservations }
 }
+
+const heldConflict = { ok: false, error: 'The bed count must include reserved and moved-in boarders.' }
 
 function withRoomChange(listing, roomId, changes) {
   const rooms = listing.rooms.map((room) => (room.id === roomId ? { ...room, ...changes } : room))
@@ -522,6 +524,7 @@ export function DataProvider({ children }) {
               continue
             }
             const taken = room.slotsTaken === before.slotsTaken ? latest.slotsTaken : room.slotsTaken
+            if (taken < heldBeds(state.reservations, existing.id, room.id)) return heldConflict
             if (taken > room.capacity || (before.slotsTaken !== latest.slotsTaken && taken !== latest.slotsTaken)) return conflict
             const rent = room.rent === before.rent ? latest.rent : room.rent
             if (before.rent !== latest.rent && rent !== latest.rent) {
@@ -550,6 +553,13 @@ export function DataProvider({ children }) {
       }
       return result
     }
+    const current = state.listings.find((item) => item.id === listing.id)
+    const latest = existing && current?.rooms.find((item) => item.id === existing.id)
+    // The single-room editor retains its opening snapshot while other tabs can approve a stay.
+    if (!current || (existing && JSON.stringify(existing) !== JSON.stringify(latest))) {
+      return { ok: false, error: 'Room details changed. Reload the room before saving.' }
+    }
+    if (existing && fields.slotsTaken < heldBeds(state.reservations, listing.id, existing.id)) return heldConflict
     const room = { ...fields, id: existing?.id ?? newId('r'), photos: photos.map((photo) => photo.src) }
     update(({ listings }) => ({ listings: listings.map((item) => {
       if (item.id !== listing.id) return item
@@ -557,7 +567,7 @@ export function DataProvider({ children }) {
       return { ...item, rooms, ...summarizeRooms(rooms) }
     }) }))
     return { ok: true, roomId: room.id }
-  }, [putMine, reloadPublic, update])
+  }, [putMine, reloadPublic, update, state.listings, state.reservations])
 
   const deleteOwnListing = useCallback(
     async (actor, listing) => {
@@ -586,6 +596,7 @@ export function DataProvider({ children }) {
   const updateOwnRoom = useCallback(
     async (listing, roomId, changes) => {
       if (!USE_API) {
+        if (changes.slotsTaken < heldBeds(state.reservations, listing.id, roomId)) return heldConflict
         if (changes.coverPhoto) {
           const room = listing.rooms.find((item) => item.id === roomId)
           updateRoom(listing.id, roomId, { photos: [changes.coverPhoto, ...(room?.photos ?? []).slice(1)] })
@@ -607,7 +618,7 @@ export function DataProvider({ children }) {
       }
       return result
     },
-    [updateRoom, mutateMine, putMine, reloadPublic, reloadMine],
+    [updateRoom, mutateMine, putMine, reloadPublic, reloadMine, state.reservations],
   )
 
   const confirmAvailability = useCallback(
@@ -723,7 +734,7 @@ export function DataProvider({ children }) {
     const listing = state.listings.find((l) => l.id === reservation.listingId)
     const room = listing?.rooms.find((r) => r.id === reservation.roomId)
     if (!room) return { ok: false, error: 'Room unavailable.' }
-    const held = state.reservations.filter((r) => r.listingId === listing.id && r.roomId === room.id && (r.stayStatus === 'reserved' || r.stayStatus === 'moved_in')).length
+    const held = heldBeds(state.reservations, listing.id, room.id)
     const active = state.reservations.filter((r) => r.stayStatus === 'moved_in')
     if (status === 'moved_in' && (active.some((r) => r.boarderId === reservation.boarderId) ||
         (reservation.stayStatus !== 'reserved' && held >= room.capacity))) return { ok: false, error: 'Check the existing assignments and room capacity.' }
@@ -889,11 +900,19 @@ export function DataProvider({ children }) {
       incomingReservations,
       incomingReservationsReady: incomingApi.ready,
       incomingReservationsError: incomingApi.error,
+      reloadIncomingReservations: incomingApi.reload,
       notifications: myNotifications,
       notificationsReady: notificationsApi.ready,
       conversations: myConversations,
       conversationsReady: conversationsApi.ready,
+      conversationsError: conversationsApi.error,
+      reloadConversations: conversationsApi.reload,
+      notificationsError: notificationsApi.error,
+      reloadNotifications: notificationsApi.reload,
       favorites: myFavorites,
+      favoritesReady: favoritesApi.ready,
+      favoritesError: favoritesApi.error,
+      reloadFavorites: favoritesApi.reload,
       recentlyViewed: recentlyViewed[userId] ?? [],
       compare: myCompare.map((entry) => entry.listingId),
       comparedRoomIds: Object.fromEntries(myCompare.map(({ listingId, roomId }) => [listingId, roomId])),

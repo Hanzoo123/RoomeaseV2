@@ -1,16 +1,25 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, Search } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { CalendarCheck, CalendarDays, CloudOff, Heart, House, MapPin, MessageCircle, Search } from 'lucide-react'
 import { useData } from '../../context/DataContext'
-import { AREAS, formatPeso, LOCATIONS, ROOM_TYPES } from '../../data/mockData'
-import { boarderSteps, recommendRooms } from '../../data/insights'
+import { AREAS, formatDate, LOCATIONS, ROOM_TYPES } from '../../data/mockData'
+import { boarderSteps, recommendRooms, whenText } from '../../data/insights'
+import { formatMoveInAmount } from '../../data/moveInCosts'
+import { listingRoomPath, matchListingRooms } from '../../data/rooms'
+import RoomPreview from '../../components/listings/RoomPreview'
+import { reservationLink } from '../../data/reservations'
+import { Greeting, Metric } from '../../components/dashboard/Overview'
 import { NextSteps } from '../../components/dashboard/NextSteps'
 import StreetArt from '../../components/illustrations/StreetArt'
-import { ListingsLoading } from '../../components/listings/ListingsStatus'
-import RoomCard from '../../components/listings/RoomCard'
+import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
+import { FavoriteButton } from '../../components/listings/RoomCard'
+import { CompareButton } from '../../components/listings/CompareControls'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
-import { SectionHeader, WelcomeBanner } from '../../components/ui'
+import { EmptyState, SectionHeader } from '../../components/ui'
+import { PageSkeleton } from '../../components/ui/feedback'
+import StayOverview, { MoveInCosts } from './StayOverview'
+import useArrival from './useArrival'
+import './boarder-overview.css'
 
 const DEFAULT_FILTERS = { location: '', min: '1000', max: '10000', roomType: '' }
 
@@ -32,14 +41,14 @@ function SearchPanel() {
   }
 
   return (
-    <section className="ui-panel">
-      <div className="ui-panel-body tw:p-6">
+    <section className="overview-panel">
+      <div>
         <div className="tw:flex tw:items-center tw:gap-4">
           <span className="icon-circle tw:bg-accent tw:text-white">
             <Search size={20} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="ui-title-5 tw:font-semibold tracking-tight tw:mb-0">Find a boarding house</h2>
+            <h2 className="overview-title">Find a boarding house</h2>
             <p className="ui-small tw:text-muted tw:mb-0">Search by location, budget, or room type.</p>
           </div>
         </div>
@@ -88,62 +97,149 @@ function SearchPanel() {
   )
 }
 
-// One sentence for the banner, from what is actually going on with the boarder's requests.
-function bannerLine(steps, hasRequests) {
-  if (steps.some((step) => step.tone === 'good')) return 'A landlord said yes. Your next steps are just below.'
-  if (steps.length) return `${steps.length} ${steps.length === 1 ? 'thing' : 'things'} to look at on your requests and messages.`
-  return hasRequests ? 'Nothing is waiting on you right now.' : 'Start with the rooms closest to VSU.'
+function Recommendation({ listing, reasons }) {
+  const { favorites, toggleFavorite } = useData()
+  const room = listing.searchRoom
+  const type = room?.type ?? listing.roomType
+  const rent = room?.rent ?? listing.price
+  return (
+    <article>
+      <Link to={listingRoomPath(`/boarder/rooms/${listing.id}`, room)}>
+        <div className="stay-thumb">
+          <RoomPreview listing={listing} />
+        </div>
+        <h3 title={listing.name}>{listing.name}</h3>
+        <p>{listing.area} · {listing.availableRooms ? type : 'Full'}</p>
+        <p><b>{rent ? formatMoveInAmount(rent) : 'Ask landlord'}</b>{rent > 0 && ' / month'}</p>
+      </Link>
+      <FavoriteButton listing={listing} isFavorite={favorites.includes(listing.id)} onToggle={toggleFavorite} />
+      <CompareButton listing={listing} />
+      {reasons?.length > 0 && (
+        <details>
+          <summary>Why this pick?</summary>
+          {reasons.map((reason) => <p key={reason.key}>{reason.text}</p>)}
+        </details>
+      )}
+    </article>
+  )
+}
+
+function Explore() {
+  const { publicListings, listingsReady, listingsError, reloadListings, favorites, myReservations, recentlyViewed, ratingOf } = useData()
+  const [filter, setFilter] = useState('All')
+  const saved = filter === 'Saved'
+  const budget = filter === 'Under ₱3,500'
+  const picks = recommendRooms({
+    listings: publicListings.map((listing) => {
+      const match = matchListingRooms(listing, {})
+      return match.searchRoom ? { ...match, roomType: match.searchRoom.type, price: match.searchRoom.rent } : match
+    }),
+    favorites, reservations: myReservations, recentlyViewed, ratingOf,
+    count: budget ? publicListings.length : 4,
+  })
+  const items = saved
+    ? publicListings.filter((listing) => favorites.includes(listing.id)).map((listing) => ({ listing: matchListingRooms(listing, {}) }))
+    : picks.items.filter(({ listing }) => !budget || (listing.price > 0 && listing.price < 3500))
+  const more = saved ? '/boarder/favorites' : budget ? '/boarder/browse?max=3499&available=1' : '/boarder/browse'
+
+  return (
+    <section id="discover" tabIndex={-1}>
+      <div className="stay-row stay-filters">
+        <h2 className="overview-title">Explore rooms</h2>
+        <div className="overview-tabs" role="group" aria-label="Filter rooms">
+          {['All', 'Saved', 'Under ₱3,500'].map((option) => (
+            <button key={option} type="button" aria-pressed={filter === option} onClick={() => setFilter(option)}>{option}</button>
+          ))}
+        </div>
+      </div>
+      {!listingsReady ? <ListingsLoading /> : listingsError ? <ListingsError error={listingsError} onRetry={reloadListings} /> :
+        items.length ? (
+          <div className="stay-picks">
+            {items.slice(0, 4).map(({ listing, reasons }) => (
+              <Recommendation key={listing.id} listing={listing} reasons={reasons} />
+            ))}
+          </div>
+        ) : (
+          <p>{saved ? 'Use the heart on a room to save it here.' : 'No matching recommendations right now.'}</p>
+        )}
+      <Link to={more} className="arrow-link">{saved ? 'View favorites' : 'Browse rooms'}</Link>
+    </section>
+  )
+}
+
+function BoarderMetrics({ request, room }) {
+  const { favorites, myReservations, counts, publicListings, listingsReady, listingsError } = useData()
+  const rent = request?.hasSnapshot ? request.rent : room?.rent ?? request?.rent
+  const open = publicListings.filter((listing) => listing.availableRooms > 0).length
+  const available = listingsReady && !listingsError
+  const pending = myReservations.filter((item) => item.status === 'Pending').length
+  const approved = myReservations.filter((item) => item.status === 'Approved').length
+  const dateLabel = request?.status === 'Approved' ? 'Planned' : 'Requested'
+  return (
+    <div className="overview-metrics">
+      <Metric label="Saved rooms" value={available ? favorites.length : '–'} hint="On your shortlist" icon={Heart} to="/boarder/favorites" />
+      <Metric label="Reservations" value={myReservations.length} hint={pending ? `${pending} pending` : approved ? `${approved} approved` : 'No pending requests'} icon={CalendarCheck} to="/boarder/reservations" />
+      {request ? (
+        <>
+          <Metric label="Monthly rent" value={rent != null ? formatMoveInAmount(rent) : '–'}
+            hint={rent == null ? 'Ask landlord' : request.hasSnapshot ? 'At request' : 'Listed rate'} icon={House} to={reservationLink(request.id)} />
+          <Metric label="Move-in" value={request.moveIn ? formatDate(request.moveIn).split(',')[0] : '–'}
+            hint={request.stayStatus === 'moved_in' ? 'Moved in' : request.moveIn ? `${dateLabel} · ${whenText(request.moveIn)}` : 'To be arranged'}
+            icon={CalendarDays} to={reservationLink(request.id)} />
+        </>
+      ) : (
+        <>
+          <Metric label="Open houses" value={available ? open : '–'} hint="With beds available" icon={House} to="/boarder/browse?available=1" />
+          <Metric label="Messages" value={counts.messages} hint="Unread messages" icon={MessageCircle} to="/boarder/messages" />
+        </>
+      )}
+    </div>
+  )
+}
+
+function greeting(request, listing) {
+  if (!request) return 'Explore rooms near VSU and save the ones you like.'
+  const name = listing?.name ?? request.listingName ?? 'your boarding house'
+  if (request.status === 'Pending') return `Your request at ${name} is waiting for a reply.`
+  if (request.stayStatus === 'moved_in') return `You’re staying at ${name}.`
+  return `Your room at ${name} is approved. Contact the landlord to confirm your arrival.`
 }
 
 export default function BoarderDashboard() {
-  const { user } = useAuth()
-  const { publicListings, listingsReady, favorites, toggleFavorite, myReservations, recentlyViewed, conversations, listingById, ownerOf, ratingOf } = useData()
+  const { publicListings, myReservations, myReservationsReady, myReservationsError, reloadMyReservations, conversations, listingById, ownerOf } = useData()
+  const arrival = useArrival()
+  const { request } = arrival
+  if (!myReservationsReady) return <PageSkeleton />
+  if (myReservationsError) {
+    return <EmptyState icon={CloudOff} title="Your reservations couldn’t be loaded" body={myReservationsError}
+      action={<button className="ui-button ui-button-primary" onClick={reloadMyReservations}>Try again</button>} />
+  }
 
-  const steps = boarderSteps({ reservations: myReservations, conversations, listings: publicListings, listingById, ownerOf })
-  const picks = recommendRooms({ listings: publicListings, favorites, reservations: myReservations, recentlyViewed, ratingOf })
+  const listing = publicListings.find((item) => item.id === request?.listingId)
+  const room = (listing?.rooms ?? listing?.roomOptions)?.find((item) => item.id === request?.roomId)
+  const steps = boarderSteps({
+    reservations: myReservations.filter((item) => !['moved_out', 'moved_in'].includes(item.stayStatus)),
+    conversations, listings: publicListings, listingById, ownerOf,
+  })
 
   return (
-    <div className="tw:flex tw:flex-col tw:gap-6">
-      <WelcomeBanner
-        title={`Welcome back, ${user.firstName}!`}
-        subtitle={bannerLine(steps, myReservations.length > 0)}
-        actionLabel="Browse rooms"
-        actionTo="/boarder/browse"
-      />
+    <div className="overview boarder-overview">
+      <Greeting subtitle={greeting(request, listing)} section="Discover" />
+      <BoarderMetrics request={request} room={room} />
+      <StayOverview arrival={arrival} listing={listing} room={room} />
+      <Explore />
 
-      <section>
-        <SectionHeader title="Your move" subtitle="Replies, messages and requests that still need something from you." actionLabel="All requests" actionTo="/boarder/reservations" />
-        <NextSteps steps={steps} hasRequests={myReservations.length > 0} />
-      </section>
-
+      <div className={request ? 'overview-split stay-bottom' : ''}>
+        <section className="overview-panel stay-updates" id="updates" tabIndex={-1}>
+          <div className="stay-row tw:mb-4">
+            <h2 className="overview-title">Recent updates</h2>
+            <Link className="arrow-link" to="/boarder/reservations">All requests</Link>
+          </div>
+          <NextSteps steps={steps} hasRequests={myReservations.length > 0} />
+        </section>
+        {request && <MoveInCosts request={request} room={room} listing={listing} />}
+      </div>
       <SearchPanel />
-
-      <section>
-        <SectionHeader
-          title={picks.basis === 'history' ? 'Picked for you' : 'Closest to VSU'}
-          subtitle={
-            picks.basis === 'history'
-              ? `Based on the ${picks.interestCount} ${picks.interestCount === 1 ? 'room' : 'rooms'} you saved, asked about or looked at (around ${formatPeso(picks.anchor)}).`
-              : 'Save or ask about a few rooms and these will start to fit your budget and what you look for.'
-          }
-          actionTo="/boarder/browse"
-        />
-        {listingsReady ? (
-          picks.items.length > 0 ? (
-            <div className="ui-grid tw:gutter-6">
-              {picks.items.map(({ listing, reasons }) => (
-                <div key={listing.id} className="tw:sm:w-1/2 tw:xl:w-1/3">
-                  <RoomCard listing={listing} reasons={reasons} isFavorite={favorites.includes(listing.id)} onToggleFavorite={toggleFavorite} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="tw:text-muted">No rooms with a free slot right now. <Link to="/boarder/browse">See every listing</Link> or check back soon.</p>
-          )
-        ) : (
-          <ListingsLoading />
-        )}
-      </section>
 
       <section>
         <SectionHeader title="Popular Locations" actionTo="/boarder/browse" />
