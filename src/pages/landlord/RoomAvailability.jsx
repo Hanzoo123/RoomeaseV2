@@ -1,39 +1,35 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, Minus, Plus } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { BedDouble, CalendarDays, CalendarCheck, CheckCircle2, DoorClosed, DoorOpen, Minus, Plus, SquarePen } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
-import { availabilityOf, formatDateTime, formatPeso } from '../../data/mockData'
+import { formatDateTime, formatPeso } from '../../data/mockData'
 import { freeSlotsOf } from '../../data/rooms'
+import { Metric } from '../../components/dashboard/Overview'
 import { ListingsError } from '../../components/listings/ListingsStatus'
-import { EmptyState, ListingImage, PageHeader, Tag } from '../../components/ui'
+import { listingStatus } from '../../components/listings/ListingStatus'
+import { EmptyState, ListingImage, PageHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+import { bedCounts } from './landlordOverview'
+import { roomHolds } from './propertyInventory'
+import './property-workspace.css'
 
-function Stepper({ label, value, min, max, onChange, disabled }) {
-  return (
-    <div className="ui-stepper ui-stepper-small" style={{ width: '7.5rem' }}>
-      <button type="button" className="ui-button ui-button-secondary tw:px-2" onClick={() => onChange(value - 1)} disabled={disabled || value <= min} aria-label={`Decrease ${label}`}>
-        <Minus size={16} />
-      </button>
-      <span className="ui-stepper-value tw:bg-surface tw:justify-center tw:font-semibold tw:grow" aria-live="polite" aria-label={`${label}: ${value}`}>
-        {value}
-      </span>
-      <button type="button" className="ui-button ui-button-secondary tw:px-2" onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label={`Increase ${label}`}>
-        <Plus size={16} />
-      </button>
-    </div>
-  )
-}
-
-function RoomRow({ listing, room, onChange, disabled }) {
+function RoomRow({ listing, room, holds, onChange, disabled }) {
   const free = freeSlotsOf(room)
   const switchId = `open-${listing.id}-${room.id}`
+  const occupied = Math.max(0, room.slotsTaken - holds.reserved)
   return (
-    <li className="tw:flex tw:flex-wrap tw:items-center tw:gap-4 tw:py-4 tw:border-t">
-      <div className="tw:grow" style={{ minWidth: '10rem' }}>
-        <p className="ui-small tw:font-semibold tw:mb-0">{room.name}</p>
+    <li className="inventory-row">
+      <div>
+        <div className="tw:flex tw:gap-2 tw:items-center tw:flex-wrap">
+          <h3 className="tw:text-base tw:font-semibold tw:m-0">{room.name}</h3>
+          <span className="workspace-status" data-state={free ? 'live' : 'full'}>
+            {!room.isOpen ? 'Closed' : free ? `${free} free ${free === 1 ? 'bed' : 'beds'}` : 'Full'}
+          </span>
+        </div>
+        <p className="ui-small tw:mb-1 tw:mt-1">{room.type} · {formatPeso(room.rent)} / month</p>
         <p className="text-xs tw:text-muted tw:mb-0">
-          {room.type} · {formatPeso(room.rent)} / month · {room.capacity} {room.capacity === 1 ? 'bed' : 'beds'}
+          {room.capacity} {room.capacity === 1 ? 'bed' : 'beds'} · {occupied} occupied · {holds.reserved} reserved
         </p>
         {room.availabilityConfirmedAt && (
           <p className="text-xs tw:text-muted tw:mb-0">
@@ -41,45 +37,54 @@ function RoomRow({ listing, room, onChange, disabled }) {
           </p>
         )}
       </div>
-      <Link className="ui-button ui-button-small ui-button-secondary" to={`/landlord/listings/${listing.id}/rooms/${room.id}`} aria-label={`Edit ${room.name}`}>Edit room</Link>
       <div>
         <p className="text-xs tw:text-muted tw:mb-1">Beds taken</p>
-        <Stepper label={`beds taken in ${room.name}`} value={room.slotsTaken} min={0} max={room.capacity} disabled={disabled} onChange={(slotsTaken) => onChange({ slotsTaken })} />
-      </div>
-      <div style={{ minWidth: '9.5rem' }}>
-        <div className="ui-check ui-switch tw:whitespace-nowrap tw:mb-1">
-          <input id={switchId} type="checkbox" role="switch" className="ui-checkbox" checked={room.isOpen} disabled={disabled} onChange={(event) => onChange({ isOpen: event.target.checked })} />
-          <label htmlFor={switchId} className="ui-check-label ui-small">
-            Taking boarders
-          </label>
+        <div className="inventory-stepper">
+          <button type="button" disabled={disabled || room.slotsTaken <= holds.held}
+            aria-label={`Decrease beds taken in ${room.name}`} onClick={() => onChange({ slotsTaken: room.slotsTaken - 1 })}>
+            <Minus size={16} aria-hidden="true" />
+          </button>
+          <span aria-live="polite" aria-label={`Beds taken in ${room.name}: ${room.slotsTaken}`}>{room.slotsTaken}</span>
+          <button type="button" disabled={disabled || room.slotsTaken >= room.capacity}
+            aria-label={`Increase beds taken in ${room.name}`} onClick={() => onChange({ slotsTaken: room.slotsTaken + 1 })}>
+            <Plus size={16} aria-hidden="true" />
+          </button>
         </div>
-        {free > 0 ? (
-          <span className="ui-tag ui-tint-success ui-ink-success">
-            {free} free {free === 1 ? 'bed' : 'beds'}
-          </span>
-        ) : (
-          <span className="ui-tag ui-tint-secondary ui-ink-secondary">{room.isOpen ? 'Full' : 'Closed'}</span>
-        )}
       </div>
+      <div className="ui-check ui-switch">
+        <input id={switchId} type="checkbox" role="switch" className="ui-checkbox" checked={room.isOpen} disabled={disabled}
+          onChange={(event) => onChange({ isOpen: event.target.checked })} />
+        <label htmlFor={switchId} className="ui-check-label ui-small">
+          Taking boarders<span className="tw:sr-only"> in {room.name}</span>
+        </label>
+      </div>
+      <Link className="ui-button ui-button-secondary" to={`/landlord/listings/${listing.id}/rooms/${room.id}`} aria-label={`Edit ${room.name}`}>
+        <SquarePen size={15} aria-hidden="true" />Edit room
+      </Link>
     </li>
   )
 }
 
 export default function RoomAvailability() {
-  const { myListings, myListingsReady, myListingsError, reloadMyListings, updateRoom, confirmAvailability } = useData()
+  const { myListings, myListingsReady, myListingsError, reloadMyListings, updateRoom, confirmAvailability,
+    incomingReservations, incomingReservationsReady, incomingReservationsError, reloadIncomingReservations } = useData()
   const toast = useToast()
   const [saving, setSaving] = useState({})
-  // A removed listing's rooms can't change.
+  const [params, setParams] = useSearchParams()
   const listings = myListings.filter((listing) => !listing.removed)
-  const [page, setPage] = useState(1)
-  const allRooms = listings.flatMap((listing) => listing.rooms)
-  const pageCount = Math.max(1, Math.ceil(allRooms.length / 5))
-  const currentPage = Math.min(page, pageCount)
-  const visible = new Set(allRooms.slice((currentPage - 1) * 5, currentPage * 5).map((room) => room.id))
-  const totals = listings.reduce(
-    (sum, listing) => ({ rooms: sum.rooms + listing.totalRooms, available: sum.available + listing.availableRooms, slots: sum.slots + listing.availableSlots }),
-    { rooms: 0, available: 0, slots: 0 },
-  )
+  const selected = listings.find((item) => item.id === params.get('property'))
+  const shown = selected ? [selected] : listings
+  const rooms = shown.flatMap((listing) => listing.rooms)
+  const beds = bedCounts(rooms)
+  const reserved = shown.reduce((count, listing) => count + listing.rooms.reduce((n, room) =>
+    n + roomHolds(incomingReservations, listing.id, room.id).reserved, 0), 0)
+  const pageCount = Math.max(1, Math.ceil(rooms.length / 5))
+  const page = Math.min(pageCount, Math.max(1, parseInt(params.get('page'), 10) || 1))
+  const visible = new Set(rooms.slice((page - 1) * 5, page * 5))
+  function changePage(next) {
+    setParams({ ...(selected && { property: selected.id }), page: String(next) })
+    document.getElementById('property-rooms')?.scrollIntoView()
+  }
 
   async function save(listing, action, work) {
     setSaving((current) => ({ ...current, [listing.id]: action }))
@@ -92,103 +97,79 @@ export default function RoomAvailability() {
     }
   }
 
-  if (!myListingsReady) return <PageSkeleton />
-
+  if (!myListingsReady || !incomingReservationsReady) return <PageSkeleton />
   return (
-    <div>
-      <PageHeader title="Manage Rooms" subtitle="Edit room details and pricing, update occupied beds, or pause new requests." />
-
+    <div className="property-workspace">
+      <PageHeader title="Manage Rooms" icon={CalendarDays} eyebrow="Room inventory"
+        subtitle="Beds taken include occupied beds and reservations. Closing a room pauses new requests."
+        actions={listings.length > 1 && (
+          <select className="ui-select" aria-label="Filter rooms by property" value={selected?.id ?? ''}
+            onChange={(event) => setParams(event.target.value ? { property: event.target.value } : {})}>
+            <option value="">All boarding houses</option>
+            {listings.map((listing) => <option key={listing.id} value={listing.id}>{listing.name}</option>)}
+          </select>
+        )}
+      />
       {myListingsError ? (
         <ListingsError error={myListingsError} onRetry={reloadMyListings} />
+      ) : incomingReservationsError ? (
+        <EmptyState icon={CalendarDays} title="Couldn’t load bed reservations" body={incomingReservationsError}
+          action={<button className="ui-button ui-button-primary" onClick={reloadIncomingReservations}>Try again</button>} />
       ) : listings.length === 0 ? (
-        <EmptyState
-          icon={CalendarDays}
-          title="No listings to manage"
-          body="Add a boarding house first."
-          action={
-            <Link to="/landlord/add-listing" className="ui-button ui-button-primary">
-              Add New Listing
-            </Link>
-          }
-        />
+        <EmptyState icon={CalendarDays} title="No listings to manage" body="Choose Add listing above to create your first boarding house." />
       ) : (
         <>
-          <div className="ui-grid tw:gutter-4 tw:mb-6">
-            {[
-              ['Total rooms', totals.rooms],
-              ['Rooms with a free bed', totals.available],
-              ['Free beds', totals.slots],
-            ].map(([label, value]) => (
-              <div key={label} className="tw:w-1/3">
-                <div className="ui-panel tw:h-full">
-                  <div className="ui-panel-body">
-                    <p className="tw:text-[min(1.75rem,1.3rem+0.6vw)] tw:font-bold tw:mb-0">{value}</p>
-                    <p className="ui-small tw:text-muted tw:mb-0">{label}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="overview-metrics">
+            <Metric icon={BedDouble} label="Occupied" value={Math.max(0, beds.taken - reserved)} hint="Beds in use" />
+            <Metric icon={CalendarCheck} label="Reserved" value={reserved} hint="Awaiting arrival" />
+            <Metric icon={DoorOpen} label="Available" value={beds.open} hint="Free beds in open rooms" />
+            <Metric icon={DoorClosed} label="Closed" value={beds.closed} hint="Empty beds on pause" />
           </div>
-
-          <div className="tw:flex tw:flex-col tw:gap-4">
-            {listings.map((listing) => {
-              const pageRooms = listing.rooms.filter((room) => visible.has(room.id))
+          <div className="property-stack" id="property-rooms">
+            {shown.map((listing) => {
+              const pageRooms = listing.rooms.filter((room) => visible.has(room))
               if (listing.rooms.length && !pageRooms.length) return null
               const busy = saving[listing.id]
-              const beds = listing.rooms.reduce((sum, room) => sum + room.capacity, 0)
-              const taken = listing.rooms.reduce((sum, room) => sum + Math.min(room.slotsTaken, room.capacity), 0)
-              const percent = beds ? Math.round((taken / beds) * 100) : 0
+              const { taken, total, percent } = bedCounts(listing.rooms)
+              const status = listingStatus(listing)
               return (
-                <article key={listing.id} className="ui-panel">
-                  <div className="ui-panel-body">
-                    <div className="tw:flex tw:items-center tw:gap-4">
-                      <div className="thumb-square">
-                        <ListingImage listing={listing} kind="house" />
-                      </div>
-                      <div className="tw:grow" style={{ minWidth: 0 }}>
-                        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-                          <Link to={`/landlord/listings/${listing.id}`} className="tw:font-semibold text-reset-link tw:truncate">
-                            {listing.name}
-                          </Link>
-                          <Tag>{availabilityOf(listing)}</Tag>
-                        </div>
-                        <div className="ui-meter tw:mt-2" role="progressbar" aria-label={`${percent}% of beds taken`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-                          <div className="ui-meter-fill" style={{ width: `${percent}%` }} />
-                        </div>
-                        <p className="text-xs tw:text-muted tw:mt-1 tw:mb-0">
-                          {taken} of {beds} beds taken · {listing.availableRooms} of {listing.totalRooms} rooms with a free bed
-                        </p>
+                <article key={listing.id} className="overview-panel inventory-property">
+                  <header>
+                    <div className="thumb-square"><ListingImage listing={listing} kind="house" /></div>
+                    <div className="tw:grow tw:min-w-0">
+                      <h2 className="overview-title"><Link to={`/landlord/listings/${listing.id}`} className="text-reset-link">{listing.name}</Link></h2>
+                      <p className="text-xs tw:text-muted tw:mt-1 tw:mb-0">
+                        {taken} of {total} beds taken · {listing.availableRooms} of {listing.totalRooms} rooms with a free bed
+                      </p>
+                      <div className="ui-meter tw:mt-2" role="progressbar" aria-label="Beds taken" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                        <div className="ui-meter-fill" style={{ width: percent + '%' }} />
                       </div>
                     </div>
-                    <Link className="ui-button ui-button-small ui-button-outline tw:mt-4" to={`/landlord/listings/${listing.id}/rooms/new`}>Add room</Link>
-                    {listing.rooms.length > 0 && (
-                      <div className="tw:flex tw:mt-4">
-                        <button type="button" className="ui-button ui-button-small ui-button-outline" disabled={Boolean(busy)} onClick={() => save(listing, 'confirm', () => confirmAvailability(listing))}>
+                    <span className="workspace-status" data-state={status.key}>{status.label}</span>
+                    <div className="inventory-actions">
+                      {listing.rooms.length > 0 && (
+                        <button type="button" className="ui-button ui-button-secondary" disabled={Boolean(busy)} onClick={() => save(listing, 'confirm', () => confirmAvailability(listing))}>
                           <CheckCircle2 size={16} aria-hidden="true" />
                           {busy === 'confirm' ? 'Confirming…' : 'Confirm availability'}
                         </button>
-                      </div>
-                    )}
-                    <ul className="tw:list-none tw:pl-0 tw:mt-4 tw:mb-0">
-                      {pageRooms.map((room) => (
-                        <RoomRow
-                          key={room.id}
-                          listing={listing}
-                          room={room}
-                          disabled={Boolean(busy)}
-                          onChange={(changes) => save(listing, 'update', () => updateRoom(listing, room.id, changes))}
-                        />
-                      ))}
-                    </ul>
-                  </div>
+                      )}
+                      <Link className="ui-button ui-button-primary" to={`/landlord/listings/${listing.id}/rooms/new`}><Plus size={16} aria-hidden="true" />Add room</Link>
+                    </div>
+                  </header>
+                  <ul className="tw:list-none tw:pl-0 tw:mt-5 tw:mb-0">
+                    {pageRooms.map((room) => (
+                      <RoomRow key={room.id} listing={listing} room={room} holds={roomHolds(incomingReservations, listing.id, room.id)}
+                        disabled={Boolean(busy)} onChange={(changes) => save(listing, 'update', () => updateRoom(listing, room.id, changes))} />
+                    ))}
+                  </ul>
                 </article>
               )
             })}
           </div>
-          {pageCount > 1 && <nav className="tw:flex tw:items-center tw:justify-center tw:gap-4 tw:mt-6" aria-label="Room pages">
-            <button className="ui-button ui-button-secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
-            <span aria-live="polite">Page {currentPage} of {pageCount}</span>
-            <button className="ui-button ui-button-secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+          {pageCount > 1 && <nav className="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-3 tw:mt-6 ui-small" aria-label="Room pages">
+            <button className="ui-button ui-button-secondary" disabled={page === 1} onClick={() => changePage(page - 1)}>Previous</button>
+            <span aria-live="polite">Page {page} of {pageCount}</span>
+            <button className="ui-button ui-button-secondary" disabled={page === pageCount} onClick={() => changePage(page + 1)}>Next</button>
           </nav>}
         </>
       )}

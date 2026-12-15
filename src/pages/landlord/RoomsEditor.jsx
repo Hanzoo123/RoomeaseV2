@@ -54,7 +54,8 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
           const locked = room.hasReservationHistory || room.activeRequests > 0
           const dueAtMoveIn = moveInTotal(values[index])
           return (
-            <li key={room.key} id={room.id ? `edit-room-${room.id}` : undefined} className="tw:border tw:rounded-xl tw:p-4">
+            <li key={room.key} id={room.id ? `edit-room-${room.id}` : undefined} className={single ? undefined : "room-fields"}>
+              {!single && <h3 className="overview-date tw:mb-3">Room {index + 1}</h3>}
               <div className="ui-grid tw:gutter-4">
                 <div className="tw:sm:w-1/2">
                   <TextField id={id('name')} label="Room name" maxLength={60} placeholder="e.g. Room 1" value={room.name} onChange={(event) => change(room.key, 'name', event.target.value)} error={error('name')} />
@@ -99,7 +100,7 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
                     </div>
                   ))}
                 </div>
-                <p className="ui-small tw:mt-2 tw:mb-0">Due at move-in <strong>{formatMoveInAmount(dueAtMoveIn)}</strong></p>
+                <p className="room-total ui-small tw:mb-0">Due at move-in <strong>{formatMoveInAmount(dueAtMoveIn)}</strong></p>
               </fieldset>
               <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mt-4">
                 <div className="ui-check ui-switch tw:mb-0">
@@ -126,7 +127,7 @@ export default function RoomsEditor({ rooms, errors, onChange, single = false })
       {errors.rooms && <div className="ui-field-error tw:block tw:mt-0">{errors.rooms}</div>}
       {!single && rooms.length < MAX_ROOMS && (
         <div>
-          <button type="button" className="ui-button ui-button-outline" onClick={add}>
+          <button type="button" className="ui-button ui-button-secondary" onClick={add}>
             <Plus size={16} aria-hidden="true" />
             Add a room
           </button>

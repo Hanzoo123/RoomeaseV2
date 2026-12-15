@@ -18,12 +18,12 @@ export default function ListingReview({ listing }) {
 
   return (
     <section className={`ui-panel listing-review ${edge}`} aria-labelledby="listing-review-title">
-      <div className="ui-panel-body tw:flex tw:flex-wrap tw:items-start tw:gap-4 tw:p-4 tw:md:p-6">
+      <div className="ui-panel-body tw:flex tw:flex-wrap tw:items-start tw:gap-4 property-pad">
         <span className={`listing-review-icon tw:grid tw:shrink-0 ${iconColors}`}>
           <Icon size={21} aria-hidden="true" />
         </span>
         <div className="listing-review-copy">
-          <h2 id="listing-review-title" className="ui-title-5 tw:font-semibold tw:mb-1">{title}</h2>
+          <h2 id="listing-review-title" className="overview-title tw:mb-1">{title}</h2>
           {key === 'review' && (
             <>
               <p className="ui-small tw:text-muted tw:mb-0">
