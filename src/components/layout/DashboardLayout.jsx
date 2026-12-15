@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useRef } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
@@ -32,6 +32,7 @@ function Footer() {
 }
 
 export default function DashboardLayout({ role }) {
+  const menuTrigger = useRef(null)
   const menu = useMenuState('(min-width: 992px)')
   const { pathname } = useLocation()
   const isListing = useMatch('/boarder/rooms/:listingId/*')
@@ -42,9 +43,12 @@ export default function DashboardLayout({ role }) {
 
   return (
     <div data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
-      <Sidebar role={role} open={menu.open} onClose={menu.close} />
+      <Sidebar role={role} open={menu.open} onClose={menu.close} trigger={menuTrigger} />
       <div className="app-shell">
-        <Topbar role={role} menuOpen={menu.open} onMenu={menu.toggle} />
+        <Topbar role={role} menuOpen={menu.open} onMenu={(event) => {
+          menuTrigger.current = event.currentTarget
+          menu.toggle()
+        }} />
         <main className={`tw:grow tw:px-4 tw:sm:px-6 tw:lg:px-12 tw:py-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
           <div key={pathname} className="content-width">
             <Suspense fallback={<PageSkeleton />}>

@@ -40,17 +40,23 @@ function SidebarContent({ role, onNavigate, onClose }) {
   )
 }
 
-export default function Sidebar({ role, open, onClose }) {
+export default function Sidebar({ role, open, onClose, trigger }) {
   const [drawer, leaving] = useLingering(open)
   const dialogRef = useRef(null)
 
-  // The native dialog keeps keyboard focus inside the drawer and returns it on close.
+  // React may remove the dialog before the browser restores native focus.
+  // Return to the actual trigger only after the exit transition ends.
   useLayoutEffect(() => {
     const dialog = dialogRef.current
-    if (!drawer || !dialog) return
+    if (!drawer) {
+      trigger.current?.focus({ preventScroll: true })
+      trigger.current = null
+      return
+    }
+    if (!dialog) return
     dialog.showModal()
     return () => dialog.close()
-  }, [drawer])
+  }, [drawer, trigger])
 
   return (
     <>
