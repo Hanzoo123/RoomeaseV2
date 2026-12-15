@@ -7,6 +7,7 @@ import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso
 import { searchListings, SORTS } from '../../components/listings/searchListings'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
 import { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
+import useBrowseState from '../../hooks/useBrowseState'
 import useMyLocation from '../../components/map/useMyLocation'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
 import { STAY_OPTIONS, WITHIN_OPTIONS } from '../../components/listings/filterOptions'
@@ -45,6 +46,7 @@ function AppliedFilters({ filters, onRemove, onClear }) {
 export default function BrowseRooms() {
   const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, ratingOf, compare } = useData()
   const paths = useSitePaths()
+  const browseState = useBrowseState()
   const [params, setParams] = useSearchParams()
   const { position, locating, locate } = useMyLocation()
 
@@ -114,7 +116,7 @@ export default function BrowseRooms() {
         {locating ? 'Finding you…' : 'Near me'}
       </button>
       {compare.length > 0 && (
-        <Link to={paths.compare} className="ui-button ui-button-outline">
+        <Link to={paths.compare} state={browseState} className="ui-button ui-button-outline">
           <Scale size={16} aria-hidden="true" />
           Compare ({compare.length})
         </Link>
@@ -268,7 +270,7 @@ export default function BrowseRooms() {
                   Only show houses with rooms available
                 </label>
               </div>
-              <div className="tw:flex tw:items-center tw:gap-4">
+              <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-4">
                 {hasFilters && (
                   <button type="button" onClick={clearFilters} className="ui-button ui-button-link tw:p-0 ui-small tw:font-medium tw:no-underline">
                     Clear filters

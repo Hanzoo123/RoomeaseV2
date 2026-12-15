@@ -1,4 +1,5 @@
-import { distanceKm, formatDistance, formatPeso, GENDER_POLICIES, VSU_COORDS } from './mockData'
+import { distanceKm, formatDistance, formatPeso, GENDER_POLICIES, VSU_COORDS } from './mockData.js'
+import { matchListingRooms } from './rooms.js'
 
 // The numbers and sentences behind the dashboards. Everything here is plain functions of the
 // data the app already holds (listings, requests, chats), so the same code serves the demo
@@ -98,8 +99,10 @@ function interestOf({ listings, favorites, reservations, recentlyViewed }) {
 // The rooms to show a boarder first, each with the reasons it was picked. With no history yet it
 // is simply the closest open rooms to VSU, and says so (`basis: 'distance'`).
 export function recommendRooms({ listings, favorites, reservations, recentlyViewed, ratingOf, count = 3, now = Date.now() }) {
-  const interest = interestOf({ listings, favorites, reservations, recentlyViewed })
-  const anchor = median(interest.map((listing) => listing.price).filter(Boolean))
+  // Match the budget and recommendation to the same room the boarder can open.
+  const inventory = listings.map((listing) => matchListingRooms(listing, {}))
+  const interest = interestOf({ listings: inventory, favorites, reservations, recentlyViewed })
+  const anchor = median(interest.map((listing) => listing.searchRoom?.rent).filter(Boolean))
   const roomTypes = new Map()
   const amenities = new Map()
   for (const listing of interest) {
@@ -117,7 +120,7 @@ export function recommendRooms({ listings, favorites, reservations, recentlyView
 
   const busy = activeRequestIds(reservations, now)
   const saved = new Set(favorites)
-  const open = listings.filter((listing) => listing.availableRooms > 0 && !busy.has(listing.id))
+  const open = inventory.filter((listing) => listing.matchingOpenRooms > 0 && !busy.has(listing.id))
 
   const scored = open.map((listing) => {
     const km = distanceKm(listing.coords, VSU_COORDS)
@@ -125,7 +128,7 @@ export function recommendRooms({ listings, favorites, reservations, recentlyView
     const reasons = []
 
     if (anchor) {
-      const gap = listing.price - anchor
+      const gap = listing.searchRoom.rent - anchor
       const share = Math.abs(gap) / anchor
       if (share <= 0.1) {
         score += 25
@@ -152,7 +155,7 @@ export function recommendRooms({ listings, favorites, reservations, recentlyView
       score += 8
       reasons.push({ key: 'rating', text: `Rated ${rating.average.toFixed(1)} by ${rating.count} boarders` })
     }
-    if (listing.availableRooms === 1) {
+    if (listing.matchingOpenRooms === 1) {
       score += 3
       reasons.push({ key: 'scarcity', text: '1 room left' })
     }

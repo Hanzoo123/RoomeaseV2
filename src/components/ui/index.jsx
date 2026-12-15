@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
@@ -89,13 +89,14 @@ export function StatusPill({ status }) {
 // a view-transition-name) only applies to a photo; the illustrations take no style.
 export function ListingImage({ listing, kind, className = '', style }) {
   const cover = listing.photos?.[0] ?? listing.photo
-  if (cover) {
-    return <img src={cover} alt={listing.name} className={className} style={{ objectFit: 'cover', ...style }} loading="lazy" />
+  const [failedCover, setFailedCover] = useState(null)
+  if (cover && cover !== failedCover) {
+    return <img src={cover} onError={() => setFailedCover(cover)} alt={listing.name} className={className} style={{ objectFit: 'cover', ...style }} loading="lazy" />
   }
   return kind === 'room' ? (
-    <RoomArt variant={listing.art.room} tone={toneOf(listing)} className={className} />
+    <RoomArt variant={listing.art?.room} tone={toneOf(listing)} className={className} />
   ) : (
-    <HouseArt variant={listing.art.house} tone={toneOf(listing)} className={className} />
+    <HouseArt variant={listing.art?.house} tone={toneOf(listing)} className={className} />
   )
 }
 
