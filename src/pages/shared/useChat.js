@@ -13,6 +13,7 @@ export default function useChat(conversation) {
   const data = useData()
   const { noteChat } = data
   const id = conversation.id
+  const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ id: null, ready: false, error: '', messages: [] })
   // The newest version of the conversation (the list reloads), for the API calls.
   const latest = useRef(conversation)
@@ -55,7 +56,7 @@ export default function useChat(conversation) {
       clearInterval(timer)
       window.removeEventListener('focus', load)
     }
-  }, [id, noteChat])
+  }, [id, noteChat, attempt])
 
   async function send(text) {
     if (!USE_API) {
@@ -72,5 +73,5 @@ export default function useChat(conversation) {
 
   if (!USE_API) return { ready: true, error: '', messages: conversation.messages, send }
   const mine = state.id === id
-  return { ready: mine && state.ready, error: mine ? state.error : '', messages: mine ? state.messages : [], send }
+  return { retry: () => setAttempt((n) => n + 1), ready: mine && state.ready, error: mine ? state.error : '', messages: mine ? state.messages : [], send }
 }

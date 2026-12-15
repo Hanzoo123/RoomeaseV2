@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, RotateCcw } from 'lucide-react'
+import { Bell, LogOut, RotateCcw, Settings2, ShieldCheck } from 'lucide-react'
 import { USE_API } from '../../config/api'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { useLingering } from '../../hooks/useMotion'
 import { passwordIsStrong } from '../../data/validation'
+import AccountHeading from './AccountHeading'
 import PasswordChecklist from '../../components/auth/PasswordChecklist'
 import { TextField, Toggle } from '../../components/ui/form'
 import { Modal, Notice, PageHeader } from '../../components/ui'
@@ -16,14 +17,20 @@ function PasswordForm() {
   const [form, setForm] = useState({ current: '', next: '', confirm: '' })
   const [status, setStatus] = useState(null)
   const toast = useToast()
-  const set = (key) => (event) => setForm((value) => ({ ...value, [key]: event.target.value }))
+  const [saving, setSaving] = useState(false)
+  const set = (key) => (event) => {
+    setStatus(null)
+    setForm((value) => ({ ...value, [key]: event.target.value }))
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (!passwordIsStrong(form.next)) return setStatus({ tone: 'error', text: 'Your new password needs everything on the checklist.' })
     if (form.next === form.current) return setStatus({ tone: 'error', text: 'Choose a password you haven’t been using.' })
     if (form.next !== form.confirm) return setStatus({ tone: 'error', text: 'The new passwords don’t match.' })
+    setSaving(true)
     const result = await changePassword(form.current, form.next)
+    setSaving(false)
     if (!result.ok) return setStatus({ tone: 'error', text: result.error })
     setForm({ current: '', next: '', confirm: '' })
     setStatus(null)
@@ -33,10 +40,10 @@ function PasswordForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="ui-panel">
       <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
-        <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Change password</h2>
+        <AccountHeading icon={ShieldCheck}>Change password</AccountHeading>
         {user.google && (
           <p className="ui-small tw:text-muted tw:mb-0">
-            You sign in with Google. To also sign in with a password, sign out and use “Forgot password” on the sign-in page: it emails you a code to set one.
+            You sign in with Google. To also sign in with a password, sign out and use “Forgot password” on the sign-in page to receive a code.
           </p>
         )}
         <TextField id="current-password" label="Current password" type="password" autoComplete="current-password" value={form.current} onChange={set('current')} />
@@ -51,8 +58,8 @@ function PasswordForm() {
         <PasswordChecklist password={form.next} id="new-password-rules" />
         {status && <Notice tone={status.tone}>{status.text}</Notice>}
         <div className="tw:flex tw:justify-end">
-          <button type="submit" className="ui-button ui-button-primary" disabled={!form.current || !form.next}>
-            Update password
+          <button type="submit" className="ui-button ui-button-primary" disabled={saving || !form.current || !form.next}>
+            {saving ? 'Updating…' : 'Update password'}
           </button>
         </div>
       </div>
@@ -93,79 +100,82 @@ export default function Settings() {
   }
 
   return (
-    <div className="content-narrow tw:flex tw:flex-col tw:gap-6">
-      <PageHeader title="Settings" subtitle="Manage notifications, security and your account." />
+    <div className="account-page">
+      <PageHeader title="Settings" icon={Settings2} eyebrow="Account" subtitle="Manage notifications, security and your account." />
 
-      <section className="ui-panel">
-        <fieldset className="ui-panel-body tw:px-6 tw:py-2" disabled={Boolean(pending)} aria-label="Notifications">
-          <h2 className="tw:text-[1rem] tw:font-semibold tw:py-2 tw:mb-0">Notifications</h2>
-          <div className="tw:border-t">
-            <Toggle
-              id="pref-reservations"
-              label={copy.reservations[0]}
-              description={copy.reservations[1]}
-              checked={displayedPreferences.reservationAlerts}
-              onChange={(value) => save({ reservationAlerts: value })}
-            />
-          </div>
-          <div className="tw:border-t">
-            <Toggle
-              id="pref-email"
-              label="Email updates"
-              description={copy.email(user.email)}
-              checked={displayedPreferences.emailUpdates}
-              onChange={(value) => save({ emailUpdates: value })}
-            />
-          </div>
-          <div className="tw:border-t">
-            <Toggle
-              id="pref-tips"
-              label={copy.tips[0]}
-              description={copy.tips[1]}
-              checked={displayedPreferences.listingTips}
-              onChange={(value) => save({ listingTips: value })}
-            />
-          </div>
-        </fieldset>
-      </section>
-
-      <PasswordForm />
-
-      {/* Only the demo keeps its data in the browser; with the API it is in MySQL. */}
-      {!USE_API && (
+      <div className="account-settings">
         <section className="ui-panel">
-          <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4 tw:items-start">
-            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-0">Demo data</h2>
-            <p className="ui-small tw:text-muted tw:mb-0">Listings, reservations and notifications are saved in this browser. Reset them to start the demo over (accounts are kept).</p>
-            <button type="button" onClick={() => setConfirmReset(true)} className="ui-button ui-button-secondary">
-              <RotateCcw size={16} aria-hidden="true" />
-              Reset demo data
+          <fieldset className="ui-panel-body tw:p-6 tw:min-w-0" disabled={Boolean(pending)} aria-label="Notifications">
+            <AccountHeading icon={Bell}>Notifications</AccountHeading>
+            <div className="tw:border-t">
+              <Toggle
+                id="pref-reservations"
+                label={copy.reservations[0]}
+                description={copy.reservations[1]}
+                checked={displayedPreferences.reservationAlerts}
+                onChange={(value) => save({ reservationAlerts: value })}
+              />
+            </div>
+            <div className="tw:border-t">
+              <Toggle
+                id="pref-email"
+                label="Email updates"
+                description={copy.email(user.email)}
+                checked={displayedPreferences.emailUpdates}
+                onChange={(value) => save({ emailUpdates: value })}
+              />
+            </div>
+            <div className="tw:border-t">
+              <Toggle
+                id="pref-tips"
+                label={copy.tips[0]}
+                description={copy.tips[1]}
+                checked={displayedPreferences.listingTips}
+                onChange={(value) => save({ listingTips: value })}
+              />
+            </div>
+          </fieldset>
+        </section>
+
+        <PasswordForm />
+
+        {/* Only the demo keeps its data in the browser; with the API it is in MySQL. */}
+        {!USE_API && (
+          <section className="ui-panel account-demo">
+            <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:gap-4 tw:items-start">
+              <AccountHeading icon={RotateCcw}>Demo data</AccountHeading>
+              <p className="ui-small tw:text-muted tw:mb-0">Listings, reservations and notifications are saved in this browser. Reset them to start the demo over (accounts are kept).</p>
+              <button type="button" onClick={() => setConfirmReset(true)} className="ui-button ui-button-secondary">
+                <RotateCcw size={16} aria-hidden="true" />
+                Reset demo data
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="ui-panel account-session">
+          <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-4">
+            <div>
+              <AccountHeading icon={LogOut}>Sign out</AccountHeading>
+              <p className="ui-small tw:text-muted tw:mb-0">You’re signed in as {user.email}.</p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const outcome = await logout()
+                if (!outcome.ok) return toast('Sign-out could not be confirmed. Please try again.', 'error')
+                toast('You’ve been signed out.', 'info')
+                navigate('/login', { replace: true, state: { role: user.role } })
+              }}
+              className="ui-button ui-button-danger-outline"
+            >
+              <LogOut size={16} aria-hidden="true" />
+              Log out
             </button>
           </div>
         </section>
-      )}
 
-      <section className="ui-panel">
-        <div className="ui-panel-body tw:p-6 tw:flex tw:flex-col tw:sm:flex-row tw:sm:items-center tw:justify-between tw:gap-4">
-          <div>
-            <h2 className="tw:text-[1rem] tw:font-semibold tw:mb-1">Sign out</h2>
-            <p className="ui-small tw:text-muted tw:mb-0">You’re signed in as {user.email}.</p>
-          </div>
-          <button
-            type="button"
-            onClick={async () => {
-              const outcome = await logout()
-              if (!outcome.ok) return toast('Sign-out could not be confirmed. Please try again.', 'error')
-              toast('You’ve been signed out.', 'info')
-              navigate('/login', { replace: true, state: { role: user.role } })
-            }}
-            className="ui-button ui-button-danger-outline"
-          >
-            <LogOut size={16} aria-hidden="true" />
-            Log out
-          </button>
-        </div>
-      </section>
+      </div>
 
       {resetDialog && (
         <Modal
