@@ -45,7 +45,7 @@ function ToastItem({ id, message, tone, paused, leaving, onDismiss }) {
           {tone === 'success' ? <DrawCheck ring size={18} className={`tw:shrink-0 ${className}`} /> : <Icon size={18} className={`tw:shrink-0 ${className}`} aria-hidden="true" />}
           <span>{message}</span>
         </div>
-        <button type="button" className="ui-dismiss tw:me-2 tw:mt-2 tw:shrink-0" onClick={() => onDismiss(id)} aria-label="Close" />
+        <button type="button" className="ui-dismiss tw:shrink-0" onClick={() => onDismiss(id)} aria-label="Close" />
       </div>
       <span className={`toast-progress ${className}`} style={{ '--toast-ms': `${duration}ms`, animationPlayState: paused ? 'paused' : 'running' }} aria-hidden="true" />
     </div>

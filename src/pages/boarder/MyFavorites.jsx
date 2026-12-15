@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import { Heart } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { distanceKm, formatDistance, rentLabel, VSU_COORDS } from '../../data/mockData'
-import { ListingsLoading } from '../../components/listings/ListingsStatus'
+import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
 import { matchListingRooms } from '../../data/rooms'
 import { RoomListCard } from '../../components/listings/RoomCard'
 import { EmptyState, ListingImage, PageHeader, SectionHeader } from '../../components/ui'
 
 export default function MyFavorites() {
-  const { publicListings, listingsReady, favorites, recentlyViewed, toggleFavorite } = useData()
+  const { publicListings, listingsReady, listingsError, reloadListings, favorites, favoritesReady, favoritesError,
+    reloadFavorites, recentlyViewed, toggleFavorite } = useData()
   const saved = publicListings.filter((listing) => favorites.includes(listing.id))
   const recent = recentlyViewed.map((id) => publicListings.find((listing) => listing.id === id)).filter(Boolean)
 
@@ -16,8 +17,10 @@ export default function MyFavorites() {
     <div className="tw:flex tw:flex-col tw:gap-12">
       <div>
         <PageHeader title="My Favorites" subtitle="Rooms you’ve saved to compare later." />
-        {!listingsReady ? (
+        {!listingsReady || !favoritesReady ? (
           <ListingsLoading count={Math.min(Math.max(favorites.length, 1), 3)} />
+        ) : listingsError || favoritesError ? (
+          <ListingsError error={listingsError || favoritesError} onRetry={listingsError ? reloadListings : reloadFavorites} />
         ) : saved.length > 0 ? (
           <div className="room-results-grid">
             {saved.map((listing) => (

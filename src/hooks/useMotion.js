@@ -42,7 +42,7 @@ const REVEAL = '.reveal, .reveal-stagger > *'
 export function useScrollReveal(rootRef) {
   useEffect(() => {
     const root = rootRef.current
-    if (!root || typeof IntersectionObserver === 'undefined') return
+    if (!root || typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) return
 
     const seen = new WeakSet()
     const observer = new IntersectionObserver((entries) => {
@@ -134,7 +134,7 @@ export function useBannerParallax() {
 // link with `viewTransition`), the card's photo and the details page's main photo both get the same
 // view-transition-name, so the browser morphs one into the other. Spread the result into `style`.
 export function useRoomPhotoTransition(roomPath) {
-  return useViewTransitionState(roomPath) ? { viewTransitionName: 'room-photo' } : undefined
+  return useViewTransitionState(roomPath) && !prefersReducedMotion() ? { viewTransitionName: 'room-photo' } : undefined
 }
 
 // How long an overlay takes to leave: --exit-ms in index.css, so the wait here and the exit

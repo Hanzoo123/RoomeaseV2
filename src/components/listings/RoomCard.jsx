@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, ChevronRight, CookingPot, DoorClosed, Heart, Hourglass, LayoutGrid, MapPin, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
-import { useRoomPhotoTransition } from '../../hooks/useMotion'
+import { prefersReducedMotion, useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
 import useBrowseState from '../../hooks/useBrowseState'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
@@ -48,23 +48,41 @@ export function FeatureList({ features, className = 'text-xs', iconSize = 14 }) 
 export function FavoriteButton({ listing, isFavorite, onToggle, className = '' }) {
   const toast = useToast()
   const requireBoarder = useRequireBoarder()
-  // Saving (not removing) plays a short pop; it is switched off again when the animation ends.
+  const { favoritesReady, favoritesError, isFavoritePending, reloadFavorites } = useData()
   const [pop, setPop] = useState(false)
+  const saving = isFavoritePending(listing.id)
+  const busy = saving || !favoritesReady
+  let label = isFavorite ? `Remove ${listing.name} from favorites` : `Save ${listing.name} to favorites`
+  if (!favoritesReady) label = 'Loading favorites'
+  else if (favoritesError) label = 'Retry loading favorites'
+  else if (saving) label = isFavorite ? `Removing ${listing.name} from favorites` : `Saving ${listing.name} to favorites`
+
+  async function handleClick() {
+    if (busy || !requireBoarder('save rooms to your favorites')) return
+    if (favoritesError) {
+      toast('Couldn’t load favorites. Checking again…', 'info')
+      return reloadFavorites()
+    }
+    setPop(false)
+    if (!(await onToggle(listing.id))) return
+    if (!isFavorite && !prefersReducedMotion()) setPop(true)
+    toast(isFavorite ? `${listing.name} removed from favorites.` : `${listing.name} saved to favorites.`, isFavorite ? 'info' : 'success')
+  }
+
   return (
     <button
       type="button"
-      onClick={() => {
-        if (!requireBoarder('save rooms to your favorites')) return
-        onToggle(listing.id)
-        if (!isFavorite) setPop(true)
-        toast(isFavorite ? `${listing.name} removed from favorites.` : `${listing.name} saved to favorites.`, isFavorite ? 'info' : 'success')
-      }}
+      onClick={handleClick}
       onAnimationEnd={(event) => event.animationName === 'heart-pop' && setPop(false)}
+      aria-disabled={busy || undefined}
+      aria-busy={busy || undefined}
       aria-pressed={isFavorite}
-      aria-label={isFavorite ? `Remove ${listing.name} from favorites` : `Save ${listing.name} to favorites`}
-      className={`fav-btn ${pop ? 'is-pop' : ''} ${className}`}
+      aria-label={label}
+      title={label}
+      className={`fav-btn ${pop && isFavorite ? 'is-pop' : ''} ${className}`}
     >
-      <Heart size={16} className={isFavorite ? 'tw:text-danger' : 'tw:text-ink'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+      {busy ? <Hourglass size={16} aria-hidden="true" /> :
+        <Heart size={16} className={isFavorite ? 'tw:text-danger' : 'tw:text-ink'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />}
     </button>
   )
 }

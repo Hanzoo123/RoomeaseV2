@@ -89,6 +89,13 @@
   @apply tw:pointer-events-none tw:opacity-65;
 }
 
+/* Keep the pending label readable and prevent taps reaching a link underneath. */
+:is(.ui-button, .pill, .fav-btn)[aria-busy="true"] {
+  cursor: progress;
+  pointer-events: auto;
+  opacity: 1;
+}
+
 .ui-dismiss {
   @apply tw:relative tw:box-content tw:cursor-pointer tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-1 tw:opacity-60;
   width: 1em;
