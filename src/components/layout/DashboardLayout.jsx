@@ -1,9 +1,10 @@
-import { Suspense, useState } from 'react'
+import { Suspense } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import { PageSkeleton } from '../ui/feedback'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
+import { useMenuState } from '../../hooks/useHeaderMenu'
 import { useScrollRestoration } from '../../hooks/useScrollRestoration'
 
 const FOOTER_LINKS = [
@@ -31,7 +32,7 @@ function Footer() {
 }
 
 export default function DashboardLayout({ role }) {
-  const [menuOpen, setMenuOpen] = useState(false)
+  const menu = useMenuState('(min-width: 992px)')
   const { pathname } = useLocation()
   const isListing = useMatch('/boarder/rooms/:listingId/*')
   const compareBarVisible = useCompareBarVisible() && role === 'boarder'
@@ -41,9 +42,9 @@ export default function DashboardLayout({ role }) {
 
   return (
     <div data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
-      <Sidebar role={role} open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <Sidebar role={role} open={menu.open} onClose={menu.close} />
       <div className="app-shell">
-        <Topbar role={role} onMenu={() => setMenuOpen(true)} />
+        <Topbar role={role} menuOpen={menu.open} onMenu={menu.toggle} />
         <main className={`tw:grow tw:px-4 tw:sm:px-6 tw:lg:px-12 tw:py-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
           <div key={pathname} className="content-width">
             <Suspense fallback={<PageSkeleton />}>
