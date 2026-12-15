@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react'
+import { Suspense, useCallback, useRef } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
@@ -33,6 +33,10 @@ function Footer() {
 
 export default function DashboardLayout({ role }) {
   const menuTrigger = useRef(null)
+  const restoreMenuFocus = useCallback(() => {
+    menuTrigger.current?.focus({ preventScroll: true })
+    menuTrigger.current = null
+  }, [])
   const menu = useMenuState('(min-width: 992px)')
   const { pathname } = useLocation()
   const isListing = useMatch('/boarder/rooms/:listingId/*')
@@ -43,7 +47,7 @@ export default function DashboardLayout({ role }) {
 
   return (
     <div data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
-      <Sidebar role={role} open={menu.open} onClose={menu.close} trigger={menuTrigger} />
+      <Sidebar role={role} open={menu.open} onClose={menu.close} onExited={restoreMenuFocus} />
       <div className="app-shell">
         <Topbar role={role} menuOpen={menu.open} onMenu={(event) => {
           menuTrigger.current = event.currentTarget

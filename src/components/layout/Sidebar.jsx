@@ -40,7 +40,7 @@ function SidebarContent({ role, onNavigate, onClose }) {
   )
 }
 
-export default function Sidebar({ role, open, onClose, trigger }) {
+export default function Sidebar({ role, open, onClose, onExited }) {
   const [drawer, leaving] = useLingering(open)
   const dialogRef = useRef(null)
 
@@ -49,14 +49,13 @@ export default function Sidebar({ role, open, onClose, trigger }) {
   useLayoutEffect(() => {
     const dialog = dialogRef.current
     if (!drawer) {
-      trigger.current?.focus({ preventScroll: true })
-      trigger.current = null
+      onExited()
       return
     }
     if (!dialog) return
     dialog.showModal()
     return () => dialog.close()
-  }, [drawer, trigger])
+  }, [drawer, onExited])
 
   return (
     <>
