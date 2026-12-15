@@ -14,7 +14,7 @@ export function PropertyCard({ listing, requests, peers }) {
   const live = listing.approval === 'Approved' && !listing.removed
 
   return (
-    <article className="ui-panel property-card">
+    <article className="ui-panel property-card tw:wrap-anywhere">
       <div className="ui-panel-body tw:p-4 tw:flex tw:flex-col tw:sm:flex-row tw:gap-4">
         <div className="thumb thumb-lg tw:shrink-0">
           <div className="ui-media">
@@ -35,13 +35,13 @@ export function PropertyCard({ listing, requests, peers }) {
 
           {live && listing.totalRooms > 0 && (
             <div className="tw:mt-4">
-              <div className="tw:flex tw:justify-between ui-small tw:mb-1">
+              <div className="tw:flex tw:flex-wrap tw:gap-1 tw:justify-between ui-small tw:mb-1">
                 <span>
-                  <strong>{taken}</strong> of {listing.totalRooms} rooms taken
+                  <strong>{taken}</strong> of {listing.totalRooms} rooms with no open beds
                 </span>
                 <span className="tw:text-muted">{listing.availableSlots} {listing.availableSlots === 1 ? 'bed' : 'beds'} free</span>
               </div>
-              <div className="occupancy-bar" role="progressbar" aria-label={`${listing.name} occupancy`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+              <div className="occupancy-bar" role="progressbar" aria-label={`${listing.name} with no open beds`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                 <span style={{ width: `${percent}%` }} />
               </div>
             </div>

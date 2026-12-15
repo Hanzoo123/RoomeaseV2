@@ -3,8 +3,9 @@ import { ArrowRight, BedDouble, CalendarRange, CircleCheck, CircleHelp, Clipboar
 import { useSitePaths } from '../../context/SitePaths'
 import { formatDateTime, formatPeso } from '../../data/mockData'
 import { freeSlotsOf } from '../../data/rooms'
-import { formatMoveInAmount, MOVE_IN_COST_FIELDS, moveInTotal } from '../../data/moveInCosts'
+import { MOVE_IN_COST_FIELDS } from '../../data/moveInCosts'
 import LivingHere, { IncludedUtilities } from '../../components/listings/LivingHere'
+import RoomCostLines from '../../components/listings/RoomCostLines'
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import { FeatureList } from '../../components/listings/RoomCard'
 import { ListingFacts, ListingHeader, SectionNav } from './ListingParts'
@@ -18,21 +19,11 @@ const SECTIONS = [
 ]
 
 function Costs({ room, listing, onAsk }) {
-  const total = moveInTotal(room)
   const missing = MOVE_IN_COST_FIELDS.filter(({ key }) => room.moveInCosts?.[key] == null)
   return (
     <section className="room-details-section" id="costs">
       <h2 className="ui-title-5"><ReceiptText aria-hidden="true" />Move-in costs</h2>
-      {missing.length === MOVE_IN_COST_FIELDS.length ? (
-        <p className="ui-small tw:text-muted tw:mb-0">The landlord hasn’t listed advance rent, the deposit or required fees for this room.</p>
-      ) : (
-        <dl className="cost-lines">
-          {MOVE_IN_COST_FIELDS.map(({ key, label }) => (
-            <div key={key}><dt>{label}</dt><dd>{formatMoveInAmount(room.moveInCosts?.[key])}</dd></div>
-          ))}
-          <div><dt>Due at move-in</dt><dd>{formatMoveInAmount(total)}</dd></div>
-        </dl>
-      )}
+      <RoomCostLines room={room} />
       {missing.length > 0 && (
         <button type="button" className="ask-costs" onClick={() => onAsk(`Hi, could you confirm the total move-in cost for ${room.name} at ${listing.name}? I’d like to check these charges: ${missing.map(({ label }) => label.toLowerCase()).join(', ')}.`)}>
           <MessageCircle size={17} aria-hidden="true" />Ask about missing charges

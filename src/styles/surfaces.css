@@ -63,9 +63,9 @@
   }
 
   .ui-solid-dark { background-color: rgb(33 37 41 / 75%); }
-  .ui-solid-secondary { background-color: #6c757d; }
-  .ui-solid-danger { background-color: var(--ui-danger); }
-  .ui-solid-success { background-color: var(--ui-success); }
+  .ui-solid-secondary { background-color: #596576; }
+  .ui-solid-danger { background-color: #b72433; }
+  .ui-solid-success { background-color: #126d48; }
   .ui-solid-warning { background-color: var(--ui-warning); color: #000; }
 
   .ui-notice {

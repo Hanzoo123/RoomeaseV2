@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
@@ -39,8 +40,23 @@ function SidebarContent({ role, onNavigate, onClose }) {
   )
 }
 
-export default function Sidebar({ role, open, onClose }) {
+export default function Sidebar({ role, open, onClose, onExited }) {
   const [drawer, leaving] = useLingering(open)
+  const dialogRef = useRef(null)
+
+  // React may remove the dialog before the browser restores native focus.
+  // Return to the actual trigger only after the exit transition ends.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!drawer) {
+      onExited()
+      return
+    }
+    if (!dialog) return
+    dialog.showModal()
+    return () => dialog.close()
+  }, [drawer, onExited])
+
   return (
     <>
       <aside className="app-sidebar tw:hidden tw:lg:block">
@@ -48,12 +64,17 @@ export default function Sidebar({ role, open, onClose }) {
       </aside>
 
       {drawer && (
-        <div className="tw:lg:hidden">
-          <div className="ui-drawer-shade fade show" data-leaving={leaving || undefined} onClick={onClose} aria-hidden="true" />
-          <aside className="ui-drawer ui-drawer-start show app-drawer" data-leaving={leaving || undefined} inert={leaving} aria-label="Menu">
-            <SidebarContent role={role} onNavigate={onClose} onClose={onClose} />
-          </aside>
-        </div>
+        <dialog
+          ref={dialogRef}
+          className="ui-drawer ui-drawer-start show app-drawer"
+          aria-label="Menu"
+          data-leaving={leaving || undefined}
+          inert={leaving}
+          onCancel={(event) => { event.preventDefault(); onClose() }}
+          onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
+        >
+          <SidebarContent role={role} onNavigate={onClose} onClose={onClose} />
+        </dialog>
       )}
     </>
   )

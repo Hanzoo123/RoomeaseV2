@@ -8,12 +8,8 @@ const THEME_KEY = 'roomease.theme'
 const ThemeContext = createContext(null)
 
 function initialTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY)
-    if (saved === 'light' || saved === 'dark') return saved
-  } catch {
-    // Storage unavailable: fall back to the system setting.
-  }
+  const initial = document.documentElement.dataset.mode
+  if (initial === 'light' || initial === 'dark') return initial
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 

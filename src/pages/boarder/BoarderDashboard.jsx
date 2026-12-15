@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, Search } from 'lucide-react'
+import { CloudOff, MapPin, Search } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { AREAS, formatPeso, LOCATIONS, ROOM_TYPES } from '../../data/mockData'
@@ -10,7 +10,8 @@ import StreetArt from '../../components/illustrations/StreetArt'
 import { ListingsLoading } from '../../components/listings/ListingsStatus'
 import RoomCard from '../../components/listings/RoomCard'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
-import { SectionHeader, WelcomeBanner } from '../../components/ui'
+import { PageSkeleton } from '../../components/ui/feedback'
+import { EmptyState, SectionHeader, WelcomeBanner } from '../../components/ui'
 
 const DEFAULT_FILTERS = { location: '', min: '1000', max: '10000', roomType: '' }
 
@@ -88,33 +89,46 @@ function SearchPanel() {
   )
 }
 
-// One sentence for the banner, from what is actually going on with the boarder's requests.
-function bannerLine(steps, hasRequests) {
-  if (steps.some((step) => step.tone === 'good')) return 'A landlord said yes. Your next steps are just below.'
-  if (steps.length) return `${steps.length} ${steps.length === 1 ? 'thing' : 'things'} to look at on your requests and messages.`
-  return hasRequests ? 'Nothing is waiting on you right now.' : 'Start with the rooms closest to VSU.'
-}
-
 export default function BoarderDashboard() {
   const { user } = useAuth()
-  const { publicListings, listingsReady, favorites, toggleFavorite, myReservations, recentlyViewed, conversations, listingById, ownerOf, ratingOf } = useData()
+  const {
+    publicListings, listingsReady, favorites, toggleFavorite, recentlyViewed, conversations, listingById, ratingOf,
+    myReservations, myReservationsReady, myReservationsError, reloadMyReservations,
+  } = useData()
 
-  const steps = boarderSteps({ reservations: myReservations, conversations, listings: publicListings, listingById, ownerOf })
+  if (!myReservationsReady) return <PageSkeleton />
+  const [next, ...updates] = boarderSteps({ reservations: myReservations, conversations, listings: publicListings, listingById })
   const picks = recommendRooms({ listings: publicListings, favorites, reservations: myReservations, recentlyViewed, ratingOf })
 
   return (
     <div className="tw:flex tw:flex-col tw:gap-6">
-      <WelcomeBanner
-        title={`Welcome back, ${user.firstName}!`}
-        subtitle={bannerLine(steps, myReservations.length > 0)}
-        actionLabel="Browse rooms"
-        actionTo="/boarder/browse"
-      />
+      {myReservationsError ? (
+        <EmptyState icon={CloudOff} title="Requests couldn’t be loaded" body={myReservationsError}
+          action={<button className="ui-button ui-button-primary" onClick={reloadMyReservations}>Try again</button>} />
+      ) : next ? (
+        <WelcomeBanner
+          label={next.label}
+          tone={next.tone}
+          title={next.title}
+          subtitle={next.detail}
+          actionLabel={next.actions[0].label}
+          actionTo={next.actions[0].to}
+        />
+      ) : (
+        <WelcomeBanner
+          title={`Welcome back, ${user.firstName}!`}
+          subtitle={myReservations.length ? 'You have no active stays or requests.' : 'Compare rooms near VSU and send a request when you’re ready.'}
+          actionLabel="Browse rooms"
+          actionTo="/boarder/browse"
+        />
+      )}
 
-      <section>
-        <SectionHeader title="Your move" subtitle="Replies, messages and requests that still need something from you." actionLabel="All requests" actionTo="/boarder/reservations" />
-        <NextSteps steps={steps} hasRequests={myReservations.length > 0} />
-      </section>
+      {!myReservationsError && updates.length > 0 && (
+        <section>
+          <SectionHeader title="More updates" actionLabel="All requests" actionTo="/boarder/reservations" />
+          <NextSteps steps={updates} />
+        </section>
+      )}
 
       <SearchPanel />
 
@@ -156,7 +170,7 @@ export default function BoarderDashboard() {
                   <div className="ui-media tw:rounded-xl tw:overflow-hidden">
                     <StreetArt variant={location.art} />
                   </div>
-                  <div className="tw:flex tw:items-start tw:gap-2 tw:px-1 tw:pt-4 tw:pb-1">
+                  <div className="tw:flex tw:flex-wrap tw:wrap-anywhere tw:items-start tw:gap-2 tw:px-1 tw:pt-4 tw:pb-1">
                     <MapPin size={16} className="tw:shrink-0 tw:mt-1 tw:text-ink" aria-hidden="true" />
                     <div>
                       <p className="ui-small tw:font-semibold tw:text-ink tw:mb-0">{location.name}</p>

@@ -83,6 +83,17 @@
 .home-type strong { font-size: clamp(1.05rem, 1.4vw, 1.3rem); letter-spacing: -.025em; }
 .home-type span { font-size: .85rem; margin-top: .15rem; }
 .home-type:hover { color: #fff; }
+
+/* Keep the price, label and tap target stationary on entry. Only the
+   illustration settles, using the existing below-the-fold observer. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-page .home-types > .home-type.is-in { animation: none; }
+  .home-type.is-in img { animation: room-type-settle 200ms ease-out; }
+}
+@keyframes room-type-settle {
+  from { scale: 1.035; }
+  to { scale: 1; }
+}
 .featured-grid { grid-template-columns: repeat(auto-fit, minmax(30%, 1fr)); }
 @media (min-width: 768px) {
   .featured-grid .featured-card:only-child > a { flex-direction: row; }
@@ -103,18 +114,12 @@
   border-radius: 2rem;
   box-shadow: 0 1px 5px #00103026;
 }
-.featured-card .fav-btn { right: .875rem; width: 2.5rem; height: 2.5rem; }
+.featured-card .fav-btn { right: .875rem; width: 44px; height: 44px; }
 .featured-card .fav-btn svg { width: 20px; height: 20px; }
 .featured-availability { left: .875rem; font-size: .8rem; color: #124d39; font-weight: 650; padding: .4rem .75rem; background: #fff; }
 .featured-availability::before { content: ""; display: inline-block; border-radius: 50%; width: .5rem; height: .5rem; background: #10845d; margin-right: .45rem; }
-.featured-info { padding: 1.25rem; color: var(--home-muted); font-size: .9rem; }
-.featured-info > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
-.featured-info h3 { margin: 0; color: var(--ink); font-size: 1.15rem; letter-spacing: -.025em; font-weight: 680; overflow-wrap: anywhere; }
-.featured-rating > span:last-child { color: var(--home-muted); font-weight: 400; }
-.featured-rating svg { color: #ed9d0c; }
-.featured-info p { display: flex; align-items: center; gap: .45rem; margin: .6rem 0 0; }
-.featured-info p:last-of-type { margin-bottom: 1rem; }
-.featured-price strong { color: var(--ink); font-size: 1.2rem; }
+.featured-info { padding: var(--ui-card-padding, 1rem); }
+.featured-info .list-card-facts { margin-bottom: 1rem; }
 .featured-price svg { color: var(--home-link); }
 .featured-card:hover { box-shadow: 0 8px 30px #00143217; }
 @media (prefers-reduced-motion: no-preference) {
@@ -334,9 +339,6 @@
   .home-type { padding: 1rem .8rem; }
   .home-type strong { font-size: 1rem; }
   .home-type span { font-size: .8rem; }
-  .featured-info { padding: 1rem; font-size: .85rem; }
-  .featured-info > div:first-child { flex-wrap: wrap; gap: .4rem; }
-  .featured-info h3 { font-size: 1.075rem; }
 }
 @media (max-width: 991.98px) {
   .home-page .hero-search { max-width: 38rem; }
@@ -346,9 +348,7 @@
   .home-area { gap: .55rem; }
   .home-area > span:nth-of-type(2) { font-size: .8rem; }
   .featured-grid { gap: .75rem; }
-  .featured-info > div:first-child { flex-direction: column; }
-  .featured-info p { font-size: .8rem; align-items: start; }
-  .featured-info p svg { flex: none; }
+  .featured-info .list-card-title { flex-direction: column; }
 }
 @media (max-width: 767.98px) {
   .home-page .home-hero { padding: 8.75rem 0 2rem; }
@@ -364,8 +364,7 @@
   .home-type:last-child:nth-child(odd) { grid-column: 1/-1; }
   .home-areas, .home-guide { grid-template-columns: 1fr; gap: 0; }
   .home-map { margin-top: 1.5rem; min-height: 0; width: 100%; aspect-ratio: 3/2; }
-  .featured-info > div:first-child { flex-direction: row; }
-  .featured-info p { font-size: .875rem; }
+  .featured-info .list-card-title { flex-direction: row; }
   .home-owner { flex-direction: column; }
 }
 @media (max-width: 370px) {

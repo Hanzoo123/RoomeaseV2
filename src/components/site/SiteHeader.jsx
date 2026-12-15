@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Mail, MapPin, Menu, X } from 'lucide-react'
+import { Mail, MapPin, Menu, Search, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Logo from '../ui/Logo'
 import { useScrolledPast } from '../../hooks/useMotion'
+import useHeaderMenu from '../../hooks/useHeaderMenu'
 import { ThemeToggle } from '../ui/feedback'
 
 export const SITE_NAV = [
@@ -18,8 +19,7 @@ export const SITE_NAV = [
 // without a banner (room details, legal) it is a solid bar that stays at the top.
 export default function SiteHeader({ overlay }) {
   const { user } = useAuth()
-  const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
+  const { open, triggerRef, menuRef, close, toggle } = useHeaderMenu('(min-width: 1200px)')
   // Keep the same navigation mounted as it settles into the floating bar.
   const stuck = useScrolledPast(48)
   const [intro, setIntro] = useState(true)
@@ -57,7 +57,7 @@ export default function SiteHeader({ overlay }) {
         </div>
       )}
 
-      <div className="ui-wrap">
+      <div className="ui-wrap tw:relative">
         <div className="site-bar">
           <Link viewTransition to="/" className="site-logo" aria-label="RoomEase home" onClick={close}>
             <Logo tone={stuck ? 'brand' : 'light'} />
@@ -76,6 +76,9 @@ export default function SiteHeader({ overlay }) {
           </nav>
 
           <div className="site-actions">
+            <NavLink viewTransition to="/rooms" className="icon-btn site-search tw:xl:hidden" aria-label="Search rooms" onClick={close}>
+              <Search size={20} aria-hidden="true" />
+            </NavLink>
             <ThemeToggle />
             {user ? (
               <Link viewTransition to={`/${user.role}`} className={`pill ${stuck ? 'pill-primary' : 'pill-light'} pill-sm hide-md`}>
@@ -91,20 +94,20 @@ export default function SiteHeader({ overlay }) {
                 </Link>
               </>
             )}
-            <button type="button" className="site-burger" aria-expanded={open} aria-controls="site-menu" aria-label="Toggle navigation" onClick={() => setOpen((value) => !value)}>
+            <button type="button" ref={triggerRef} className="site-burger" aria-expanded={open} aria-controls="site-menu" aria-label="Toggle navigation" onClick={toggle}>
               {open ? <X size={24} /> : <Menu size={24} />}
             </button>
           </div>
         </div>
 
         {open && (
-          <nav id="site-menu" className="site-menu" aria-label="Mobile">
+          <nav ref={menuRef} id="site-menu" className="site-menu" aria-label="Mobile">
             {SITE_NAV.map(({ to, label, end }) => (
               <NavLink viewTransition key={to} to={to} end={end} onClick={close} className={({ isActive }) => `m-link ${isActive ? 'active' : ''}`}>
                 {label}
               </NavLink>
             ))}
-            <div className="tw:flex tw:gap-2 tw:pt-4">
+            <div className="tw:flex tw:flex-wrap tw:gap-2 tw:pt-4">
               {user ? (
                 <Link viewTransition to={`/${user.role}`} className="pill pill-light pill-sm tw:grow" onClick={close}>
                   My dashboard
