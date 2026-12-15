@@ -6,7 +6,7 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_layout(page, role):
     logo = page.locator(".app-sidebar .brand-logo")
-    expect(logo).to_have_css("background-color", "rgb(61, 96, 210)")
+    expect(logo).to_have_css("background-color", "rgb(54, 93, 219)")
     for theme in ("light", "dark"):
         if theme == "dark":
             page.get_by_role("button", name="Switch to dark mode").click()

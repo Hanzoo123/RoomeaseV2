@@ -115,7 +115,7 @@
 }
 .stay-list button:hover span { border-color: white; }
 .stay-list button[aria-pressed=true] { text-decoration: line-through; color: #c1c6d1; }
-.stay-list button[aria-pressed=true] span { border: none; background: #3d60d2; color: white; }
+.stay-list button[aria-pressed=true] span { border: none; background: var(--accent); color: white; }
 .stay-panel .stay-action {
   color: white;
   text-decoration: none;

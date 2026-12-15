@@ -6,7 +6,8 @@ import { useData } from '../../context/DataContext'
 import { prefersReducedMotion, useLingering } from '../../hooks/useMotion'
 import useArrival from '../../pages/boarder/useArrival'
 import { bedCounts } from '../../pages/landlord/landlordOverview'
-import Logo from '../ui/Logo'
+import { useTheme } from '../../context/ThemeContext'
+import Logo, { LogoMark } from '../ui/Logo'
 import { Veranda } from '../illustrations/WorkspaceArt'
 import UserMenu from './UserMenu'
 
@@ -45,6 +46,8 @@ function LandlordSummary() {
 }
 
 function SidebarContent({ role, onClose }) {
+  const { appearance } = useTheme()
+  const collapsed = !onClose && appearance.sidebar === 'collapsed'
   const { counts } = useData()
   const { pathname } = useLocation()
   const active = NAVIGATION[role].find(({ to, sections = [] }) =>
@@ -53,8 +56,8 @@ function SidebarContent({ role, onClose }) {
   return (
     <div className="sidebar-panel">
       <div className="workspace-brand">
-        <Link to={`/${role}`} onClick={onClose}>
-          <Logo tone="brand" />
+        <Link to={`/${role}`} onClick={onClose} aria-label="RoomEase dashboard">
+          {collapsed ? <LogoMark size={34} tone="brand" /> : <Logo tone="brand" />}
           <small>{ROLE_META[role].label} portal</small>
         </Link>
         {onClose && <button type="button" className="ui-dismiss" onClick={onClose} aria-label="Close menu" />}
@@ -67,7 +70,7 @@ function SidebarContent({ role, onClose }) {
             const count = badge ? counts[badge] : 0
             return (
               <Link key={to} to={to} onClick={onClose} viewTransition={!onClose && !prefersReducedMotion()}
-                aria-current={active?.to === to ? 'page' : undefined}
+                title={label} aria-current={active?.to === to ? 'page' : undefined}
                 className={active?.to === to ? 'sidebar-link active' : 'sidebar-link'}>
                 <Icon size={18} strokeWidth={1.6} className="tw:shrink-0" aria-hidden="true" />
                 <span className="tw:grow">{label}</span>
@@ -82,8 +85,8 @@ function SidebarContent({ role, onClose }) {
         {role === 'boarder' ? <BoarderSummary /> : <LandlordSummary />}
         <Veranda />
       </div>
-      <NavLink to={`/${role}/settings`} onClick={onClose} className="sidebar-link">
-        <Settings size={18} strokeWidth={1.6} aria-hidden="true" />Settings
+      <NavLink to={`/${role}/settings`} onClick={onClose} title="Settings" className="sidebar-link">
+        <Settings size={18} strokeWidth={1.6} aria-hidden="true" /><span>Settings</span>
       </NavLink>
       <UserMenu role={role} onNavigate={onClose} />
     </div>

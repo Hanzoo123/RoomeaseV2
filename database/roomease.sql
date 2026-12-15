@@ -26,6 +26,7 @@ USE roomease;
 -- Foreign key checks off, so the tables can be dropped in any order.
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS user_appearance;
 DROP TABLE IF EXISTS user_preferences;
 DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS notifications;
@@ -638,6 +639,17 @@ CREATE TABLE user_preferences (
     updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_prefs_user FOREIGN KEY (user_id)
         REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE user_appearance (
+    user_id INT NOT NULL PRIMARY KEY,
+    themeMode VARCHAR(16) NOT NULL DEFAULT 'system',
+    colorTheme VARCHAR(16) NOT NULL DEFAULT 'blue',
+    fontSize VARCHAR(16) NOT NULL DEFAULT 'default',
+    density VARCHAR(16) NOT NULL DEFAULT 'comfortable',
+    sidebar VARCHAR(16) NOT NULL DEFAULT 'expanded',
+    motion VARCHAR(16) NOT NULL DEFAULT 'on',
+    CONSTRAINT fk_appearance_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE contact_messages (

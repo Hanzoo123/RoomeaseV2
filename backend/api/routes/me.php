@@ -129,7 +129,7 @@ function replace_avatar_path($user, $newPath)
   remove_photo($oldPath, 'avatars');
 }
 
-// PATCH /me/preferences { emailUpdates?, reservationAlerts?, listingTips? } (booleans)
+// PATCH /me/preferences accepts notification flags and partial appearance changes.
 function route_update_preferences()
 {
   $user = require_user();
@@ -140,7 +140,12 @@ function route_update_preferences()
     if (!is_bool(body()[$name])) fail(422, 'Notification settings are on or off.');
     $changes[$column] = body()[$name];
   }
-  save_user_preferences(db(), $user['user_id'], $changes);
+  $appearance = array_intersect_key(body(), APPEARANCE_OPTIONS);
+  foreach ($appearance as $key => $value) {
+    if (!in_array($value, APPEARANCE_OPTIONS[$key], true)) fail(422, 'Invalid appearance option.');
+  }
+  if ($changes) save_user_preferences(db(), $user['user_id'], $changes);
+  if ($appearance) save_user_appearance(db(), $user['user_id'], $appearance);
   ok(['user' => public_user(load_account($user['user_id']))]);
 }
 

@@ -1,3 +1,4 @@
+import Appearance from './Appearance'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, LogOut, RotateCcw, Settings2, ShieldCheck } from 'lucide-react'
@@ -101,9 +102,10 @@ export default function Settings() {
 
   return (
     <div className="account-page">
-      <PageHeader title="Settings" icon={Settings2} eyebrow="Account" subtitle="Manage notifications, security and your account." />
+      <PageHeader title="Settings" icon={Settings2} eyebrow="Account" subtitle="Manage appearance, notifications and account security." />
 
       <div className="account-settings">
+        <Appearance />
         <section className="ui-panel">
           <fieldset className="ui-panel-body tw:p-6 tw:min-w-0" disabled={Boolean(pending)} aria-label="Notifications">
             <AccountHeading icon={Bell}>Notifications</AccountHeading>

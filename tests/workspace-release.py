@@ -114,11 +114,51 @@ def check_messages(guest, host, base):
     print("PASS chat delivery between independent sessions")
 
 
+def check_appearance(browser, guest, host, base, errors):
+    guest.goto(base + "boarder/settings")
+    panel = guest.locator(".appearance")
+    save = panel.get_by_role("button", name="Save preferences")
+    expect(guest.locator(".app-site")).to_have_attribute("data-palette", "blue")
+    for choice in ("Dark", "Teal", "Large", "Compact", "Collapsed", "Reduced motion"):
+        panel.get_by_text(choice, exact=True).click()
+    expect(guest.locator("html")).to_have_attribute("data-mode", "dark")
+    expect(guest.locator(".app-site")).to_have_attribute("data-palette", "teal")
+    guest.set_viewport_size({"width": 320, "height": 840})
+    assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    guest.set_viewport_size({"width": 1440, "height": 960})
+    with guest.expect_response(lambda r: r.url.endswith("/me/preferences")) as response:
+        save.click()
+    assert response.value.ok
+    expect(save).to_be_disabled()
+    other = sign_in(browser, base, "boarder", errors)
+    for key, value in [("palette", "teal"), ("density", "compact"), ("sidebar", "collapsed")]:
+        expect(other.locator(".app-site")).to_have_attribute("data-" + key, value)
+    for key, value in [("mode", "dark"), ("motion", "reduced"), ("font-size", "large")]:
+        expect(other.locator("html")).to_have_attribute("data-" + key, value)
+    expect(host.locator(".app-site")).to_have_attribute("data-palette", "blue")
+    with other.expect_response(lambda r: r.url.endswith("/me/preferences")) as response:
+        other.get_by_role("button", name="Switch to light mode").click()
+    assert response.value.ok
+    guest.reload()
+    expect(guest.locator("html")).to_have_attribute("data-mode", "light")
+    expect(guest.locator(".app-site")).to_have_attribute("data-palette", "teal")
+    panel.get_by_role("button", name="Reset to default").click()
+    with guest.expect_response(lambda r: r.url.endswith("/me/preferences")) as response:
+        save.click()
+    assert response.value.ok
+    other.reload()
+    expect(other.locator(".app-site")).to_have_attribute("data-palette", "blue")
+    expect(other.locator(".app-site")).to_have_attribute("data-sidebar", "expanded")
+    other.close()
+    print("PASS appearance preview, account isolation, cross-device save, quick toggle and reset")
+
+
 def run(browser, base):
     errors = []
     check_admin(browser, base)
     guest = sign_in(browser, base, "boarder", errors)
     host = sign_in(browser, base, "landlord", errors)
+    check_appearance(browser, guest, host, base, errors)
     for page, role, forbidden in [(guest, "boarder", "landlord"), (host, "landlord", "boarder")]:
         assert page.goto(base + forbidden).status == 403
         expect(page.locator("h1")).to_contain_text("This page is private")

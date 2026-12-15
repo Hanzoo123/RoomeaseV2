@@ -1,6 +1,16 @@
 # Classic × Maison dashboards
 
-The signed-in React pages at `/boarder` and `/landlord` share the workspace navigation, search, account menu and theme controls. The PHP AdminLTE panel and public navigation are separate. The app uses existing endpoints and needs no database migration.
+The signed-in React pages at `/boarder` and `/landlord` share the workspace navigation, search, account menu and theme controls. The PHP AdminLTE panel and public navigation are separate.
+
+## Settings → Appearance
+
+Both roles start with Modern Blue, System mode, default font size, comfortable spacing, expanded sidebar and animations on. The operating system’s reduced motion setting always takes priority. The sidebar collapses to icons on desktop and the mobile drawer keeps its labels.
+
+Select an option to preview it. **Save preferences** commits changes. **Cancel** or leaving Settings discards the preview. **Reset to default** previews the defaults before saving. The header and account menu switch light or dark immediately and save only the mode. Select System again to follow the device.
+
+Signed-in accounts use `PATCH /me/preferences` and the existing account refresh on sign-in, tab focus and periodic checks. The browser demo saves locally by account. For production, deploy the PHP changes together with the built assets. Fresh databases include `user_appearance`. Older databases create it on first save. If the application cannot create tables, apply just the `CREATE TABLE user_appearance` statement from `database/roomease.sql` before deployment. Do not reimport the full schema into an existing database.
+
+Run `python3 tests/appearance.py http://localhost:5173` on the demo server for both roles. The disposable release suite verifies account isolation, a second browser session, quick mode switching and reset.
 
 ## Boarder
 
@@ -27,7 +37,7 @@ The signed-in React pages at `/boarder` and `/landlord` share the workspace navi
 
 All boarder and landlord routes use the same signed-in layout, including the original SVG logo, role label, top bar and sidebar. The top bar measures 63 px below 768 px and 71 px from 768 px, including the border. The sidebar switches to a drawer below 992 px. The room navigation measures the top bar so it can stay pinned below it.
 
-Use the scoped variables in `src/styles/workspace.css` for Classic colors, spacing and typography. Cards use an 18 px radius, controls use 10 px, and sections have 16–24 px gaps. Use `PageHeader`, `SectionHeader`, `Tabs`, `EmptyState` and `Modal` from the shared UI, and `Collection` for the loading and retry states. Keep narrow forms inside `content-narrow`.
+Use the scoped variables in `src/styles/workspace.css` and `src/styles/appearance.css` for palette colors, spacing and typography. Cards use an 18 px radius, controls use 10 px, and sections have 16–24 px gaps. Use `PageHeader`, `SectionHeader`, `Tabs`, `EmptyState` and `Modal` from the shared UI, and `Collection` for the loading and retry states. Keep narrow forms inside `content-narrow`.
 
 - My Favorites uses the selected room’s rent and availability. It prefers room and listing photos, labels sample imagery and falls back to an illustration. Sorting is local to the page. Use the heart on a recently viewed listing to save it again.
 - My Boarding Houses shows the share of rooms available at each property. The sidebar reports beds taken across live properties. The status filters apply to the top bar search results, and the top bar contains the single Add listing action.

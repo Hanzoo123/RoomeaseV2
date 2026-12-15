@@ -1,0 +1,59 @@
+/* Swatches use the prototype colors. Teal and amber use deeper shades behind white text. */
+[data-palette="blue"] {
+  --swatch: #365ddb; --solid: 54,93,219; --bright: 129,159,255;
+  --navy: #172033; --canvas: #f5f7fb; --subtle: #586780; --rule: #e2e8f0; --tint: #eaf0ff;
+}
+[data-palette="teal"] {
+  --swatch: #0d9488; --solid: 10,118,109; --bright: 94,234,212;
+  --navy: #132d2b; --canvas: #f3f7f6; --subtle: #526b67; --rule: #dfe9e6; --tint: #ccfbf1;
+}
+[data-palette="indigo"] {
+  --swatch: #4f46e5; --solid: 79,70,229; --bright: 165,161,255;
+  --navy: #1e1b3a; --canvas: #f6f6fc; --subtle: #686781; --rule: #e6e5f2; --tint: #eef2ff;
+}
+[data-palette="amber"] {
+  --swatch: #e69812; --solid: 151,81,5; --bright: 255,199,94;
+  --navy: #322317; --canvas: #fcf8f1; --subtle: #71604f; --rule: #ede3d2; --tint: #fff1ce;
+}
+[data-palette="rose"] {
+  --swatch: #dc3765; --solid: 190,35,83; --bright: 255,150,181;
+  --navy: #321b29; --canvas: #fcf5f7; --subtle: #765965; --rule: #f0dfe5; --tint: #ffe5ee;
+}
+
+html[data-font-size="small"]:has(.app-site) { font-size: 93.75%; }
+html[data-font-size="large"]:has(.app-site) { font-size: 112.5%; }
+.site.app-site[data-density="compact"] { --ov-gap: .75rem; --ov-edge: clamp(14px, 1.75vw, 28px); }
+.app-site[data-density="compact"] :is(.overview-panel, .overview-dark, .overview-metric, .ui-panel-body) { padding: .875rem; }
+.app-site[data-density="compact"] .sidebar-link { padding-block: 7px; min-height: 40px; }
+.app-site[data-density="compact"] .workspace-brand { padding-block: 12px; }
+.app-site[data-density="compact"] .appearance-group { padding-block: .5rem; }
+.app-site[data-density="compact"] .ui-table :is(th, td) { padding-block: .5rem; }
+
+/* The narrow rail applies only to the desktop sidebar. Mobile keeps its labeled drawer. */
+@media (min-width: 992px) {
+  .app-site[data-sidebar="collapsed"] .app-sidebar { width: 5rem; }
+  .app-site[data-sidebar="collapsed"] .app-shell { padding-left: 5rem; }
+  .app-site[data-sidebar="collapsed"] .sidebar-panel { padding-inline: .625rem; }
+  .app-site[data-sidebar="collapsed"] :is(.workspace-label, .sidebar-etch, .workspace-summary, .workspace-brand small, .workspace-account > svg) { display: none; }
+  .app-site[data-sidebar="collapsed"] .workspace-scroll { padding-top: 1rem; }
+  .app-site[data-sidebar="collapsed"] .sidebar-link { justify-content: center; position: relative; min-height: 44px; }
+  .app-site[data-sidebar="collapsed"] .sidebar-link > span:not(.count-badge),
+  .app-site[data-sidebar="collapsed"] .workspace-account > span.tw\:min-w-0 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .app-site[data-sidebar="collapsed"] .sidebar-link .count-badge {
+    position: absolute; right: 0; top: 0; font-size: .65rem;
+  }
+  .app-site[data-sidebar="collapsed"] .workspace-account { justify-content: center; padding-inline: 0; }
+  .app-site[data-sidebar="collapsed"] .sidebar-panel .ui-menu { left: 0; right: auto; width: 17rem; }
+}
+html[data-motion="reduced"], html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after,
+html[data-motion="reduced"] ::backdrop {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; transition-delay: 0s !important;
+  animation-delay: 0s !important; scroll-behavior: auto !important;
+}
+html[data-motion="reduced"]::view-transition-group(*),
+html[data-motion="reduced"]::view-transition-old(*),
+html[data-motion="reduced"]::view-transition-new(*) { animation: none !important; }

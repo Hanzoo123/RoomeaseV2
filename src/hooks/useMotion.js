@@ -4,7 +4,7 @@ import { easeMouseWheel } from './smoothWheel'
 
 // Motion that is driven from JavaScript (count-up, parallax, smooth scroll to top) checks this
 // first. CSS-only motion is handled by the prefers-reduced-motion rules in index.css and site.css.
-export const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const prefersReducedMotion = () => typeof window !== 'undefined' && (document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // True once the page has scrolled further than `offset` pixels. Updates at most once a frame, and
 // React skips the re-render while the answer stays the same.
@@ -99,7 +99,7 @@ export function useBannerParallax() {
     let height = banner.offsetHeight
     const update = () => {
       frame = 0
-      if (reduced.matches || window.scrollY > height) return
+      if (prefersReducedMotion() || window.scrollY > height) return
       banner.style.setProperty('--shift', `${(Math.max(0, window.scrollY) * 0.16).toFixed(1)}px`)
     }
     const onScroll = () => {

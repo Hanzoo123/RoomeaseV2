@@ -47,7 +47,7 @@ export function easeMouseWheel(page) {
 
   function onWheel(event) {
     const delta = wheelDistance(event)
-    if (!delta || reduced.matches || !(event.target instanceof Element) ||
+    if (!delta || document.documentElement.dataset.motion === 'reduced' || reduced.matches || !(event.target instanceof Element) ||
       event.target.closest(skip) || document.body.classList.contains('modal-open')) {
       stop()
       return

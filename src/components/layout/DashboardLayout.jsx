@@ -1,3 +1,4 @@
+import { useTheme } from '../../context/ThemeContext'
 import { Suspense, useCallback, useRef } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
 import './workspace-navigation.css'
@@ -33,6 +34,7 @@ function Footer() {
 }
 
 export default function DashboardLayout({ role }) {
+  const { appearance } = useTheme()
   const menuTrigger = useRef(null)
   const restoreMenuFocus = useCallback(() => {
     menuTrigger.current?.focus({ preventScroll: true })
@@ -48,7 +50,7 @@ export default function DashboardLayout({ role }) {
   useScrollRestoration()
 
   return (
-    <div data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
+    <div data-palette={appearance.colorTheme} data-density={appearance.density} data-sidebar={appearance.sidebar} data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
       <a href="#workspace-main" className="ui-skip tw:fixed tw:top-0 tw:start-0 tw:m-2 ui-button ui-button-primary tw:z-[1100]"
         onClick={(event) => {
           event.preventDefault()

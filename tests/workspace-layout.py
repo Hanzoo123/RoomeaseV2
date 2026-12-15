@@ -52,6 +52,8 @@ def check(browser, base, output):
                 page.wait_for_timeout(350)  # Let theme colors settle before capturing evidence.
                 for width in WIDTHS:
                     page.set_viewport_size({'width': width, 'height': 844 if width < 768 else 900})
+                    # Chromium can report the new innerWidth before it applies the header breakpoint.
+                    expect(page.locator('.workspace-bar')).to_have_css('height', '62px' if width < 768 else '70px')
                     page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))")
                     info = page.evaluate("""() => {
                         const q = s => document.querySelector(s), w = document.documentElement.scrollWidth
@@ -66,8 +68,8 @@ def check(browser, base, output):
                     }""")
                     ok = (info['overflow'] == 0 and info['bar'] == (63 if width < 768 else 71)
                           and len(info['active']) <= 1 and bool(info['heading'])
-                          and info['logo'] == ('rgb(61, 96, 210)' if theme == 'light' else 'rgb(255, 255, 255)')
-                          and info['canvas'] == ('rgb(244, 242, 235)' if theme == 'light' else 'rgb(16, 21, 32)'))
+                          and info['logo'] == ('rgb(54, 93, 219)' if theme == 'light' else 'rgb(255, 255, 255)')
+                          and info['canvas'] == ('rgb(245, 247, 251)' if theme == 'light' else 'color(srgb 0.0541176 0.0752941 0.12)'))
                     if not ok:
                         errors.append([url, theme, info])
                         print('CHECK', url, theme, info, flush=True)

@@ -12,14 +12,14 @@
   src: url('../assets/fonts/cormorant-garamond-latin-600-italic.woff2') format('woff2');
 }
 
-/* Classic palette in the signed-in workspace. Keep public pages on their own theme. */
+/* Account palette in the signed-in workspace. Keep public pages on their own theme. */
 .site.app-site {
-  --ov-ink: #1c2333;
-  --ov-muted: #626874;
-  --ov-line: #e7e4dc;
-  --ov-blue: #3d60d2;
-  --ov-bg: #f4f2eb;
-  --ov-paper: #fffefa;
+  --ov-ink: var(--navy);
+  --ov-muted: var(--subtle);
+  --ov-line: var(--rule);
+  --ov-blue: var(--accent);
+  --ov-bg: var(--canvas);
+  --ov-paper: #fff;
   --ov-serif: 'Cormorant Garamond', Georgia, serif;
   --ov-gap: clamp(1rem, 1.45vw, 1.5rem);
   --ov-edge: clamp(22px, 2.75vw, 52px);
@@ -27,12 +27,14 @@
   --ink: var(--ov-ink);
   --muted: var(--ov-muted);
   --line: var(--ov-line);
-  --accent: #3d60d2;
-  --accent-light: #9db6ff;
-  --accent-soft: #eef1fc;
-  --accent-end: #3354c3;
-  --accent-hover: #2f50bd;
-  --accent-rgb: 61, 96, 210;
+  --accent: rgb(var(--solid));
+  --ui-primary-rgb: var(--solid);
+  --accent-light-rgb: var(--bright);
+  --accent-light: rgb(var(--bright));
+  --accent-soft: var(--tint);
+  --accent-end: var(--accent-hover);
+  --accent-hover: color-mix(in srgb, var(--accent), black 14%);
+  --accent-rgb: var(--solid);
   --sidebar: var(--ov-paper);
   --page: var(--ov-bg);
   --site-surface: var(--ov-paper);
@@ -43,15 +45,15 @@
   --ov-ink: #f5f4ef;
   --ov-muted: #b4bbca;
   --ov-line: #343d4e;
-  --ov-blue: #9db6ff;
-  --ov-bg: #101520;
-  --ov-paper: #191f2c;
-  --accent-soft: #212f50;
-  --ui-primary-rgb: 157, 182, 255;
+  --ov-blue: var(--accent-light);
+  --ov-bg: color-mix(in srgb, var(--navy), black 40%);
+  --ov-paper: color-mix(in srgb, var(--navy), white 4%);
+  --accent-soft: color-mix(in srgb, var(--accent-light) 12%, var(--ov-paper));
+  --ui-primary-rgb: var(--bright);
   --site-bg: var(--ov-bg);
   --site-surface: var(--ov-paper);
 }
-.workspace-account .avatar { background-color: #3d60d2; background-image: none; }
+.workspace-account .avatar { background-color: var(--accent); background-image: none; }
 .workspace-bar, .app-footer {
   width: 100%;
   max-width: calc(var(--workspace-width) + 2 * var(--ov-edge));
@@ -134,7 +136,7 @@
   border: 1px solid var(--ov-line);
   box-shadow: var(--site-shadow);
 }
-.overview-dark { background: #1c2333; color: white; border-color: #ffffff12; }
+.overview-dark { background: var(--navy); color: white; border-color: #ffffff12; }
 .overview-metric {
   display: flex;
   flex-direction: column;
@@ -332,11 +334,11 @@ a.overview-metric:is(:focus-visible, :active) { border-color: var(--ov-blue); }
 }
 .app-site .sidebar-link.active {
   color: white;
-  background-color: #1c2333;
+  background-color: var(--navy);
   font-weight: 550;
   box-shadow: 0 2px 3px #161d3320;
 }
-[data-mode="dark"] .app-site .sidebar-link.active { background-color: #3d60d2; }
+[data-mode="dark"] .app-site .sidebar-link.active { background-color: var(--accent); }
 .sidebar-link .count-badge { background: var(--ov-bg); color: var(--ov-ink); }
 .workspace-summary {
   background: var(--ov-bg);
@@ -424,7 +426,7 @@ a.overview-metric:is(:focus-visible, :active) { border-color: var(--ov-blue); }
   box-shadow: 0 1px 2px #1112;
   pointer-events: none;
 }
-.workspace-bar .count-badge, .workspace-action { background: #3d60d2; }
+.workspace-bar .count-badge, .workspace-action { background: var(--accent); }
 .workspace-action {
   color: white;
   padding: 11px 18px;
@@ -435,7 +437,7 @@ a.overview-metric:is(:focus-visible, :active) { border-color: var(--ov-blue); }
   white-space: nowrap;
   box-shadow: 0 2px 3px #2d467a21;
 }
-.workspace-action:hover { background: #2f50bd; color: white; }
+.workspace-action:hover { background: var(--accent-hover); color: white; }
 .workspace-place { gap: 6px; color: var(--ov-muted); font-size: .75rem; white-space: nowrap; }
 @media (max-width: 1100px) {
   .workspace-place { display: none; }

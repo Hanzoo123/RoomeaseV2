@@ -60,11 +60,11 @@ def check_mobile_shortcuts(page, role):
 def check_layout(page, base, role, action, path):
     metrics = page.locator(".overview-metrics > *")
     expect(metrics).to_have_count(4)
-    expect(metrics.first).to_have_css("background-color", "rgb(255, 254, 250)")
+    expect(metrics.first).to_have_css("background-color", "rgb(255, 255, 255)")
     expect(page.locator(".overview-split").first).to_be_visible()
     topbar = page.locator(".topbar")
     expect(topbar.get_by_role("link", name=action)).to_have_attribute("href", f"/{role}/{path}")
-    expect(page.locator(".overview h1")).to_have_css("color", "rgb(28, 35, 51)")
+    expect(page.locator(".overview h1")).to_have_css("color", "rgb(23, 32, 51)")
 
     for width in (320, 390, 575, 768, 920, 921, 991, 992, 1200, 1440):
         page.set_viewport_size({"width": width, "height": 900})
@@ -73,9 +73,9 @@ def check_layout(page, base, role, action, path):
 
     page.get_by_role("button", name="Switch to dark mode").click()
     expect(page.locator("html")).to_have_attribute("data-mode", "dark")
-    expect(metrics.first).not_to_have_css("background-color", "rgb(255, 254, 250)")
+    expect(metrics.first).not_to_have_css("background-color", "rgb(255, 255, 255)")
     page.get_by_role("button", name="Switch to light mode").click()
-    expect(metrics.first).to_have_css("background-color", "rgb(255, 254, 250)")
+    expect(metrics.first).to_have_css("background-color", "rgb(255, 255, 255)")
 
     page.set_viewport_size({"width": 390, "height": 844})
     check_mobile_shortcuts(page, role)

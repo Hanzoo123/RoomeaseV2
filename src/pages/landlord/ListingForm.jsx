@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../../hooks/useMotion'
 import StatusPage from '../StatusPage'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -223,7 +224,7 @@ function ListingForm({ existing: listingAtRender }) {
         if (fromServer.photos) setPhotoError(fromServer.photos)
         showErrors(fromServer)
       } else {
-        requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+        requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' }))
       }
       return
     }

@@ -15,15 +15,15 @@ import App, { routes } from './App'
 
 function Root() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <DataProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <DataProvider>
+          <ThemeProvider>
             <App />
-          </DataProvider>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+          </ThemeProvider>
+        </DataProvider>
+      </AuthProvider>
+    </ToastProvider>
   )
 }
 

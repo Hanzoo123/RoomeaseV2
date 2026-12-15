@@ -66,7 +66,7 @@ export function ProgressRing({ percent }) {
     <div className="overview-ring">
       <svg viewBox="0 0 100 100" fill="none" strokeWidth="6" aria-hidden="true">
         <circle cx="50" cy="50" r="46" stroke="#ffffff30" />
-        <circle cx="50" cy="50" r="46" pathLength="100" stroke="#6285f7" strokeLinecap="round"
+        <circle cx="50" cy="50" r="46" pathLength="100" stroke="var(--accent-light)" strokeLinecap="round"
           strokeDasharray={`${percent} 100`} strokeOpacity={percent ? 1 : 0} />
       </svg>
       <strong>{percent}%</strong>
