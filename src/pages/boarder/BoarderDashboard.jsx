@@ -218,7 +218,7 @@ export default function BoarderDashboard() {
   const listing = publicListings.find((item) => item.id === request?.listingId)
   const room = (listing?.rooms ?? listing?.roomOptions)?.find((item) => item.id === request?.roomId)
   const steps = boarderSteps({
-    reservations: myReservations.filter((item) => !['moved_out', 'moved_in'].includes(item.stayStatus)),
+    reservations: myReservations,
     conversations, listings: publicListings, listingById, ownerOf,
   })
 
@@ -252,7 +252,7 @@ export default function BoarderDashboard() {
                   <div className="ui-media tw:rounded-xl tw:overflow-hidden">
                     <StreetArt variant={location.art} />
                   </div>
-                  <div className="tw:flex tw:items-start tw:gap-2 tw:px-1 tw:pt-4 tw:pb-1">
+                  <div className="tw:flex tw:flex-wrap tw:wrap-anywhere tw:items-start tw:gap-2 tw:px-1 tw:pt-4 tw:pb-1">
                     <MapPin size={16} className="tw:shrink-0 tw:mt-1 tw:text-ink" aria-hidden="true" />
                     <div>
                       <p className="ui-small tw:font-semibold tw:text-ink tw:mb-0">{location.name}</p>

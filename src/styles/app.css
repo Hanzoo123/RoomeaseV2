@@ -56,7 +56,7 @@
 }
 
 .app-site :is(.ui-field, .ui-select):not(.ui-invalid):focus {
-  border-color: rgba(var(--accent-rgb), 0.65);
+  border-color: var(--ui-link-color);
   background-color: var(--site-surface);
 }
 
@@ -92,9 +92,11 @@
   }
 }
 
+.page-head > *, .dashboard-welcome > * { min-width: 0; max-width: 100%; }
+
 .page-head h1 {
   margin: 0 0 0.4rem;
-  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.6rem);
+  font-size: var(--ui-page-size);
 }
 
 .page-head p {
@@ -124,7 +126,7 @@
 
 .section-head h2 {
   margin: 0;
-  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+  font-size: var(--ui-section-size);
 }
 
 .tabs-wrap {
@@ -157,7 +159,7 @@
   height: 3.1rem;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .stat-value {
@@ -182,7 +184,7 @@
 }
 
 .dashboard-welcome h1 {
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-size: var(--ui-page-size);
 }
 
 .dashboard-welcome .ui-button {
@@ -311,7 +313,7 @@
 }
 
 .back-link {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .auth-card {
@@ -342,7 +344,6 @@
 .auth-card .ui-field,
 .auth-card .ui-select {
   height: 3rem;
-  border: 1px solid var(--line);
   border-radius: .85rem;
   background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
 }
@@ -354,7 +355,6 @@
 
 .auth-card .ui-field:focus,
 .auth-card .ui-select:focus {
-  border-color: var(--accent);
   background-color: var(--site-surface);
 }
 
@@ -397,16 +397,16 @@
 
 /* A small coloured dot before a label. --tone comes from the data-tone of the element or its card. */
 [data-tone] {
-  --tone: var(--accent);
+  --tone: var(--ui-link-color);
 }
 [data-tone="good"] {
-  --tone: var(--ui-success);
+  --tone: var(--ui-success-text-emphasis);
 }
 [data-tone="warn"] {
-  --tone: var(--ui-warning);
+  --tone: var(--rating-ink);
 }
 [data-tone="bad"] {
-  --tone: var(--ui-danger);
+  --tone: var(--ui-form-invalid-border-color);
 }
 [data-tone="wait"] {
   --tone: var(--muted);
@@ -597,7 +597,7 @@ a.kpi:hover {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--ui-link-color);
 }
 
 .property-stats {
@@ -647,7 +647,7 @@ a.kpi:hover {
 }
 
 .rule-chips svg {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .move-in {
@@ -662,7 +662,7 @@ a.kpi:hover {
 .move-in svg {
   flex: none;
   margin-top: 0.2em;
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .move-in strong {
@@ -690,7 +690,7 @@ a.kpi:hover {
 .reason-list svg {
   flex: none;
   margin-top: 0.2em;
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 @media (max-width: 575.98px) {
@@ -889,7 +889,8 @@ a.kpi:hover {
   scroll-margin-top: 5rem;
 }
 
-.reservation-record:target {
+.assignment[aria-current="location"],
+.reservation-record[aria-current="location"] {
   outline: 2px solid var(--ui-link-color);
   outline-offset: 3px;
 }

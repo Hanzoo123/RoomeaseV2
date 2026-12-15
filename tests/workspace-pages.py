@@ -47,10 +47,10 @@ def boarder(page, base):
     page.set_viewport_size({"width": 320, "height": 844})
     tray = page.get_by_role("region", name="Rooms to compare")
     cards.first.locator(".compare-pick").click()
-    expect(tray.get_by_role("link")).to_have_attribute("aria-disabled", "true")
+    expect(tray.get_by_role("button", name="Compare", exact=True)).to_be_disabled()
     for index in (1, 2):
         cards.nth(index).locator(".compare-pick").click()
-    expect(tray.get_by_role("link")).to_have_attribute("aria-disabled", "false")
+    expect(tray.get_by_role("link", name="Compare")).to_be_enabled()
     assert tray.evaluate("e => e.scrollWidth <= e.clientWidth")
     tray.get_by_role("link").click()
     expect(page).to_have_url(base + "boarder/compare")

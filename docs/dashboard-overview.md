@@ -73,3 +73,35 @@ bash tests/run-workspace-release.sh
 The last test serves the built files through PHP with a fresh MariaDB fixture on a random local port. It checks both AdminLTE sign-ins, 403 and 404 handling, a failed favorites request and retry, and chat between independent sessions. It requests a room, approves it on a phone-sized viewport, checks the hold, terms, notification and saved checklist, then records move-in and checkout. The fixture disables mail and is removed on exit.
 
 The browser checks use Chromium. External map tile delivery, real email delivery, physical keyboards on phones and browser-specific behavior on Safari and Firefox need separate device or staging checks before a public release.
+
+## Keeping both dashboard branches in sync
+
+The integration combines the Classic × Maison dashboards from `fac2edd` with the team's Tailwind release at `ed744e1`. The public listing cards keep their public layout. Signed-in users see the workspace cards. Both use the same selection, availability, favorites and reservation rules. The dashboard account menu is in the sidebar and mobile drawer.
+
+Before starting work, fetch both remote heads. Some cloud checkouts fetch only the main branch by default.
+
+```sh
+git fetch origin refs/heads/feature/tailwind-site:refs/remotes/origin/feature/tailwind-site refs/heads/feature/classic-maison-dashboard:refs/remotes/origin/feature/classic-maison-dashboard
+git rev-list --left-right --count origin/feature/tailwind-site...origin/feature/classic-maison-dashboard
+```
+
+Two zeros mean both branches point to the same commit. Prefer one shared development branch for the next round of work. If both branches have advanced, merge their fetched heads locally and resolve any source conflicts. Run the phase 6 checks above and the additional browser suites below. Rebuild the tracked distribution from the combined sources. Review the commit before updating both remote branches together.
+
+```sh
+# Run against the Vite demo with VITE_USE_API=false.
+for suite in booking-journey listing-cards mobile-navigation responsive-views site-contrast
+do
+  python3 "tests/$suite.py" http://localhost:5173 || exit 1
+done
+# Run against a separate API-enabled Vite instance. This suite mocks the API.
+python3 tests/interaction-feedback.py http://localhost:5233
+```
+
+From the tested integration commit, the following command updates both branches only if the remote accepts both fast-forwards. If rejected, fetch again and review any new commits before retrying.
+
+```sh
+git push --atomic origin HEAD:refs/heads/feature/tailwind-site HEAD:refs/heads/feature/classic-maison-dashboard
+git ls-remote origin refs/heads/feature/tailwind-site refs/heads/feature/classic-maison-dashboard
+```
+
+Compare both returned hashes with `git rev-parse HEAD`. This is a manual release step. Later pushes to one branch can still cause the two to diverge.

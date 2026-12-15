@@ -16,11 +16,17 @@ export default function CancelRequest({ reservation, className = '' }) {
   const toast = useToast()
 
   async function confirmCancel() {
+    if (busy) return
     setBusy(true)
-    const result = await setReservationStatus(reservation, 'Cancelled')
-    setBusy(false)
-    setHost(null)
-    toast(result.ok ? 'Reservation request cancelled.' : result.error, result.ok ? 'info' : 'error')
+    try {
+      const result = await setReservationStatus(reservation, 'Cancelled')
+      if (result.ok) setHost(null)
+      toast(result.ok ? 'Reservation request cancelled.' : result.error, result.ok ? 'info' : 'error')
+    } catch {
+      toast('Couldn’t cancel the request. Try again.', 'error')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -34,7 +40,7 @@ export default function CancelRequest({ reservation, className = '' }) {
           footer={
             <>
               <button type="button" onClick={() => setHost(null)} className="ui-button ui-button-secondary" disabled={busy}>Keep request</button>
-              <button type="button" onClick={confirmCancel} className="ui-button ui-button-danger" disabled={busy}>
+              <button type="button" onClick={confirmCancel} aria-busy={busy} className="ui-button ui-button-danger" disabled={busy}>
                 {busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
                 Cancel request
               </button>

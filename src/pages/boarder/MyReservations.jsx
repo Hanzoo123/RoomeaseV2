@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarCheck, CalendarX, LoaderCircle, MessageCircle, Phone } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import CancelRequest from '../../components/reservations/CancelRequest'
 import { rentLabel } from '../../data/mockData'
-import { activeReservationFor, awaitingMoveIn, moveInMessage, reservationAnchor } from '../../data/reservations'
+import { isCurrentStay, awaitingMoveIn, moveInMessage, reservationAnchor } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { EmptyState, PageHeader, Tabs } from '../../components/ui'
 import { Collection } from '../../components/dashboard/Collection'
@@ -18,6 +18,7 @@ export default function MyReservations() {
   const { user } = useAuth()
   const { myReservations, myReservationsReady, myReservationsError, reloadMyReservations, listingById, ownerOf, conversations, startConversation } = useData()
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const [tab, setTab] = useState('All')
   const [messagingId, setMessagingId] = useState(null)
   const toast = useToast()
@@ -71,7 +72,7 @@ export default function MyReservations() {
             const room = (listing?.rooms ?? listing?.roomOptions)?.find((item) => item.id === reservation.roomId)
             const photos = reservation.roomPhotos?.length ? reservation.roomPhotos : room?.photos
             return (
-              <article key={reservation.id} id={reservationAnchor(reservation.id)} className="ui-panel reservation-record">
+              <article key={reservation.id} id={reservationAnchor(reservation.id)} aria-current={hash === `#${reservationAnchor(reservation.id)}` ? 'location' : undefined} className="ui-panel reservation-record">
                 <div className="request-body">
                   {listing && (
                     <div className="request-photo">
@@ -89,11 +90,11 @@ export default function MyReservations() {
                       )}
                     </ReservationReceipt>
                     <div className="request-actions">
-                      {reservation.status === 'Approved' && activeReservationFor([reservation], reservation.listingId) && (
+                      {isCurrentStay(reservation) && (
                         <>
-                          <Link className="ui-button ui-button-outline" to="/boarder/my-room">My Room</Link>
+                          <Link className="ui-button ui-button-outline" to={`/boarder/my-room#${reservationAnchor(reservation.id)}`}>My Room</Link>
                           {canMessage && (
-                            <button type="button" className="ui-button ui-button-primary" disabled={messagingId !== null} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
+                            <button type="button" className="ui-button ui-button-primary" disabled={messagingId !== null} aria-busy={messagingId === reservation.id} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
                               {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
                               {awaitingMoveIn(reservation) ? 'Arrange move-in' : 'Message landlord'}
                             </button>

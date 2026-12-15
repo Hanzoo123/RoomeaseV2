@@ -143,13 +143,7 @@
 .app-site .booking-summary .booking-rent span { font-family: var(--f-body); letter-spacing: -.04em; }
 .app-site .booking-summary > p:last-child { margin-bottom: 0 !important; }
 .app-site .booking-summary a { text-underline-offset: .2rem; }
-.app-site .booking-selection {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  font-size: .875rem;
-  margin: 0;
-}
+.app-site .booking-selection { font-size: .875rem; overflow-wrap: anywhere; }
 .app-site .booking-selection svg { color: var(--ov-blue); }
 .app-site .room-details-booking-card .ui-panel-body { padding: var(--inset); }
 .app-site .room-details-booking-card :is(form, input, select) { min-width: 0; }

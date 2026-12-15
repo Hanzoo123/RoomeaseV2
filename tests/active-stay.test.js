@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activeReservationFor, awaitingMoveIn, hasStayed, manilaDate, moveInMessage } from '../src/data/reservations.js'
+import { activeReservationFor, awaitingMoveIn, hasStayed, manilaDate, moveInError, moveInMessage } from '../src/data/reservations.js'
 
 const now = Date.parse('2026-12-11T04:00:00Z')
 const old = { listingId: 'house', status: 'Approved', moveIn: '2026-09-01' }
@@ -37,4 +37,14 @@ test('reviews require a recorded move-in by this boarder at this property', () =
   assert.equal(allowed('moved_in', { listingId: 'other' }), false)
   assert.equal(allowed('moved_in', { boarderId: 'other' }), false)
   assert.equal(allowed('moved_in', { status: 'Cancelled' }), false)
+})
+
+test('move-in validation rejects invalid dates and accepts both ends of the calendar year', () => {
+  const validate = (value) => moveInError(value, '2028-02-29')
+  assert.match(validate(''), /Choose/)
+  assert.match(validate('2029-02-29'), /Choose/)
+  assert.match(validate('2028-02-28'), /past/)
+  assert.equal(validate('2028-02-29'), '')
+  assert.equal(validate('2029-03-01'), '')
+  assert.match(validate('2029-03-02'), /next year/)
 })

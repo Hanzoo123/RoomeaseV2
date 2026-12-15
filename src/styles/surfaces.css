@@ -38,7 +38,7 @@
     box-shadow: 0 1px 2px rgb(15 27 51 / 4%), 0 4px 16px -8px rgb(15 27 51 / 8%);
   }
 
-  .ui-panel-body { @apply tw:flex-auto tw:p-4; }
+  .ui-panel-body { @apply tw:flex-auto; padding: var(--ui-card-padding); }
 
   .ui-list {
     @apply tw:flex tw:flex-col tw:list-none tw:pl-0 tw:mb-0;
@@ -63,9 +63,9 @@
   }
 
   .ui-solid-dark { background-color: rgb(33 37 41 / 75%); }
-  .ui-solid-secondary { background-color: #6c757d; }
-  .ui-solid-danger { background-color: var(--ui-danger); }
-  .ui-solid-success { background-color: var(--ui-success); }
+  .ui-solid-secondary { background-color: #596576; }
+  .ui-solid-danger { background-color: #b72433; }
+  .ui-solid-success { background-color: #126d48; }
   .ui-solid-warning { background-color: var(--ui-warning); color: #000; }
 
   .ui-notice {

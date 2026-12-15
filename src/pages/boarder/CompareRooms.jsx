@@ -1,10 +1,10 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Award, Check, Minus, Scale, X } from 'lucide-react'
 import { MAX_COMPARE, useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, availabilityOf, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, VSU_COORDS } from '../../data/mockData'
 import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
-import { freeSlotsOf, openBedsLabel, reservationRoom } from '../../data/rooms'
+import { listingRoomPath, freeSlotsOf, openBedsLabel, reservationRoom } from '../../data/rooms'
 import { Stars } from '../../components/reviews/Stars'
 import { EmptyState, ListingImage, PageHeader, Tag } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
@@ -25,6 +25,8 @@ function BestBadge({ children }) {
 export default function CompareRooms() {
   const { compare, comparedRoomIds, listingById, toggleCompare, clearCompare, ratingOf, ownerOf, listingsReady, listingsError, reloadListings, favorites, toggleFavorite } = useData()
   const paths = useSitePaths()
+  const { state } = useLocation()
+  const results = { pathname: paths.browse, search: state?.browseSearch }
   const rooms = compare.map(listingById).filter(Boolean)
 
   const heading = paths.isPublic ? {} : { icon: Scale, eyebrow: 'Shortlist' }
@@ -35,12 +37,11 @@ export default function CompareRooms() {
   const stats = rooms.map((room) => {
     const selectedId = comparedRoomIds[room.id]
     const availableRoom = reservationRoom(room.roomOptions ?? room.rooms ?? [], selectedId)
-    const roomId = selectedId ?? availableRoom?.id
     return {
       room,
       availableRoom,
       selectedUnavailable: selectedId != null && !availableRoom,
-      path: paths.room(room.id) + (roomId == null ? '' : `?room=${encodeURIComponent(roomId)}`),
+      path: listingRoomPath(paths.room(room.id), { id: selectedId ?? availableRoom?.id }),
       rating: ratingOf(room.id),
       toVsu: distanceKm(room.coords, VSU_COORDS),
       toTown: distanceKm(room.coords, BAYBAY_CENTER),
@@ -56,14 +57,14 @@ export default function CompareRooms() {
           title={rooms.length ? 'Add one more room to compare' : 'No rooms selected yet'}
           body={`Tap the compare button (the scale icon) on any room card in ${paths.isPublic ? 'Find a Place to Stay' : 'Browse Rooms'}.`}
           action={
-            <Link to={paths.browse} className="ui-button ui-button-primary">
+            <Link to={results} state={{ restoreScrollKey: state?.browseKey }} className="ui-button ui-button-primary">
               Browse rooms
             </Link>
           }
         />
         {!paths.isPublic && rooms.length === 1 && (
           <div className="compare-single ui-panel">
-            <Link to={stats[0].path} className="text-reset-link tw:truncate">{rooms[0].name}</Link>
+            <Link to={stats[0].path} state={state} className="text-reset-link tw:truncate">{rooms[0].name}</Link>
             <button className="ui-button ui-button-secondary" type="button" onClick={clearCompare} aria-label={`Remove ${rooms[0].name} from compare`}>
               <X size={16} aria-hidden="true" /> Remove
             </button>
@@ -81,9 +82,9 @@ export default function CompareRooms() {
   const rows = [
     {
       label: 'Monthly rent',
-      cell: ({ room, availableRoom, selectedUnavailable }) => selectedUnavailable ? 'Room unavailable' : (
+      cell: ({ availableRoom }) => !availableRoom ? 'Room unavailable' : (
         <>
-          <span className="tw:font-bold">{!paths.isPublic && !availableRoom && !room.price ? 'Ask landlord' : formatPeso(availableRoom?.rent ?? room.price)}</span>
+          <span className="tw:font-bold">{formatPeso(availableRoom.rent)}</span>
           {availableRoom?.name && <span className="tw:block ui-small tw:text-muted">{availableRoom.name}</span>}
           {availableRoom?.rent === lowestPrice && <BestBadge>Lowest price</BestBadge>}
         </>
@@ -154,7 +155,7 @@ export default function CompareRooms() {
         actions={
           <>
             {rooms.length < MAX_COMPARE && (
-              <Link to={paths.browse} className="ui-button ui-button-secondary">
+              <Link to={results} state={{ restoreScrollKey: state?.browseKey }} className="ui-button ui-button-secondary">
                 Add another room
               </Link>
             )}
@@ -183,9 +184,9 @@ export default function CompareRooms() {
                   <th key={room.id} scope="col" className="tw:font-normal">
                     <div className="tw:relative">
                       {paths.isPublic ? (
-                        <div className="ui-media tw:rounded-xl tw:overflow-hidden tw:mb-2">
+                        <Link to={path} state={state} className="ui-media tw:block tw:rounded-xl tw:overflow-hidden tw:mb-2" aria-label={`View ${room.name}`}>
                           <ListingImage listing={room} kind="room" />
-                        </div>
+                        </Link>
                       ) : (
                         <>
                           <Link className="compare-cover" to={path} aria-label={`View ${room.name}`}>
@@ -196,14 +197,14 @@ export default function CompareRooms() {
                       )}
                       <button
                         type="button"
-                        className="ui-button ui-button-small ui-button-light tw:border tw:rounded-[50%] tw:absolute tw:top-0 tw:end-0 tw:m-2 tw:p-1 tw:leading-none"
+                        className="ui-button ui-button-small ui-button-light tw:border tw:rounded-[50%] tw:absolute tw:top-0 tw:end-0 tw:m-2 tw:p-1 tw:size-11 tw:leading-none"
                         onClick={() => toggleCompare(room.id)}
                         aria-label={`Remove ${room.name} from compare`}
                       >
                         <X size={14} />
                       </button>
                     </div>
-                    <Link to={path} className="tw:font-semibold text-reset-link" title={room.name}>
+                    <Link to={path} state={state} className="tw:font-semibold text-reset-link" title={room.name}>
                       {room.name}
                     </Link>
                   </th>
@@ -227,7 +228,7 @@ export default function CompareRooms() {
                 <th scope="row" className="compare-label"><span className="tw:sr-only">Open listing</span></th>
                 {stats.map(({ room, path, availableRoom }) => (
                   <td key={room.id}>
-                    <Link to={path} className="ui-button ui-button-primary ui-button-small tw:w-full">
+                    <Link to={path} state={state} className="ui-button ui-button-primary ui-button-small tw:w-full">
                       {availableRoom ? 'View & reserve' : 'View rooms'}
                     </Link>
                   </td>

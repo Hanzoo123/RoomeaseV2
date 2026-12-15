@@ -43,7 +43,7 @@
 .report-card.overview-dark .report-heading button { color: #b9ccff; }
 .report-card.overview-dark .ui-table-scroll { background: var(--ov-paper); border-radius: var(--r-box); padding: .5rem; }
 .report-card .ui-table-scroll { max-height: 18rem; }
-.report-canvas { position: relative; height: 12rem; min-width: 0; margin-block: auto; }
+.report-canvas { contain: inline-size; position: relative; height: 12rem; min-width: 0; margin-block: auto; }
 .report-canvas canvas { max-width: 100%; }
 .report-total {
   position: absolute;

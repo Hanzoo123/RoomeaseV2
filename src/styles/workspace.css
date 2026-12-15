@@ -77,8 +77,8 @@
 }
 .app-site .compare-content { gap: 1rem; padding-inline: 1rem; }
 @media (max-width: 420px) {
-  .app-site .compare-content { gap: .5rem; padding-inline: .625rem; }
-  .app-site .compare-bar .thumb-square { width: 1.75rem !important; height: 1.75rem !important; }
+  .app-site .compare-content { gap: .25rem; padding-inline: .5rem; }
+  .app-site .compare-bar { width: calc(100% - 1rem); }
   .app-site .compare-bar .ui-button { padding-inline: .5rem; }
 }
 
@@ -312,7 +312,7 @@ a.overview-metric:hover { border-color: var(--ov-blue); color: var(--ov-ink); }
   height: 38px;
   font-size: .8125rem;
   border-radius: 10px;
-  border-color: var(--ov-line);
+  border-color: #818695;
   background: color-mix(in srgb, var(--ov-bg), var(--ov-paper) 30%);
 }
 .workspace-prompt, .topbar-search kbd { display: none; }

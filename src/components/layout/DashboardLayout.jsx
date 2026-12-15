@@ -1,9 +1,10 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useRef } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import { PageSkeleton } from '../ui/feedback'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
+import { useMenuState } from '../../hooks/useHeaderMenu'
 import { useScrollRestoration } from '../../hooks/useScrollRestoration'
 
 const FOOTER_LINKS = [
@@ -31,22 +32,14 @@ function Footer() {
 }
 
 export default function DashboardLayout({ role }) {
-  const [menuOpen, setMenuOpen] = useState(false)
+  const menuTrigger = useRef(null)
+  const restoreMenuFocus = useCallback(() => {
+    menuTrigger.current?.focus({ preventScroll: true })
+    menuTrigger.current = null
+  }, [])
+  const menu = useMenuState('(min-width: 992px)')
   const { pathname } = useLocation()
-  const menuButton = useRef(null)
-  const closeMenu = useCallback(() => setMenuOpen(false), [])
-  useEffect(() => {
-    if (!menuOpen) return
-    const desktop = window.matchMedia('(min-width: 992px)')
-    const button = menuButton.current
-    desktop.addEventListener('change', closeMenu)
-    document.body.classList.add('modal-open')
-    return () => {
-      desktop.removeEventListener('change', closeMenu)
-      document.body.classList.remove('modal-open')
-      button?.focus({ preventScroll: true })
-    }
-  }, [menuOpen, closeMenu])
+  const menuOpen = menu.open
   const isListing = useMatch('/boarder/rooms/:listingId/*')
   const compareBarVisible = useCompareBarVisible() && role === 'boarder'
 
@@ -55,9 +48,9 @@ export default function DashboardLayout({ role }) {
 
   return (
     <div data-theme={role} className={`site app-site${isListing ? ' listing-site' : ''}`}>
-      <Sidebar role={role} open={menuOpen} onClose={closeMenu} />
+      <Sidebar role={role} open={menuOpen} onClose={menu.close} onExited={restoreMenuFocus} />
       <div className="app-shell" inert={menuOpen}>
-        <Topbar role={role} menuButton={menuButton} onMenu={() => setMenuOpen(true)} />
+        <Topbar role={role} menuOpen={menuOpen} onMenu={(event) => { menuTrigger.current = event.currentTarget; menu.toggle() }} />
         <main className={`tw:grow tw:pb-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
           <div key={pathname} className="content-width">
             <Suspense fallback={<PageSkeleton />}>

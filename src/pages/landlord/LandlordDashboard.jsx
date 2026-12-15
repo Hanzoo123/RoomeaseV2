@@ -154,7 +154,16 @@ function ListingCard({ listing, requests, peers }) {
 
 export default function LandlordDashboard() {
   const { myListings, myListingsReady, myListingsError, reloadMyListings, incomingReservations: requests, incomingReservationsReady,
-    incomingReservationsError, setReservationStatus, listingById, conversations, publicListings } = useData()
+    incomingReservationsError, reloadIncomingReservations, setReservationStatus, listingById, conversations, publicListings } = useData()
+  const [approvingId, setApprovingId] = useState(null)
+  async function approve(reservation) {
+    setApprovingId(reservation.id)
+    try {
+      return await setReservationStatus(reservation, 'Approved')
+    } finally {
+      setApprovingId(null)
+    }
+  }
   const [selectedId, setSelectedId] = useState(null)
   const selected = requests.find((request) => request.id === selectedId)
   const [dialog, dialogLeaving] = useLingering(selected)
@@ -163,7 +172,7 @@ export default function LandlordDashboard() {
   if (myListingsError) return <ListingsError error={myListingsError} onRetry={reloadMyListings} />
   if (incomingReservationsError) return (
     <EmptyState icon={Clock3} title="Requests couldn’t be loaded" body={incomingReservationsError}
-      action={<button className="ui-button ui-button-primary" onClick={() => window.location.reload()}>Try again</button>} />
+      action={<button className="ui-button ui-button-primary" onClick={reloadIncomingReservations}>Try again</button>} />
   )
 
   const listingName = (r) => listingById(r.listingId)?.name ?? r.listingName ?? 'Removed listing'
@@ -206,7 +215,7 @@ export default function LandlordDashboard() {
           <h2 className="overview-title">Needs you</h2>
           <Link to="/landlord/analytics">Analytics <ArrowRight size={15} /></Link>
         </div>
-        <NeedsYou items={queue} onReview={setSelectedId} onApprove={(reservation) => setReservationStatus(reservation, 'Approved')} />
+        <NeedsYou items={queue} onReview={setSelectedId} approvingId={approvingId} onApprove={approve} />
       </section>
 
       <section>

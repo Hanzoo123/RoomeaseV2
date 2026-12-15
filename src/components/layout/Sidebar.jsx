@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link, matchPath, NavLink, useLocation } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
@@ -56,7 +57,7 @@ function SidebarContent({ role, onClose }) {
           <Logo tone="brand" />
           <small>{ROLE_META[role].label} portal</small>
         </Link>
-        {onClose && <button type="button" autoFocus className="ui-dismiss" onClick={onClose} aria-label="Close menu" />}
+        {onClose && <button type="button" className="ui-dismiss" onClick={onClose} aria-label="Close menu" />}
       </div>
 
       <div className="workspace-scroll">
@@ -86,24 +87,41 @@ function SidebarContent({ role, onClose }) {
   )
 }
 
-export default function Sidebar({ role, open, onClose }) {
+export default function Sidebar({ role, open, onClose, onExited }) {
   const [drawer, leaving] = useLingering(open)
+  const dialogRef = useRef(null)
+
+  // React may remove the dialog before the browser restores native focus.
+  // Return to the actual trigger only after the exit transition ends.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!drawer) {
+      onExited()
+      return
+    }
+    if (!dialog) return
+    dialog.showModal()
+    dialog.querySelector('.ui-dismiss')?.focus({ preventScroll: true })
+    return () => dialog.close()
+  }, [drawer, onExited])
+
   return (
     <>
       <aside className="app-sidebar tw:hidden tw:lg:block">
         <SidebarContent role={role} />
       </aside>
       {drawer && (
-        <div className="tw:lg:hidden">
-          <div className="ui-drawer-shade fade show" data-leaving={leaving || undefined} onClick={onClose} aria-hidden="true" />
-          <aside className="ui-drawer ui-drawer-start show app-drawer" data-leaving={leaving || undefined}
-            inert={leaving} role="dialog" aria-modal="true" aria-label="Menu"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !event.currentTarget.querySelector('[aria-expanded="true"]')) onClose()
-            }}>
-            <SidebarContent role={role} onClose={onClose} />
-          </aside>
-        </div>
+        <dialog
+          ref={dialogRef}
+          className="ui-drawer ui-drawer-start show app-drawer"
+          aria-label="Menu"
+          data-leaving={leaving || undefined}
+          inert={leaving}
+          onCancel={(event) => { event.preventDefault(); if (!event.currentTarget.querySelector('[aria-expanded="true"]')) onClose() }}
+          onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
+        >
+          <SidebarContent role={role} onClose={onClose} />
+        </dialog>
       )}
     </>
   )

@@ -59,7 +59,8 @@ export function roomProfilePath(listingPath, roomId) {
 }
 
 export function listingRoomPath(path, room) {
-  return room?.freeSlots > 0 ? `${path}?room=${encodeURIComponent(room.id)}` : path
+  // Full matches must also open the advertised room, never a different open one.
+  return room?.id != null ? `${path}?room=${encodeURIComponent(room.id)}` : path
 }
 
 export function openBedsLabel(freeSlots) {

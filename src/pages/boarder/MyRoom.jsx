@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { BedSingle, KeyRound, Phone } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { roomProfilePath } from '../../data/rooms'
-import { activeReservationFor, reservationLink } from '../../data/reservations'
+import { isCurrentStay, reservationAnchor, reservationLink } from '../../data/reservations'
 import { Collection } from '../../components/dashboard/Collection'
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import RequestSummary from '../../components/reservations/RequestSummary'
@@ -13,6 +13,7 @@ import useArrival from './useArrival'
 import './boarder-overview.css'
 
 function Assignment({ request }) {
+  const { hash } = useLocation()
   const arrival = useArrival(request)
   const { publicListings, ownerOf } = useData()
   const listing = publicListings.find((item) => item.id === request.listingId)
@@ -27,7 +28,7 @@ function Assignment({ request }) {
   ]
 
   return (
-    <article className="overview-split assignment">
+    <article id={reservationAnchor(request.id)} aria-current={hash === `#${reservationAnchor(request.id)}` ? 'location' : undefined} className="overview-split assignment">
       <div className="overview-panel">
         <RequestSummary reservation={{ ...request, roomName: request.roomName ?? room?.name, roomType: request.roomType ?? room?.type,
           rent: request.hasSnapshot ? request.rent : room?.rent ?? request.rent,
@@ -64,7 +65,7 @@ function Assignment({ request }) {
 
 export default function MyRoom() {
   const { myReservations, myReservationsReady, myReservationsError, reloadMyReservations } = useData()
-  const approved = myReservations.filter((item) => item.status === 'Approved' && activeReservationFor([item], item.listingId))
+  const approved = myReservations.filter((item) => isCurrentStay(item))
   const pending = myReservations.some((item) => item.status === 'Pending')
 
   return (

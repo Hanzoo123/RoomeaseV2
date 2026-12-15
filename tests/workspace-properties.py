@@ -20,6 +20,7 @@ def check(browser, base):
         page.locator("main .property-workspace").wait_for()
         for width in (320, 390, 768, 991, 992, 1440):
             page.set_viewport_size({"width": width, "height": 900})
+            page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (path, width)
 
     def button(name):

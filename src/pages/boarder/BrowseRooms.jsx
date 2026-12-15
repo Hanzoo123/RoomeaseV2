@@ -7,6 +7,7 @@ import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso
 import { searchListings, SORTS } from '../../components/listings/searchListings'
 import { ListingsError, ListingsLoading } from '../../components/listings/ListingsStatus'
 import { FEATURE_ICONS, RoomListCard } from '../../components/listings/RoomCard'
+import useBrowseState from '../../hooks/useBrowseState'
 import useMyLocation from '../../components/map/useMyLocation'
 import { RentBox, SelectBox } from '../../components/listings/FilterFields'
 import { STAY_OPTIONS, WITHIN_OPTIONS } from '../../components/listings/filterOptions'
@@ -48,6 +49,7 @@ function AppliedFilters({ filters, onRemove, onClear }) {
 export default function BrowseRooms() {
   const { publicListings, listingsReady, listingsError, reloadListings, favorites, toggleFavorite, ratingOf, compare } = useData()
   const paths = useSitePaths()
+  const browseState = useBrowseState()
   const [params, setParams] = useSearchParams()
   const [filterOpen, setFilterOpen] = useState(false)
   const [filterDialog, leaving] = useLingering(filterOpen)
@@ -119,7 +121,7 @@ export default function BrowseRooms() {
         {locating ? 'Finding you…' : 'Near me'}
       </button>
       {paths.isPublic && compare.length > 0 && (
-        <Link to={paths.compare} className="ui-button ui-button-outline">
+        <Link to={paths.compare} state={browseState} className="ui-button ui-button-outline">
           <Scale size={16} aria-hidden="true" />
           Compare ({compare.length})
         </Link>

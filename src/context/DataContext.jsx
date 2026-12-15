@@ -77,6 +77,9 @@ function seedState() {
 
 // Fills in fields added after a listing was saved, so older saved data keeps working.
 function normalizeListing(listing) {
+  // Seed totals can overstate beds in single rooms. Use the same inventory as approvals.
+  const rooms = listing.rooms ?? roomsFromTotals(listing)
+  const { availableRooms, availableSlots, totalRooms } = summarizeRooms(rooms)
   return {
     ...listing,
     photos: listing.photos ?? (listing.photo ? [listing.photo] : []),
@@ -95,7 +98,7 @@ function normalizeListing(listing) {
     petsAllowed: listing.petsAllowed ?? null,
     cookingAllowed: listing.cookingAllowed ?? null,
     roomTypes: listing.roomTypes ?? [listing.roomType],
-    rooms: listing.rooms ?? roomsFromTotals(listing),
+    rooms, availableRooms, availableSlots, totalRooms,
   }
 }
 
@@ -151,13 +154,11 @@ function lastMessageDate(conversation) {
 export function DataProvider({ children }) {
   const { user, findAccount, updatePreferences } = useAuth()
   const [state, setState] = useState(() => hydrate(loadJSON(DATA_KEY, {})))
-  const fromOtherTab = useRef(false)
+  const persistedState = useRef(null)
 
   useEffect(() => {
-    if (fromOtherTab.current) {
-      fromOtherTab.current = false
-      return
-    }
+    if (persistedState.current === state) return
+    persistedState.current = null
     if (!saveJSON(DATA_KEY, state)) window.dispatchEvent(new Event('roomease:storage-full'))
   }, [state])
 
@@ -165,10 +166,10 @@ export function DataProvider({ children }) {
     const onStorage = (event) => {
       if (event.key !== DATA_KEY || !event.newValue) return
       try {
-        fromOtherTab.current = true
-        setState(hydrate(JSON.parse(event.newValue)))
+        persistedState.current = hydrate(JSON.parse(event.newValue))
+        setState(persistedState.current)
       } catch {
-        fromOtherTab.current = false
+        persistedState.current = null
       }
     }
     window.addEventListener('storage', onStorage)
@@ -185,15 +186,19 @@ export function DataProvider({ children }) {
     [],
   )
 
-  const toggleFavorite = useCallback(
-    (userId, listingId) =>
-      update(({ favorites }) => {
-        const mine = favorites[userId] ?? []
-        const next = mine.includes(listingId) ? mine.filter((id) => id !== listingId) : [...mine, listingId]
-        return { favorites: { ...favorites, [userId]: next } }
-      }),
-    [update],
-  )
+  // Confirm the demo write before the heart changes or a success toast appears.
+  const toggleFavorite = useCallback((userId, listingId) => {
+    const mine = state.favorites[userId] ?? []
+    const next = mine.includes(listingId) ? mine.filter((id) => id !== listingId) : [...mine, listingId]
+    const updated = { ...state, favorites: { ...state.favorites, [userId]: next } }
+    if (!saveJSON(DATA_KEY, updated)) {
+      window.dispatchEvent(new Event('roomease:storage-full'))
+      return false
+    }
+    persistedState.current = updated
+    setState(updated)
+    return true
+  }, [state])
 
   // Counts a view only when the boarder opens a different listing than last time.
   const recordView = useCallback(
@@ -748,17 +753,47 @@ export function DataProvider({ children }) {
   }, [mutateIncoming, reloadMine, reloadPublic, reloadIncoming, state, update])
 
   const toast = useToast()
+  // The same listing can appear in several places. Lock it before the next
+  // render and share the pending state with every copy of its heart button.
+  const favoriteActions = useRef(new Set())
+  const [pendingFavorites, setPendingFavorites] = useState([])
+  const favoriteOwner = useRef(user?.id)
+  useEffect(() => {
+    favoriteOwner.current = user?.id
+  }, [user?.id])
+
+  const runFavoriteAction = useCallback(async (key, action) => {
+    const pending = favoriteActions.current
+    if (pending.has(key)) return false
+    pending.add(key)
+    setPendingFavorites([...pending])
+    try {
+      return await action()
+    } catch {
+      if (user?.id === favoriteOwner.current) toast('Couldn’t update favorites. Please try again.', 'error')
+      return false
+    } finally {
+      pending.delete(key)
+      setPendingFavorites([...pending])
+    }
+  }, [toast, user])
+
   const toggleSaved = useCallback(
     async (listing, saved) => {
-      mutateFavorites((ids) => (saved ? [listing.dbId, ...ids.filter((id) => id !== listing.dbId)] : ids.filter((id) => id !== listing.dbId)))
       const result = await saveFavorite(listing.dbId, saved)
-      if (result.ok) mutateFavorites(() => result.data)
-      else {
-        reloadFavorites()
-        toast(result.error, 'error')
+      if (user?.id !== favoriteOwner.current) return false // account changed
+      if (!result.ok || !Array.isArray(result.data) || result.data.includes(listing.dbId) !== saved) {
+        toast(result.error || 'Couldn’t update favorites. Please try again.', 'error')
+        return false
       }
+      // Different listings can finish in either order. Only apply this write.
+      mutateFavorites((ids) => {
+        const others = ids.filter((id) => id !== listing.dbId)
+        return saved ? [listing.dbId, ...others] : others
+      })
+      return true
     },
-    [mutateFavorites, reloadFavorites, toast],
+    [mutateFavorites, toast, user],
   )
 
   // Opens the chat about a listing, starting it if needed. Resolves to { ok, id }.
@@ -805,7 +840,7 @@ export function DataProvider({ children }) {
     [sendContactMessage],
   )
 
-  const resetDemoData = useCallback(() => setState(seedState()), [])
+  const resetDemoData = useCallback(() => setState(hydrate({})), [])
 
   const value = useMemo(() => {
     const { listings, reservations, notifications, conversations, favorites, recentlyViewed, compare, preferences, activity, contactMessages } = state
@@ -849,6 +884,8 @@ export function DataProvider({ children }) {
     const incomingReservations = USE_API ? (incomingApi.data ?? []) : reservations.filter((item) => myListingIds.has(item.listingId))
     // Saved listings: MySQL ids from the API, shown for the listings that are still public.
     const appIdOf = new Map(publicListings.map((listing) => [listing.dbId, listing.id]))
+    const reloadKey = `reload/${userId}`
+    const favoriteKey = (listingId) => `${userId}/${listingId}`
     const myFavorites = USE_API ? (favoritesApi.data ?? []).map((id) => appIdOf.get(id)).filter(Boolean) : (favorites[userId] ?? [])
 
     // Each with its other person, its listing (if still shown), last message and unread count.
@@ -910,9 +947,10 @@ export function DataProvider({ children }) {
       notificationsError: notificationsApi.error,
       reloadNotifications: notificationsApi.reload,
       favorites: myFavorites,
-      favoritesReady: favoritesApi.ready,
+      favoritesReady: favoritesApi.ready && !pendingFavorites.includes(reloadKey),
       favoritesError: favoritesApi.error,
-      reloadFavorites: favoritesApi.reload,
+      reloadFavorites: () => runFavoriteAction(reloadKey, reloadFavorites),
+      isFavoritePending: (listingId) => pendingFavorites.includes(favoriteKey(listingId)),
       recentlyViewed: recentlyViewed[userId] ?? [],
       compare: myCompare.map((entry) => entry.listingId),
       comparedRoomIds: Object.fromEntries(myCompare.map(({ listingId, roomId }) => [listingId, roomId])),
@@ -931,7 +969,7 @@ export function DataProvider({ children }) {
       toggleFavorite: (listingId) => {
         if (!USE_API) return toggleFavorite(userId, listingId)
         const listing = publicListings.find((item) => item.id === listingId)
-        if (listing) toggleSaved(listing, !myFavorites.includes(listingId))
+        return listing && runFavoriteAction(favoriteKey(listingId), () => toggleSaved(listing, !myFavorites.includes(listingId)))
       },
       recordView: (listingId) => {
         recordView(compareKey, listingId)
@@ -986,6 +1024,9 @@ export function DataProvider({ children }) {
     incomingApi,
     requestsApi,
     favoritesApi,
+    pendingFavorites,
+    runFavoriteAction,
+    reloadFavorites,
     conversationsApi,
     notificationsApi,
     user,

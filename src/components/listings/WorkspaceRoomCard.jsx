@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, BedDouble, MapPin, Star } from 'lucide-react'
 import useBrowseState from '../../hooks/useBrowseState'
 import { useData } from '../../context/DataContext'
-import { useRoomPhotoTransition } from '../../hooks/useMotion'
+import { prefersReducedMotion, useRoomPhotoTransition } from '../../hooks/useMotion'
 import { availabilityOf, distanceKm, formatDate, formatDistance, formatPeso, GENDER_POLICIES, VSU_COORDS } from '../../data/mockData'
 import { listingRoomPath, openBedsLabel, previewRent } from '../../data/rooms'
 import { MonthlyRent } from '../dashboard/Collection'
@@ -36,7 +36,7 @@ export default function WorkspaceRoomCard({ listing, distanceText }) {
       <div className="workspace-room-body">
         <div className="tw:flex tw:items-center tw:justify-between tw:gap-3">
           <h2 className="tw:min-w-0 tw:m-0">
-            <Link state={browseState} to={to} viewTransition title={listing.name}>{listing.name}</Link>
+            <Link state={browseState} to={to} viewTransition={!prefersReducedMotion()} title={listing.name}>{listing.name}</Link>
           </h2>
           {rating.count > 0 && (
             <span className="workspace-rating" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
@@ -61,7 +61,7 @@ export default function WorkspaceRoomCard({ listing, distanceText }) {
         <footer>
           <MonthlyRent amount={rent > 0 ? formatPeso(rent) : null} />
           <CompareButton listing={listing} />
-          <Link className="ui-button ui-button-primary" viewTransition state={browseState} to={to} aria-label={`View ${listing.name}`}>View <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <Link className="ui-button ui-button-primary" viewTransition={!prefersReducedMotion()} state={browseState} to={to} aria-label={`View ${listing.name}`}>View <ArrowUpRight size={16} aria-hidden="true" /></Link>
         </footer>
       </div>
     </article>

@@ -1,5 +1,16 @@
 /* Deliberately small reset. Keep document spacing, native inputs and map tiles. */
 :root {
+  /* One spacing step is 4px at the default text size. */
+  --ui-step: .25rem;
+  --ui-card-padding: calc(4 * var(--ui-step));
+  --ui-body-size: 1rem;
+  --ui-label-size: .875rem;
+  --ui-card-size: 1.125rem;
+  --ui-price-size: 1.25rem;
+  --ui-section-size: clamp(1.375rem, 1.125rem + 1vw, 2rem);
+  --ui-page-size: clamp(1.625rem, 1.375rem + 1.25vw, 2.5rem);
+  --ui-focus-width: 3px;
+  --ui-focus-offset: 3px;
   --ui-body-bg: white;
   --ui-body-bg-rgb: 255, 255, 255;
   --ui-secondary-bg: #e9ecef;
@@ -11,14 +22,16 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font: 400 1rem/1.5 var(--ui-body-font-family);
+  font: 400 var(--ui-body-size)/1.5 var(--ui-body-font-family);
   color: var(--ink);
   text-align: left;
 }
 h1, h2, h3, h4, h5, h6, .ui-title-3, .ui-title-4, .ui-title-5, .ui-title-6 {
   margin: 0 0 .5rem;
   line-height: 1.2;
-  font-weight: 500;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 h1 { font-size: min(2.5rem, 1.375rem + 1.5vw); }
 h2 { font-size: min(2rem, 1.325rem + .9vw); }
@@ -50,3 +63,12 @@ table { border-collapse: collapse; }
 th { text-align: inherit; }
 summary { cursor: pointer; }
 [hidden] { display: none !important; }
+
+@media (min-width: 768px) {
+  :root { --ui-card-padding: calc(5 * var(--ui-step)); }
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-link-color);
+  outline-offset: var(--ui-focus-offset);
+}

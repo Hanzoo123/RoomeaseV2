@@ -20,15 +20,21 @@ export default function UserMenu({ role, onNavigate }) {
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event) => !menuRef.current?.contains(event.target) && setOpen(false)
+    const onFocus = (event) => {
+      if (!menuRef.current?.contains(event.target)) setOpen(false)
+    }
     const onKeyDown = (event) => {
       if (event.key !== 'Escape') return
+      event.preventDefault() // Close the account menu before its parent dialog.
       setOpen(false)
       menuRef.current?.querySelector('.workspace-account')?.focus()
     }
-    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('focusin', onFocus)
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('focusin', onFocus)
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [open])

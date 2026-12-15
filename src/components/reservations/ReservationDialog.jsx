@@ -26,7 +26,7 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
 
   async function decide(status) {
     setBusy(status)
-    const result = await onDecide(status, status === 'Declined' ? note.trim() : '')
+    const result = await onDecide(status, status === 'Declined' ? note.trim() : '').catch(() => null)
     setBusy(null)
     if (!result?.ok) {
       toast(result?.error ?? 'That didn’t save. Please try again.', 'error')
@@ -54,7 +54,7 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
             <button type="button" onClick={() => setDeclining(false)} disabled={Boolean(busy)} className="ui-button ui-button-secondary tw:me-auto">
               Back
             </button>
-            <button type="button" onClick={() => decide('Declined')} className="ui-button ui-button-danger" disabled={Boolean(busy)}>
+            <button type="button" aria-busy={busy === 'Declined'} onClick={() => decide('Declined')} className="ui-button ui-button-danger" disabled={Boolean(busy)}>
               {spinner('Declined')}
               Decline request
             </button>
@@ -70,7 +70,7 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
             <button type="button" onClick={() => setDeclining(true)} className="ui-button ui-button-danger-outline" disabled={Boolean(busy)}>
               Decline
             </button>
-            <button type="button" onClick={() => decide('Approved')} className="ui-button ui-button-primary" disabled={Boolean(busy)}>
+            <button type="button" aria-busy={busy === 'Approved'} onClick={() => decide('Approved')} className="ui-button ui-button-primary" disabled={Boolean(busy)}>
               {spinner('Approved')}
               Approve
             </button>
@@ -110,7 +110,7 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
           <p className="ui-small tw:font-medium tw:mb-2">Tell {reservation.boarder.split(' ')[0]} why (optional)</p>
           <div className="tw:flex tw:flex-wrap tw:gap-2 tw:mb-2" aria-label="Common reasons">
             {DECLINE_SUGGESTIONS.map((text) => (
-              <button key={text} type="button" className="ui-button ui-button-small ui-button-secondary tw:rounded-full" onClick={() => setNote(text)}>
+              <button key={text} type="button" className="ui-button ui-button-small ui-button-secondary tw:rounded-full" disabled={Boolean(busy)} onClick={() => setNote(text)}>
                 {text}
               </button>
             ))}
@@ -122,6 +122,7 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
             rows={2}
             maxLength={300}
             placeholder="A short, kind reason helps them look elsewhere sooner."
+            disabled={Boolean(busy)}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />

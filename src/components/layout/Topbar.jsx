@@ -7,7 +7,7 @@ import { ThemeToggle } from '../ui/feedback'
 
 const SEARCH_TARGET = { boarder: '/boarder/browse', landlord: '/landlord/listings' }
 
-export default function Topbar({ role, onMenu, menuButton }) {
+export default function Topbar({ role, onMenu, menuOpen }) {
   const navigate = useNavigate()
   const { counts } = useData()
   const [params] = useSearchParams()
@@ -38,15 +38,16 @@ export default function Topbar({ role, onMenu, menuButton }) {
   return (
     <header className="topbar tw:sticky tw:top-0 tw:z-[1020] tw:border-b">
       <div className="workspace-bar">
-        <button ref={menuButton} type="button" onClick={onMenu} aria-label="Open menu" className="icon-btn tw:lg:hidden">
+        <button aria-expanded={menuOpen} aria-haspopup="dialog" type="button" onClick={onMenu} aria-label="Open menu" className="icon-btn tw:lg:hidden">
           <Menu size={20} />
         </button>
 
-        <form role="search" onSubmit={handleSearch} className="input-icon tw:w-full topbar-search">
+        <form role="search" onSubmit={handleSearch} className="input-icon tw:min-w-0 tw:w-full topbar-search">
           <Search size={16} className="lead-icon" aria-hidden="true" />
           <input
             ref={search}
             type="search"
+            enterKeyHint="search"
             key={initialQuery}
             defaultValue={initialQuery}
             placeholder="Search"

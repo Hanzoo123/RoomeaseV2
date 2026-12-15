@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator'
@@ -42,12 +42,13 @@ export function StatCard({ icon: Icon, value, label, iconClassName, filled = fal
   )
 }
 
-export function WelcomeBanner({ title, subtitle, actionLabel, actionTo }) {
+export function WelcomeBanner({ label, tone, title, subtitle, actionLabel, actionTo }) {
   return (
-    <section className="ui-panel dashboard-welcome">
-      <div>
-        <h1 className="tw:mb-2">{title}</h1>
-        <p className="tw:text-muted tw:mb-0">{subtitle}</p>
+    <section className="ui-panel dashboard-welcome tw:wrap-anywhere">
+      <div className="tw:flex-[1_1_22rem]">
+        {label && <span className="tone-chip tw:mb-2" data-tone={tone}>{label}</span>}
+        <h1 className="ui-page-title tw:mb-2">{title}</h1>
+        {subtitle && <p className="tw:text-muted tw:mb-0">{subtitle}</p>}
       </div>
       <Link to={actionTo} className="ui-button ui-button-primary">
         {actionLabel}
@@ -89,13 +90,14 @@ export function StatusPill({ status }) {
 // a view-transition-name) only applies to a photo; the illustrations take no style.
 export function ListingImage({ listing, kind, className = '', style }) {
   const cover = listing.photos?.[0] ?? listing.photo
-  if (cover) {
-    return <img src={cover} alt={listing.name} className={className} style={{ objectFit: 'cover', ...style }} loading="lazy" />
+  const [failedCover, setFailedCover] = useState(null)
+  if (cover && cover !== failedCover) {
+    return <img src={cover} onError={() => setFailedCover(cover)} alt={listing.name} className={className} style={{ objectFit: 'cover', ...style }} loading="lazy" />
   }
   return kind === 'room' ? (
-    <RoomArt variant={listing.art.room} tone={toneOf(listing)} className={className} />
+    <RoomArt variant={listing.art?.room} tone={toneOf(listing)} className={className} />
   ) : (
-    <HouseArt variant={listing.art.house} tone={toneOf(listing)} className={className} />
+    <HouseArt variant={listing.art?.house} tone={toneOf(listing)} className={className} />
   )
 }
 
@@ -244,7 +246,7 @@ export function Tabs({ tabs, value, onChange, label }) {
               >
                 {tab.label}
                 {tab.count !== undefined && (
-                  <span className={`ui-tag tw:rounded-full ${active ? 'tw:bg-white/25' : 'ui-tint-secondary ui-ink-secondary'}`}>{tab.count}</span>
+                  <span className={`ui-tag tw:rounded-full ${active ? 'tw:bg-white tw:text-accent' : 'ui-tint-secondary ui-ink-secondary'}`}>{tab.count}</span>
                 )}
               </button>
             </li>
