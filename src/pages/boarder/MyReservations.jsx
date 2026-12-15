@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarX, LoaderCircle, MessageCircle, Phone } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { useLingering } from '../../hooks/useMotion'
 import { rentLabel } from '../../data/mockData'
-import { awaitingMoveIn, moveInMessage, reservationAnchor } from '../../data/reservations'
+import { awaitingMoveIn, isCurrentStay, moveInMessage, reservationAnchor } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import { EmptyState, ListingImage, Modal, PageHeader, Tabs } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
@@ -17,6 +17,7 @@ export default function MyReservations() {
   const { user } = useAuth()
   const { myReservations, myReservationsReady, listingById, ownerOf, setReservationStatus, conversations, startConversation } = useData()
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const [tab, setTab] = useState('All')
   const [cancelling, setCancelling] = useState(null)
   const [cancelDialog, cancelLeaving] = useLingering(cancelling)
@@ -80,7 +81,7 @@ export default function MyReservations() {
           const conversation = conversations.find((item) => item.listingId === reservation.listingId)
           const canMessage = Boolean(conversation || (listing && !listing.removed))
           return (
-            <article key={reservation.id} id={reservationAnchor(reservation.id)} className="ui-panel reservation-record">
+            <article key={reservation.id} id={reservationAnchor(reservation.id)} aria-current={hash === `#${reservationAnchor(reservation.id)}` ? 'location' : undefined} className="ui-panel reservation-record tw:wrap-anywhere">
               <div className="ui-panel-body tw:p-4 tw:lg:p-6 tw:flex tw:flex-col tw:sm:flex-row tw:gap-4">
                 {listing && (
                   <div className="thumb thumb-md bg-page">
@@ -100,11 +101,11 @@ export default function MyReservations() {
                     )}
                   </ReservationReceipt>
                   <div className="tw:flex tw:flex-wrap tw:gap-2 tw:mt-4">
-                    {reservation.status === 'Approved' && reservation.stayStatus !== 'moved_out' && (
+                    {isCurrentStay(reservation) && (
                       <>
-                        <Link className="ui-button ui-button-outline" to="/boarder/my-room">My Room</Link>
+                        <Link className="ui-button ui-button-outline" to={`/boarder/my-room#${reservationAnchor(reservation.id)}`}>My Room</Link>
                         {canMessage && (
-                          <button type="button" className="ui-button ui-button-primary" disabled={messagingId !== null} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
+                          <button type="button" className="ui-button ui-button-primary" disabled={messagingId !== null} aria-busy={messagingId === reservation.id} onClick={() => messageLandlord(reservation, listing, owner, conversation)}>
                             {messagingId === reservation.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
                             {awaitingMoveIn(reservation) ? 'Arrange move-in' : 'Message landlord'}
                           </button>
@@ -146,7 +147,7 @@ export default function MyReservations() {
               <button type="button" onClick={() => setCancelling(null)} className="ui-button ui-button-secondary" disabled={busy}>
                 Keep request
               </button>
-              <button type="button" onClick={confirmCancel} className="ui-button ui-button-danger" disabled={busy}>
+              <button type="button" onClick={confirmCancel} className="ui-button ui-button-danger" disabled={busy} aria-busy={busy}>
                 {busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
                 Cancel request
               </button>

@@ -104,15 +104,10 @@ export default function Notifications() {
               <li key={item.id} data-leaving={leaving.has(item.id) || undefined} className={`ui-list-row notif-row tw:p-0 ${item.read ? '' : 'ui-tint-primary'}`}>
                 <div className="notif-clip">
                   <div className="notif-inner tw:flex tw:items-start tw:gap-4 tw:px-4 tw:sm:px-6 tw:py-4">
-                    <span
-                      className={`tw:rounded-[50%] tw:shrink-0 tw:mt-2 ${item.read ? '' : 'tw:bg-accent'}`}
-                      style={{ width: '0.625rem', height: '0.625rem' }}
-                      aria-hidden="true"
-                    />
                     <button type="button" onClick={() => open(item)} className="ui-button ui-button-link tw:block tw:text-start tw:no-underline tw:text-ink tw:p-0 tw:grow" style={{ minWidth: 0 }}>
                       <span className={`tw:block ui-small ${item.read ? 'tw:font-medium' : 'tw:font-semibold'}`}>
                         {item.title}
-                        {!item.read && <span className="tw:sr-only"> (unread)</span>}
+                        {!item.read && <span className="tw:ms-2 text-xs tw:text-action">Unread</span>}
                       </span>
                       <span className="tw:block ui-small tw:text-muted">{item.body}</span>
                       <span className="tw:block text-xs tw:text-muted tw:mt-1">{formatDateTime(item.date)}</span>

@@ -145,7 +145,11 @@ body.modal-open { overflow: hidden; }
 }
 
 .ui-toast + .ui-toast { margin-top: 1rem; }
-.ui-toast-body { @apply tw:p-3; overflow-wrap: anywhere; }
+.ui-toast-body { @apply tw:flex-1 tw:min-w-0 tw:p-3; overflow-wrap: anywhere; }
+
+.ui-toast .ui-dismiss {
+  @apply tw:m-0 tw:box-border tw:size-11;
+}
 
 .ui-skeleton {
   @apply tw:inline-block tw:align-middle tw:bg-current tw:opacity-50 tw:cursor-wait;

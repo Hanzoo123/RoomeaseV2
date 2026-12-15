@@ -1,10 +1,10 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BedDouble, ChevronLeft, ChevronRight, MapPin, Quote, Star } from 'lucide-react'
-import { distanceKm, formatDistance, formatPeso, VSU_COORDS } from '../../data/mockData'
+import { ArrowRight, BedDouble, ChevronLeft, ChevronRight, MapPin, Quote } from 'lucide-react'
+import { distanceKm, formatDistance, VSU_COORDS } from '../../data/mockData'
 import { listingRoomPath, openBedsLabel } from '../../data/rooms'
-import { useRoomPhotoTransition } from '../../hooks/useMotion'
-import { FavoriteButton } from '../listings/RoomCard'
+import { prefersReducedMotion, useRoomPhotoTransition } from '../../hooks/useMotion'
+import { CardHeading, FavoriteButton, MonthlyRent } from '../listings/RoomCard'
 import { useData } from '../../context/DataContext'
 import { Stars } from '../reviews/Stars'
 import { ListingImage } from '../ui'
@@ -17,7 +17,7 @@ function FeaturedCard({ listing, rating }) {
   const distance = listing.coords && formatDistance(distanceKm(listing.coords, VSU_COORDS))
   return (
     <article className="featured-card tw:relative tw:min-w-0 tw:rounded-[1.25rem] tw:border">
-      <Link viewTransition to={listingRoomPath(path, room)}>
+      <Link viewTransition={!prefersReducedMotion()} to={listingRoomPath(path, room)}>
         <div className="featured-cover tw:relative tw:overflow-hidden tw:aspect-[1.8]">
           <div className="featured-image" style={transition} aria-hidden="true">
             <ListingImage listing={listing} kind="room" />
@@ -25,21 +25,13 @@ function FeaturedCard({ listing, rating }) {
           <span className="featured-availability">{openBedsLabel(room.freeSlots)}</span>
         </div>
         <div className="featured-info tw:flex tw:flex-1 tw:flex-col">
-          <div>
-            <h3>{listing.name}</h3>
-            {rating.count > 0 && (
-              <span className="featured-rating tw:inline-flex tw:items-center tw:gap-1 tw:font-semibold tw:text-ink">
-                <Star size={15} fill="currentColor" aria-hidden="true" />
-                <span className="tw:sr-only">Rated </span>{rating.average.toFixed(1)}
-                <span className="tw:sr-only"> out of 5 from </span>
-                <span>({rating.count}<span className="tw:sr-only"> reviews</span>)</span>
-              </span>
-            )}
+          <CardHeading rating={rating}>{listing.name}</CardHeading>
+          <div className="list-card-facts">
+            <p><MapPin size={16} aria-hidden="true" />{listing.area || listing.city}{distance && ` · ${distance} from VSU`}</p>
+            <p><BedDouble size={16} aria-hidden="true" />{[room.name, room.type].filter(Boolean).join(' · ')}</p>
           </div>
-          <p><MapPin size={16} aria-hidden="true" />{listing.area || listing.city}{distance && ` · ${distance} from VSU`}</p>
-          <p><BedDouble size={16} aria-hidden="true" />{room.type}</p>
-          <div className="featured-price tw:mt-auto tw:items-center tw:border-t tw:pt-3.5">
-            {room.rent > 0 ? <span><strong>{formatPeso(room.rent)}</strong> / month</span> : 'Ask about rent'}
+          <div className="featured-price tw:mt-auto tw:flex tw:items-center tw:justify-between tw:gap-2 tw:border-t tw:pt-3">
+            <MonthlyRent room={room} />
             <ArrowRight size={19} aria-hidden="true" />
           </div>
         </div>
@@ -157,7 +149,7 @@ export default function FeaturedRooms({ listings, ratingOf }) {
     <section id="rooms" className="home-block ui-wrap featured-rooms" aria-labelledby="featured-heading">
       <div className="home-heading reveal">
         <h2 id="featured-heading">{rated ? 'Top-rated houses' : 'Available now'}</h2>
-        <Link viewTransition to="/rooms?available=1&sort=rating#room-results">View all <ArrowRight size={18} /></Link>
+        <Link viewTransition={!prefersReducedMotion()} to="/rooms?available=1&sort=rating#room-results">View all <ArrowRight size={18} /></Link>
       </div>
       <FeaturedList listings={picks} ratingOf={ratingOf} />
     </section>

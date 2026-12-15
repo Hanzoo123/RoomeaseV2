@@ -31,13 +31,13 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --color-action: rgb(var(--ui-primary-rgb));
+  --color-action: var(--ui-link-color);
   --color-line: var(--line);
   --color-page: var(--page);
   --color-surface: var(--ui-body-bg);
-  --color-success: var(--ui-success);
-  --color-danger: var(--ui-danger);
-  --color-warning: var(--ui-warning);
+  --color-success: var(--ui-success-text-emphasis);
+  --color-danger: var(--ui-form-invalid-border-color);
+  --color-warning: var(--rating-ink);
 }
 
 @utility gutter-* {
@@ -62,6 +62,16 @@
     @apply tw:w-full tw:max-w-full tw:shrink-0;
     padding-inline: calc(.5 * var(--gx));
     margin-top: var(--gy);
+  }
+
+  .ui-page-title { font-size: var(--ui-page-size); letter-spacing: -.025em; }
+  .ui-card-title { font-size: var(--ui-card-size); font-weight: 650; line-height: 1.3; }
+  .ui-price {
+    font-size: var(--ui-price-size);
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 
   .ui-media { @apply tw:relative tw:w-full tw:aspect-[8/5]; }

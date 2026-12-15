@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../../hooks/useMotion'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, BedDouble, GraduationCap, Link2, MapPin } from 'lucide-react'
 import { publicUrl } from '../../config/base'
@@ -29,7 +30,7 @@ export function ListingHeader({ listing, room, freeBeds }) {
   return (
     <header className="room-details-header">
       <div className="detail-actions">
-        <Link viewTransition to={back} state={backState} className="room-details-back">
+        <Link viewTransition={!prefersReducedMotion()} to={back} state={backState} className="room-details-back">
           <ArrowLeft size={18} aria-hidden="true" />
           <span>{room ? listing.name : paths.isPublic ? 'All houses' : 'Browse rooms'}</span>
         </Link>

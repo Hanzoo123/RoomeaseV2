@@ -14,6 +14,7 @@ export const RECHECK_MS = 60 * 1000
 export default function usePolled(key, fetcher, interval = RECHECK_MS) {
   const [state, setState] = useState({ key: null, ready: false, error: null, data: null })
   const keyRef = useRef(key)
+  const writeVersion = useRef(0)
   useEffect(() => {
     keyRef.current = key
   }, [key])
@@ -21,10 +22,14 @@ export default function usePolled(key, fetcher, interval = RECHECK_MS) {
   const reload = useCallback(async () => {
     const current = keyRef.current
     if (!current) return
+    // A delayed poll must not undo a write confirmed while it was in flight.
+    const version = writeVersion.current
     const result = await fetcher()
     if (keyRef.current !== current) return
+    const superseded = version !== writeVersion.current
     setState((previous) => {
       const base = previous.key === current ? previous : { key: current, ready: false, error: null, data: null }
+      if (superseded && base.data) return base
       if (!result.ok) return { ...base, ready: true, error: base.data ? null : result.error }
       if (base.ready && JSON.stringify(base.data) === JSON.stringify(result.data)) return base.error ? { ...base, error: null } : base
       return { key: current, ready: true, error: null, data: result.data }
@@ -47,12 +52,14 @@ export default function usePolled(key, fetcher, interval = RECHECK_MS) {
   }, [key, reload, interval])
 
   const mutate = useCallback(
-    (recipe) =>
+    (recipe) => {
+      writeVersion.current += 1
       setState((previous) => {
         if (previous.key !== keyRef.current || !previous.data) return previous
         const data = recipe(previous.data)
         return data === previous.data ? previous : { ...previous, data }
-      }),
+      })
+    },
     [],
   )
 

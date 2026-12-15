@@ -43,7 +43,7 @@
   text-overflow: ellipsis;
   overflow: hidden;
   pointer-events: none;
-  color: color-mix(in srgb, var(--ink) 64%, var(--site-surface));
+  color: var(--muted);
 }
 .hs-query input:not(:placeholder-shown) + span { visibility: hidden; }
 .hero-search button {
@@ -60,7 +60,7 @@
   font-size: .9rem;
   transition: background .2s, transform .2s;
 }
-.hero-search button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hero-search button:focus-visible { outline: 2px solid var(--control); outline-offset: 1px; }
 .hs-filter { position: relative; }
 .hs-filter svg { color: var(--control); flex-shrink: 0; }
 .hero-search .hs-trigger { padding: 0 12px; }
@@ -184,7 +184,7 @@
 
 .landing .hero-search {
   margin-top: 2rem;
-  border-color: transparent;
+  border-color: var(--control-line);
   box-shadow: 0 8px 24px #00133430;
 }
 .landing .hs-query { font-size: 1rem; }

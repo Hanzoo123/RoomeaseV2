@@ -12,13 +12,13 @@ import useMyLocation from '../../components/map/useMyLocation'
 import PhotoGallery from '../../components/listings/PhotoGallery'
 import LivingHere, { IncludedUtilities } from '../../components/listings/LivingHere'
 import { FeatureList } from '../../components/listings/RoomCard'
-import { MoveInCost } from '../../components/listings/RuleChips'
+import RoomCostLines from '../../components/listings/RoomCostLines'
 import ReviewsSection from '../../components/reviews/ReviewsSection'
-import RoomDirectory from '../../components/listings/RoomDirectory'
+import RoomDirectory, { RoomStatus } from '../../components/listings/RoomDirectory'
 import RoomProfile from './RoomProfile'
 import useListingRooms from '../../components/listings/useListingRooms'
 import { freeSlotsOf, lowestAvailableRoom, reservationRoom } from '../../data/rooms'
-import { activeReservationFor, awaitingMoveIn, latestMoveIn, manilaDate, moveInMessage, reservationLink } from '../../data/reservations'
+import { activeReservationFor, awaitingMoveIn, latestMoveIn, manilaDate, moveInError, moveInMessage, reservationLink } from '../../data/reservations'
 import ReservationReceipt from '../../components/reservations/ReservationReceipt'
 import Avatar from '../../components/ui/Avatar'
 import CopyButton from '../../components/ui/CopyButton'
@@ -63,42 +63,72 @@ function SignInToReserve({ unavailable }) {
   )
 }
 
-function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, active, requestedRoomId, fixedRoom }) {
-  const { user } = useAuth()
+function BookingQuote({ room, fixedRoom, listing, hasSelection, rooms }) {
   const paths = useSitePaths()
   const { state } = useLocation()
+  const unavailable = !room || !freeSlotsOf(room)
+  let reason = ''
+  if (unavailable) {
+    if (room) reason = room.isOpen ? 'All beds in this room are taken.' : 'The landlord has paused requests for this room.'
+    else if (hasSelection) reason = 'The selected room is no longer listed.'
+    else if (!rooms.length) reason = 'The landlord hasn’t listed any rooms yet.'
+    else if (rooms.every((item) => !item.isOpen)) reason = 'The landlord has paused requests for all rooms.'
+    else reason = 'There are no open beds at this property.'
+  }
+
+  return (
+    <div className="booking-quote" aria-live="polite">
+      {room && (
+        <>
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2">
+            <strong>{room.name}</strong>
+            <RoomStatus room={room} />
+          </div>
+          <p className="ui-small tw:text-muted tw:my-1">
+            <strong className="ui-price tw:text-ink">{formatPeso(room.rent)}</strong> / month
+          </p>
+          <RoomCostLines room={room} />
+        </>
+      )}
+      {reason && <p className="ui-small tw:font-medium tw:mb-1">{reason}</p>}
+      {fixedRoom ? (
+        unavailable ? <Link to={{ pathname: paths.room(listing.id), search: state?.houseSearch, hash: '#rooms' }} state={state}>See other rooms</Link>
+          : <SectionLink section="costs">See utilities and bills</SectionLink>
+      ) : <SectionLink section="rooms">View all rooms</SectionLink>}
+    </div>
+  )
+}
+
+function BookingCard({ listing, rooms, owner, onMessage, headingRef, active, requestedRoomId, fixedRoom }) {
+  const { user } = useAuth()
   const arrangeArrival = awaitingMoveIn(active)
-  const isFull = freeBeds === 0
   const isBoarder = user?.role === 'boarder'
-  const { myReservationsReady } = useData()
-  const [roomId, setRoomId] = useState('')
-  const featured = fixedRoom ?? reservationRoom(rooms.rooms, roomId || requestedRoomId)
-  const unavailable = isFull || !featured
+  const { myReservationsReady, myReservationsError } = useData()
+  const [roomId, setRoomId] = useState(requestedRoomId)
+  // Keep a linked full or paused room visible without turning it into a requestable room.
+  const room = reservationRoom(rooms.rooms, roomId)
+  const selected = room ?? rooms.rooms.find((item) => String(item.id) === roomId)
+  const quote = <BookingQuote room={selected} fixedRoom={fixedRoom} listing={listing} hasSelection={Boolean(roomId)} rooms={rooms.rooms} />
 
   return (
     <aside className="room-details-booking">
       <section className="ui-panel room-details-booking-card" id="reservation" aria-labelledby="booking-heading">
         <div className="ui-panel-body">
-          <h2 ref={headingRef} id="booking-heading" className="ui-title-5" tabIndex={-1}><CalendarCheck size={21} aria-hidden="true" />{active ? 'Your reservation' : isFull ? 'No open beds' : 'Request a room'}</h2>
-          {!active && (
-            <>
-              {featured && <p className="ui-small tw:text-muted tw:mb-1">
-                <span className="tw:text-[min(1.75rem,1.3rem+0.6vw)] tw:font-bold tw:text-ink">{formatPeso(featured.rent)}</span> / month
-              </p>}
-              {!fixedRoom && !isBoarder && featured && moveInTotal(featured) != null && <MoveInCost room={featured} detailed className="tw:mb-2" />}
-              <p className="ui-small tw:text-muted tw:mb-4">
-                {fixedRoom && isFull ? (
-                  <Link to={{ pathname: paths.room(listing.id), search: state?.houseSearch, hash: '#rooms' }} state={state}>See other rooms</Link>
-                ) : fixedRoom ? <SectionLink section="costs">See move-in costs</SectionLink> : (
-                  <SectionLink section="rooms">{featured ? featured.name + ' · View all rooms' : 'Check room availability'}</SectionLink>
-                )}
-              </p>
-            </>
-          )}
-          {isBoarder ? (
-            <ReservePanel roomId={roomId} setRoomId={setRoomId} listing={listing} rooms={rooms} active={active} requestedRoomId={requestedRoomId} />
+          <h2 ref={headingRef} id="booking-heading" className="ui-title-5 tw:mb-4" tabIndex={-1}>
+            <CalendarCheck size={21} aria-hidden="true" />
+            {active ? 'Your reservation' : room ? 'Request a room' : 'Room availability'}
+          </h2>
+          {!active && rooms.loading ? (
+            <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading rooms"><span className="ui-skeleton tw:w-full" /></div>
+          ) : !active && rooms.error ? (
+            <Notice tone="error">{rooms.error} <button type="button" className="ui-button ui-button-link" onClick={rooms.retry}>Try again</button></Notice>
+          ) : isBoarder ? (
+            <ReservePanel room={room} setRoomId={setRoomId} listing={listing} rooms={rooms} active={active}>{quote}</ReservePanel>
           ) : (
-            <SignInToReserve unavailable={unavailable} />
+            <div className="tw:flex tw:flex-col tw:gap-4">
+              {quote}
+              <SignInToReserve unavailable={!room} />
+            </div>
           )}
 
           <div className="booking-contact">
@@ -124,16 +154,16 @@ function BookingCard({ listing, rooms, owner, freeBeds, onMessage, headingRef, a
           </div>
         </div>
       </section>
-      {(!user || (isBoarder && myReservationsReady)) && (
-        <MobileReservationBar headingRef={headingRef} availableRent={unavailable ? null : featured.rent} active={active} exact={Boolean(fixedRoom || roomId || requestedRoomId)} />
+      {(!user || (isBoarder && myReservationsReady && !myReservationsError)) && (
+        <MobileReservationBar headingRef={headingRef} room={room} active={active} exact={Boolean(roomId)} />
       )}
     </aside>
   )
 }
 
 // A boarder's request for one of the rooms with a free bed, or their request in progress.
-function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoomId }) {
-  const { myReservationsReady, createReservation, setReservationStatus } = useData()
+function ReservePanel({ room, setRoomId, listing, rooms, active, children }) {
+  const { myReservationsReady, myReservationsError, reloadMyReservations, createReservation, setReservationStatus } = useData()
   const [moveIn, setMoveIn] = useState('')
   const [todayIso, setTodayIso] = useState(manilaDate)
   useEffect(() => {
@@ -158,7 +188,13 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const openRooms = rooms.rooms.filter((room) => freeSlotsOf(room) > 0)
-  const room = reservationRoom(openRooms, roomId || requestedRoomId)
+  const [dateError, setDateError] = useState('')
+  const dateField = useRef(null)
+  const sending = useRef(false)
+
+  useEffect(() => {
+    if (dateError) dateField.current?.focus()
+  }, [dateError])
 
   // Keep the quote the boarder saw while filling out the form, even across catalog refreshes.
   const [quote, setQuote] = useState(null)
@@ -166,31 +202,49 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (!room) return setError('Choose a room.')
-    if (changed) return
-    if (!moveIn) return setError('Choose your preferred move-in date.')
-    const today = manilaDate()
-    if (moveIn < today) return setError('The move-in date can’t be in the past.')
-    if (moveIn > latestMoveIn(today)) return setError('Choose a date within the next year.')
-    setBusy(true)
-    const result = await createReservation({ listing, room, moveIn, message: message.trim() })
-    setBusy(false)
-    if (result.code === 'terms_changed') {
-      setQuote(room)
-      rooms.retry?.()
-    }
-    if (!result.ok) return setError(result.fields?.moveIn ?? result.error)
-    setQuote(null)
+    if (sending.current || !room || changed || active) return
     setError('')
-    setMessage('')
-    toast('Reservation request sent! You’ll be notified when the landlord responds.')
+    const invalid = moveInError(moveIn)
+    if (invalid) {
+      setDateError(invalid)
+      dateField.current?.focus()
+      return
+    }
+    sending.current = true
+    setBusy(true)
+    try {
+      const result = await createReservation({ listing, room, moveIn, message: message.trim() })
+      if (result.code === 'terms_changed') {
+        setQuote(room)
+        rooms.retry?.()
+      }
+      if (result.fields?.moveIn) return setDateError(result.fields.moveIn)
+      if (!result.ok) return setError(result.error || 'Couldn’t send the request. Try again.')
+      setQuote(null)
+      setMessage('')
+      toast('Reservation request sent! You’ll be notified when the landlord responds.')
+    } catch {
+      setError('Couldn’t confirm your request. Check My Reservations before trying again.')
+      reloadMyReservations()
+    } finally {
+      sending.current = false
+      setBusy(false)
+    }
   }
 
   async function cancel() {
+    if (sending.current) return
+    sending.current = true
     setBusy(true)
-    const result = await setReservationStatus(active, 'Cancelled')
-    setBusy(false)
-    toast(result.ok ? 'Reservation request cancelled.' : result.error, result.ok ? 'info' : 'error')
+    try {
+      const result = await setReservationStatus(active, 'Cancelled')
+      toast(result.ok ? 'Reservation request cancelled.' : result.error, result.ok ? 'info' : 'error')
+    } catch {
+      toast('Couldn’t cancel the request. Try again.', 'error')
+    } finally {
+      sending.current = false
+      setBusy(false)
+    }
   }
 
   return (
@@ -206,41 +260,57 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
             View my reservations
           </Link>
           {active.status === 'Pending' && (
-            <button type="button" onClick={cancel} className="ui-button ui-button-danger-outline tw:w-full" disabled={busy}>
-              Cancel request
+            <button type="button" onClick={cancel} className="ui-button ui-button-danger-outline tw:w-full" disabled={busy} aria-busy={busy}>
+              {busy ? 'Cancelling…' : 'Cancel request'}
             </button>
           )}
         </div>
-      ) : rooms.loading || !myReservationsReady ? (
+      ) : !myReservationsReady ? (
         <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading reservation options">
           <span className="ui-skeleton tw:w-full tw:rounded-xl" />
         </div>
-      ) : rooms.error ? (
-        <p className="ui-small tw:text-muted tw:mb-0">{rooms.error}</p>
-      ) : !openRooms.length ? null : (
+      ) : myReservationsError ? (
+        <Notice tone="error">Couldn’t check your existing reservations. <button type="button" className="ui-button ui-button-link" onClick={reloadMyReservations}>Try again</button></Notice>
+      ) : !openRooms.length ? children : (
         <form onSubmit={handleSubmit} onChange={(event) => { if (event.target.id !== 'room' && !quote && room) setQuote(room) }} noValidate className="tw:flex tw:flex-col tw:gap-4">
-          {!room && <Notice tone="error">The selected room is no longer available. Choose another room to continue.</Notice>}
-          <SelectField id="room" label="Room" value={room ? String(room.id) : ''} onChange={(event) => {
-            setRoomId(event.target.value)
-            setQuote(reservationRoom(openRooms, event.target.value))
-            setError('')
-          }}>
-            {!room && <option value="" disabled>Choose another room</option>}
-            {openRooms.map((item) => {
-              const free = freeSlotsOf(item)
-              return (
+          {(openRooms.length > 1 || !room) && (
+            <SelectField id="room" label="Room" disabled={busy} value={room ? String(room.id) : ''} onChange={(event) => {
+              setRoomId(event.target.value)
+              setQuote(reservationRoom(openRooms, event.target.value))
+              setError('')
+            }}>
+              {!room && <option value="" disabled>Choose another room</option>}
+              {openRooms.map((item) => (
                 <option key={item.id} value={String(item.id)}>
-                  {item.name} · {item.type} · {formatPeso(item.rent)} · {free} free {free === 1 ? 'bed' : 'beds'}
+                  {item.name} · {item.type} · {formatPeso(item.rent)}
                 </option>
-              )
-            })}
-          </SelectField>
-          {room && <MoveInCost room={room} detailed={Boolean(room.moveInCosts && Object.values(room.moveInCosts).some(Number.isFinite))} className="ui-small" />}
-          <TextField id="move-in" label="Preferred move-in date" type="date" min={todayIso} max={latestMoveIn(todayIso)} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} />
+              ))}
+            </SelectField>
+          )}
+          {children}
+          <TextField
+            id="move-in"
+            label="Preferred move-in date"
+            ref={dateField}
+            type="date"
+            min={todayIso}
+            max={latestMoveIn(todayIso)}
+            required
+            disabled={busy || !room}
+            error={dateError}
+            value={moveIn}
+            onChange={(event) => {
+              setMoveIn(event.target.value)
+              setDateError('')
+              setError('')
+            }}
+          />
           <TextArea
             id="message"
             label="Message to landlord (optional)"
-            placeholder="Introduce yourself, e.g. school, course and how long you plan to stay."
+            placeholder="Introduce yourself and share how long you plan to stay."
+            disabled={busy || !room}
+            rows={2}
             maxLength={500}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
@@ -251,7 +321,7 @@ function ReservePanel({ roomId, setRoomId, listing, rooms, active, requestedRoom
               <button type="button" className="ui-button ui-button-small ui-button-contrast" onClick={() => { setQuote(room); setError('') }}>Accept updated terms</button>
             </div>
           ) : error && <Notice tone="error">{error}</Notice>}
-          <button type="submit" className="ui-button ui-button-primary tw:w-full" disabled={busy || !room || changed}>
+          <button type="submit" className="ui-button ui-button-primary tw:w-full" aria-busy={busy} disabled={busy || !room || Boolean(changed)}>
             {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
             {busy ? 'Sending…' : 'Request reservation'}
           </button>
@@ -469,7 +539,7 @@ export default function RoomDetails() {
     const room = rooms.rooms.find((item) => String(item.id) === roomId)
     if (!room) return <StatusPage status={404} embedded heading="Room unavailable" message="Check the other rooms at this boarding house." action={<Link className="ui-button ui-button-primary" to={`${paths.room(listing.id)}#rooms`}>View rooms</Link>} />
     return <RoomProfile listing={listing} room={room} onAsk={messageLandlord}>
-      <BookingCard key={room.id} listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room} freeBeds={freeSlotsOf(room)}
+      <BookingCard key={room.id} listing={listing} rooms={{ ...rooms, rooms: [room] }} fixedRoom={room}
         owner={owner} onMessage={active ? messageLandlord : (draft) => messageLandlord(draft ?? `Hi, I’d like to ask about ${room.name} at ${listing.name}.`)}
         headingRef={bookingHeading} active={active} requestedRoomId={roomId} />
     </RoomProfile>
@@ -499,7 +569,6 @@ export default function RoomDetails() {
           key={JSON.stringify([listing.id, requestedRoomId])}
           listing={listing}
           rooms={rooms}
-          freeBeds={freeBeds}
           owner={owner}
           onMessage={messageLandlord}
           headingRef={bookingHeading}

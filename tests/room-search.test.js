@@ -1,3 +1,4 @@
+import { recommendRooms } from '../src/data/insights.js'
 import { latestMoveIn } from '../src/data/reservations.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -30,7 +31,7 @@ test('the cheapest matching room respects a minimum rent and a full room is show
   const full = matchListingRooms(mixedHouse, { max: 3000, roomType: 'Single Room' })
   assert.equal(full.searchRoom.id, 1)
   assert.equal(full.matchingOpenRooms, 0)
-  assert.equal(listingRoomPath('/rooms/baybay', full.searchRoom), '/rooms/baybay')
+  assert.equal(listingRoomPath('/rooms/baybay', full.searchRoom), '/rooms/baybay?room=1')
 })
 
 test('the offline demo uses the same room model and defaults to a room with a bed', () => {
@@ -94,4 +95,25 @@ test('a requested room never falls back to a different bed after it closes or di
 test('move-in requests are limited to one calendar year from the Manila date', () => {
   assert.equal(latestMoveIn('2026-12-13'), '2027-12-13')
   assert.equal(latestMoveIn('2028-02-29'), '2029-03-01')
+})
+
+test('search, map and recommendations advertise the same open bed and exclude a cheaper full room', () => {
+  const house = {
+    id: 'cedar', name: 'Cedar', coords: [10.7, 124.8], price: 2000, roomOptions: [
+      { id: 'full', rent: 2000, freeSlots: 0 },
+      { id: 'west/3', rent: 3000, freeSlots: 1 },
+    ],
+  }
+  const picks = recommendRooms({
+    listings: [house], favorites: [house.id], reservations: [], recentlyViewed: [], ratingOf: () => ({ count: 0 }),
+  })
+  assert.equal(picks.anchor, 3000)
+  const [{ listing }] = picks.items
+  assert.equal(listing.searchRoom.id, 'west/3')
+  for (const view of ['grid', 'map']) {
+    const { results } = searchListings([house], new URLSearchParams({ max: '3000', view }))
+    assert.equal(results[0].searchRoom.rent, 3000)
+    assert.equal(listingRoomPath('/rooms/cedar', results[0].searchRoom), '/rooms/cedar?room=west%2F3')
+  }
+  assert.equal(listingRoomPath('/rooms/cedar', null), '/rooms/cedar')
 })
