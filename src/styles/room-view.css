@@ -81,6 +81,28 @@
 .listing-site .room-details .room-details-booking-card { box-shadow: 0 8px 32px rgb(17 48 97 / 7%); }
 .room-details-booking-card h2:focus:not(:focus-visible) { outline: none; }
 .room-details .ui-button { white-space: normal; }
+.room-details-booking, .room-details-booking-card form > div { min-width: 0; }
+.booking-quote {
+  background: var(--listing-tint);
+  border-radius: .875rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+}
+.booking-quote .ui-price { font-size: 1.5rem; }
+.booking-quote .cost-lines { margin: .5rem 0; }
+.booking-quote .cost-lines > div { padding: .25rem 0; font-size: .875rem; }
+.booking-quote .cost-lines > div:last-child { margin-top: .5rem; padding-top: .75rem; }
+.booking-quote .cost-lines > div:last-child dd { font-size: 1rem; }
+.booking-quote > a { font-weight: 600; text-underline-offset: 3px; }
+.mobile-reservation-bar .ui-price { font-size: 1rem; }
+.mobile-reservation-bar p { min-width: 0; overflow-wrap: anywhere; }
+.mobile-reservation-bar p > span:last-child {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .room-details-utilities li > span { line-height: 1.65; }
 
 /* Directory filters and room list */
@@ -202,6 +224,7 @@ body:has(.room-comparison[open]) { overflow: hidden; }
 .cost-lines { margin: 1rem 0 .5rem; font-variant-numeric: tabular-nums; }
 .cost-lines > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: .5rem;
   padding: .65rem 0;
@@ -222,6 +245,10 @@ body:has(.room-comparison[open]) { overflow: hidden; }
 @media (max-width: 991.98px) {
   .room-details-booking { order: 1; }
   .room-details-booking-card { scroll-margin-bottom: 5rem; }
+  .room-details-booking-card :is(input, textarea, select, button, a) {
+    scroll-margin-block: calc(var(--listing-sticky-offset) + 1rem) 5rem;
+  }
+  .listing-site .mobile-reservation-bar .ui-button-primary { max-width: 56%; white-space: normal; }
 }
 @media (max-width: 575.98px) {
   .room-details-back, .detail-meta { font-size: .8rem; }
@@ -252,13 +279,13 @@ body:has(.room-comparison[open]) { overflow: hidden; }
 }
 @media (max-width: 359.98px) {
   .listing-site .mobile-reservation-bar .ui-button-primary { font-size: .85rem; padding-inline: .625rem; }
-  .mobile-reservation-bar p > span:last-child { display: block; }
+  .mobile-reservation-bar .ui-button svg { display: none; }
   .detail-actions .ui-button-small svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .room-details-nav a::after, .directory-main > svg { transition: transform .24s ease; }
   .directory-row { transition: border-color .2s, background-color .2s, box-shadow .2s; }
-  .room-details-header, .picked-rooms, .directory-row, .mobile-reservation-bar,
+  .room-details-header, .picked-rooms, .directory-row,
   .room-comparison[open] { animation: details-enter .32s cubic-bezier(.2,.75,.2,1) backwards; }
   .directory-row:nth-child(2) { animation-delay: 40ms; }
   .directory-row:nth-child(3) { animation-delay: 80ms; }

@@ -8,6 +8,15 @@ export function latestMoveIn(today = manilaDate()) {
   return date.toISOString().slice(0, 10)
 }
 
+// Compare canonical local dates, including the inclusive endpoints used by the API.
+export function moveInError(moveIn, today = manilaDate()) {
+  const date = new Date(moveIn + 'T00:00:00Z')
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== moveIn) return 'Choose your preferred move-in date.'
+  if (moveIn < today) return 'The move-in date can’t be in the past.'
+  if (moveIn > latestMoveIn(today)) return 'Choose a date within the next year.'
+  return ''
+}
+
 export const reservationAnchor = (reservationId) => `reservation-${reservationId}`
 export const reservationLink = (reservationId) => `/boarder/reservations#${reservationAnchor(reservationId)}`
 
