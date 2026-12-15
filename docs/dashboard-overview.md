@@ -1,0 +1,75 @@
+# Classic × Maison dashboards
+
+The signed-in React pages at `/boarder` and `/landlord` share the workspace navigation, search, account menu and theme controls. The PHP AdminLTE panel and public navigation are separate. The app uses existing endpoints and needs no database migration.
+
+## Boarder
+
+- The main card prioritizes an approved upcoming stay, followed by a current stay and then a pending request. With no active request it offers room discovery.
+- The move-in checklist is a personal reminder saved by account and reservation in the current browser. Checking a task never changes a booking or messages a landlord. Clearing browser storage removes the reminders.
+- The dashboard uses the terms captured when the reservation was made, falling back to listed terms for older records. Missing costs require confirmation with the landlord.
+- A labeled sample stands in for a missing photo. The day and evening switch applies only to the sample cover. Uploaded photos retain their original appearance.
+
+## Landlord
+
+- Occupancy includes reserved beds. A closed room still contributes to total capacity, but its empty beds cannot be booked.
+- Monthly rent is an estimate from approved stays marked reserved or moved in with a known rent. It excludes untracked approvals and moved-out stays. The application does not track payments.
+- The chart and CSV count reservation submissions by day or month for the selected period. The CSV contains only period keys and counts.
+- Search matches property name, area and address. Press Ctrl+K or Command+K to focus the search field.
+
+## Shared workspace and pilot pages
+
+All boarder and landlord routes use the same signed-in layout, including the original SVG logo, role label, top bar and sidebar. The top bar measures 63 px below 768 px and 71 px from 768 px, including the border. The sidebar switches to a drawer below 992 px. The room navigation measures the top bar so it can stay pinned below it.
+
+Use the scoped variables in `src/styles/workspace.css` for Classic colors, spacing and typography. Cards use an 18 px radius, controls use 10 px, and sections have 16–24 px gaps. Use `PageHeader`, `SectionHeader`, `Tabs`, `EmptyState` and `Modal` from the shared UI, and `Collection` for the loading and retry states. Keep narrow forms inside `content-narrow`.
+
+- My Favorites uses the selected room’s rent and availability. It prefers room and listing photos, labels sample imagery and falls back to an illustration. Sorting is local to the page. Use the heart on a recently viewed listing to save it again.
+- My Boarding Houses shows the share of rooms available at each property. The sidebar reports beds taken across live properties. The status filters apply to the top bar search results, and the top bar contains the single Add listing action.
+- Use the arrow keys, Home or End to change status filters. Escape closes a confirmation dialog and restores focus to its opener when still present.
+
+## Phase 3 · Messages and accounts
+
+Both roles use the same conversation list, notification filters, profile, photo editor and settings. Opening a conversation on a phone switches to the thread. Back restores the selected conversation and its filter. The composer follows the visual viewport when a keyboard appears. Closing dialogs returns keyboard focus to the opener.
+
+The header and account pages read the same unread counts. A failed collection request shows a retry action instead of an empty inbox or list. On small screens only the latest routine confirmation is shown, so consecutive saves leave the next card accessible. Error alerts remain visible.
+
+## Phase 4 · Finding and reserving a room
+
+- Browse and My Favorites share `WorkspaceRoomCard`. Map results and comparisons use the selected room’s details. Filters stay in the URL and returning from a listing restores the results position. Up to three houses can be compared.
+- The house and room pages distinguish a sample photo from an uploaded photo. The room directory, gallery, terms and reservation form share the same availability and cost labels. The room page keeps the reservation action accessible on a phone.
+- My Reservations and the landlord review dialog use `RequestSummary`. A request keeps its recorded terms after a rent change. Legacy requests without snapshots display current listed amounts. An unknown amount is labeled “Ask landlord.”
+- Approval sets a planned date and holds a bed. Only the landlord can record arrival or departure. A legacy approval without a tracked stay expires from the active view 30 days after its planned date. The record stays in history. Explicit bed holds remain active until resolved.
+
+## Phase 5 · Managing properties and stays
+
+- Listing detail, creation and editing share the property controls for location, charges, bills, terms, photos and review feedback. Manage Rooms separates capacity, reserved beds, occupied beds and beds closed to new bookings.
+- The demo editor rejects a stale room snapshot after another session changes it. A manual count cannot remove a reserved or occupied bed. The PHP API remains authoritative with a database. Reload after a conflict and review the current assignments before editing.
+- The request queue supports property and status filters, approval and a decline reason. Move-in keeps the assigned bed. Checkout or a no-show releases it. A closed room stays closed.
+- Analytics counts unavailable **rooms**, including closed and full rooms. The overview measures taken **beds** at live properties. The two measures answer different questions. Charts and exports reflect the selected period.
+
+## Phase 6 · Reproducing the checks
+
+Use Node and the project dependencies, Python with Playwright, and Chromium on the system path. Start the local demo in another terminal with `VITE_USE_API=false npm run dev -- --port 5173`. The browser tests use isolated test sessions and demo records.
+
+```sh
+npm run lint
+node --test tests/*.test.js tests/*.test.mjs
+for suite in site-styles dashboard-overview workspace-pages workspace-account workspace-discovery workspace-details workspace-reservations workspace-properties workspace-reports
+do
+  python3 "tests/$suite.py" http://localhost:5173 || exit 1
+done
+python3 tests/workspace-layout.py http://localhost:5173 /tmp/roomease-review
+```
+
+The layout check covers 13 boarder routes, 14 landlord routes and both embedded 404s in two themes at 320, 390, 768, 991, 992 and 1440 px. It checks horizontal overflow, header height, logo and canvas colors, and navigation state. The optional directory receives 390 and 1440 px viewport captures plus a results file. A separate Chromium profile checks all 29 paths at 200% browser zoom.
+
+Run the following with Docker available. Use the default API-enabled production build and leave the generated files in place while the browser suite runs.
+
+```sh
+bash tests/run-account-security.sh
+npm run build
+bash tests/run-workspace-release.sh
+```
+
+The last test serves the built files through PHP with a fresh MariaDB fixture on a random local port. It checks both AdminLTE sign-ins, 403 and 404 handling, a failed favorites request and retry, and chat between independent sessions. It requests a room, approves it on a phone-sized viewport, checks the hold, terms, notification and saved checklist, then records move-in and checkout. The fixture disables mail and is removed on exit.
+
+The browser checks use Chromium. External map tile delivery, real email delivery, physical keyboards on phones and browser-specific behavior on Safari and Firefox need separate device or staging checks before a public release.
