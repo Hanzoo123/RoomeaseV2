@@ -1,20 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Bell, Building2, MapPin, Menu, Plus, Search } from 'lucide-react'
+import { Building2, Menu, Palette, Plus, Search } from 'lucide-react'
 import { ROLE_META } from '../../config/navigation'
-import { useData } from '../../context/DataContext'
+import NotificationMenu from './NotificationMenu'
+import UserMenu from './UserMenu'
 import { ThemeToggle } from '../ui/feedback'
 
 const SEARCH_TARGET = { boarder: '/boarder/browse', landlord: '/landlord/listings' }
 
 export default function Topbar({ role, onMenu, menuOpen }) {
   const navigate = useNavigate()
-  const { counts } = useData()
   const [params] = useSearchParams()
   const { pathname } = useLocation()
   const onResults = pathname === SEARCH_TARGET[role]
   const initialQuery = onResults ? params.get('q') || '' : ''
-  const notifications = counts.notifications
 
   const search = useRef(null)
   const boarder = role === 'boarder'
@@ -68,17 +67,18 @@ export default function Topbar({ role, onMenu, menuOpen }) {
           <kbd aria-hidden="true">{navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>
         </form>
 
-        <div className="tw:ms-auto tw:flex tw:items-center tw:gap-1 tw:sm:gap-2">
-          <span className="workspace-place"><MapPin size={14} aria-hidden="true" />Baybay City</span>
-          <ThemeToggle className="icon-btn tw:hidden tw:sm:inline-grid" />
-          <Link to={`/${role}/notifications`} aria-label={`Notifications, ${notifications} unread`} className="icon-btn">
-            <Bell size={20} />
-            {notifications > 0 && <span className="count-badge count-badge-sm">{notifications > 99 ? '99+' : notifications}</span>}
-          </Link>
+        <div className="workspace-tools">
           <Link className="workspace-action" to={boarder ? '/boarder/browse' : creating ? '/landlord/listings' : '/landlord/add-listing'}>
-            <ActionIcon size={16} aria-hidden="true" />
-            {boarder ? 'Find rooms' : creating ? 'My listings' : 'Add listing'}
+            <ActionIcon size={17} aria-hidden="true" />
+            <span>{boarder ? 'Find rooms' : creating ? 'My listings' : 'Add listing'}</span>
           </Link>
+          <span className="tools-divider" aria-hidden="true" />
+          <ThemeToggle className="icon-btn tools-wide" />
+          <Link className="icon-btn tools-wide" to={`/${role}/settings#appearance`} aria-label="Appearance" title="Appearance">
+            <Palette size={20} aria-hidden="true" />
+          </Link>
+          <NotificationMenu role={role} />
+          <UserMenu role={role} />
         </div>
       </div>
     </header>

@@ -34,18 +34,15 @@ html[data-font-size="large"]:has(.app-site) { font-size: 112.5%; }
   .app-site[data-sidebar="collapsed"] .app-sidebar { width: 5rem; }
   .app-site[data-sidebar="collapsed"] .app-shell { padding-left: 5rem; }
   .app-site[data-sidebar="collapsed"] .sidebar-panel { padding-inline: .625rem; }
-  .app-site[data-sidebar="collapsed"] :is(.workspace-label, .sidebar-etch, .workspace-summary, .workspace-brand small, .workspace-account > svg) { display: none; }
+  .app-site[data-sidebar="collapsed"] :is(.workspace-label, .workspace-summary, .workspace-brand small) { display: none; }
   .app-site[data-sidebar="collapsed"] .workspace-scroll { padding-top: 1rem; }
   .app-site[data-sidebar="collapsed"] .sidebar-link { justify-content: center; position: relative; min-height: 44px; }
-  .app-site[data-sidebar="collapsed"] .sidebar-link > span:not(.count-badge),
-  .app-site[data-sidebar="collapsed"] .workspace-account > span.tw\:min-w-0 {
+  .app-site[data-sidebar="collapsed"] .sidebar-link > span:not(.count-badge) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   .app-site[data-sidebar="collapsed"] .sidebar-link .count-badge {
     position: absolute; right: 0; top: 0; font-size: .65rem;
   }
-  .app-site[data-sidebar="collapsed"] .workspace-account { justify-content: center; padding-inline: 0; }
-  .app-site[data-sidebar="collapsed"] .sidebar-panel .ui-menu { left: 0; right: auto; width: 17rem; }
 }
 html[data-motion="reduced"], html[data-motion="reduced"] *,
 html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after,

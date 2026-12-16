@@ -92,15 +92,12 @@ def check_navigation(browser, base):
     expect(page.get_by_role("button", name="Close menu")).to_be_focused()
     page.keyboard.press("Escape")
     expect(drawer_button).to_be_focused()
-    drawer_button.press("Enter")
-    account = page.locator(".app-drawer .workspace-account")
+    account = page.locator(".topbar .workspace-account")
     account.press("Enter")
     page.keyboard.press("Tab")
-    expect(page.locator(".app-drawer .ui-menu a").first).to_be_focused()
+    expect(page.locator(".topbar .ui-menu a").first).to_be_focused()
     page.keyboard.press("Escape")
     expect(account).to_be_focused()
-    page.keyboard.press("Escape")
-    expect(drawer_button).to_be_focused()
     assert not errors, errors
     page.close()
 

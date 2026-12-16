@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Link, matchPath, NavLink, useLocation } from 'react-router-dom'
-import { Settings } from 'lucide-react'
+import { Link, matchPath, useLocation } from 'react-router-dom'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
@@ -8,8 +7,6 @@ import useArrival from '../../pages/boarder/useArrival'
 import { bedCounts } from '../../pages/landlord/landlordOverview'
 import { useTheme } from '../../context/ThemeContext'
 import Logo, { LogoMark } from '../ui/Logo'
-import { Veranda } from '../illustrations/WorkspaceArt'
-import UserMenu from './UserMenu'
 
 function Summary({ title, percent, children }) {
   return (
@@ -83,12 +80,7 @@ function SidebarContent({ role, onClose }) {
           })}
         </nav>
         {role === 'boarder' ? <BoarderSummary /> : <LandlordSummary />}
-        <Veranda />
       </div>
-      <NavLink to={`/${role}/settings`} onClick={onClose} title="Settings" className="sidebar-link">
-        <Settings size={18} strokeWidth={1.6} aria-hidden="true" /><span>Settings</span>
-      </NavLink>
-      <UserMenu role={role} onNavigate={onClose} />
     </div>
   )
 }
@@ -123,7 +115,7 @@ export default function Sidebar({ role, open, onClose, onExited }) {
           aria-label="Menu"
           data-leaving={leaving || undefined}
           inert={leaving}
-          onCancel={(event) => { event.preventDefault(); if (!event.currentTarget.querySelector('[aria-expanded="true"]')) onClose() }}
+          onCancel={(event) => { event.preventDefault(); onClose() }}
           onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
         >
           <SidebarContent role={role} onClose={onClose} />

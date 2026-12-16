@@ -20,7 +20,7 @@ export default function Appearance() {
   // Preview only while Settings is open. Committed preferences live in the account.
   useLayoutEffect(() => () => setDraft(null), [setDraft])
   return (
-    <section className="ui-panel appearance">
+    <section id="appearance" className="ui-panel appearance">
       <div className="ui-panel-body">
         <AccountHeading icon={Palette}>Appearance</AccountHeading>
         <p>Preview changes instantly. {USE_API ? 'Save to use them across your devices.' : 'Demo preferences are saved in this browser.'}</p>

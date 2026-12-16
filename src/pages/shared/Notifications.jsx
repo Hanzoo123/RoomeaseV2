@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, BellOff, Building2, CalendarCheck, CheckCheck, MessageCircle, X } from 'lucide-react'
+import { Bell, BellOff, CheckCheck, X } from 'lucide-react'
 import { USE_API } from '../../config/api'
 import { fetchUnreadNotifications } from '../../api/messages'
 import { useAuth } from '../../context/AuthContext'
@@ -11,14 +11,9 @@ import { formatDateTime } from '../../data/mockData'
 import { exitMs, prefersReducedMotion } from '../../hooks/useMotion'
 import { EmptyState, PageHeader, Tabs } from '../../components/ui'
 import { Collection } from '../../components/dashboard/Collection'
+import ActivityIcon from '../../components/layout/ActivityIcon'
 import './account.css'
 import { PageSkeleton } from '../../components/ui/feedback'
-
-function ActivityIcon({ link = '' }) {
-  const section = link?.split('/')[2]
-  const Icon = { reservations: CalendarCheck, messages: MessageCircle, rooms: Building2, listings: Building2 }[section] ?? Bell
-  return <span className="activity-icon"><Icon size={18} aria-hidden="true" /></span>
-}
 
 export default function Notifications() {
   const navigate = useNavigate()
