@@ -151,6 +151,26 @@ def check_reservation(boarder, landlord):
     expect(task).to_have_attribute("aria-pressed", "true")
 
 
+def check_listing_spacing(page):
+    # Reproduce the empty queue after the reservation flow in this isolated demo.
+    page.evaluate("""() => {
+        const key = 'roomease.data.v3', data = JSON.parse(localStorage.getItem(key))
+        data.reservations = data.reservations.filter(item => item.status !== 'Pending')
+        data.conversations = []
+        data.listings = data.listings.filter(item => item.approval === 'Approved')
+        localStorage.setItem(key, JSON.stringify(data))
+    }""")
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator(".lo-clear")).to_be_visible()
+    expect(page.locator(".lo-property")).to_have_count(2)
+    for width in (320, 390, 768, 992, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        gap = page.evaluate("""() => document.querySelector('#updates + section').getBoundingClientRect().top
+            - document.querySelector('.lo-clear').getBoundingClientRect().bottom""")
+        assert gap >= 12, (width, gap)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def check_dashboards(browser, base):
     errors = []
     context = browser.new_context(viewport={"width": 1440, "height": 900},
@@ -162,7 +182,14 @@ def check_dashboards(browser, base):
     landlord = sign_in(context, base, "landlord", "Juan Dela Cruz", errors)
     check_layout(landlord, base, "landlord", "Add listing", "add-listing")
     check_search(landlord, base)
-    landlord.get_by_label("Room status by property").select_option("city-view")
+    picker = landlord.get_by_role("combobox", name="Room status by property", exact=True)
+    picker.press("Enter")
+    picker.press("End")
+    picker.press("Escape")
+    expect(picker).to_have_attribute("aria-expanded", "false")
+    expect(picker).to_contain_text("Sunrise Boarding House")
+    picker.click()
+    landlord.get_by_role("option", name="City View Boarding House", exact=True).click()
     expect(landlord.locator(".room-map a")).to_have_count(4)
     landlord.get_by_label("Search reservation requests").fill("Maria")
     expect(landlord.locator("button.lo-row")).to_have_count(1)
@@ -170,6 +197,7 @@ def check_dashboards(browser, base):
     expect(landlord.locator(".room-box[aria-current=location]")).to_have_id("inventory-city-view-r2")
     landlord.goto(base + "landlord")
     check_reservation(boarder, landlord)
+    check_listing_spacing(landlord)
     assert not errors, errors
     context.close()
 

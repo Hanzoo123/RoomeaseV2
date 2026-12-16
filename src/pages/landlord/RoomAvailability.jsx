@@ -1,3 +1,4 @@
+import PropertySelect from './PropertySelect'
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { BedDouble, CalendarDays, CheckCircle2, LayoutGrid, List, Minus, Plus, Search, SquarePen, X } from 'lucide-react'
@@ -172,11 +173,8 @@ export default function RoomAvailability() {
             </div>
           )}
           {listings.length > 1 && (
-            <select className="ui-select property-picker" aria-label="Filter rooms by property" value={selected?.id ?? ''}
-              onChange={(event) => filter({ property: event.target.value })}>
-              <option value="">All properties</option>
-              {listings.map((listing) => <option key={listing.id} value={listing.id}>{listing.name}</option>)}
-            </select>
+            <PropertySelect className="property-picker" listings={listings} value={selected?.id ?? ''}
+              onChange={(property) => filter({ property })} label="Filter rooms by property" />
           )}
           <BedSummary listings={shown} requests={incomingReservations} />
           <div className="inventory-tools">

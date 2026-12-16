@@ -1,3 +1,4 @@
+import PropertySelect from './PropertySelect'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, BedDouble, CalendarCheck, DoorClosed, DoorOpen } from 'lucide-react'
@@ -70,10 +71,7 @@ export function RoomBoard({ listings, requests }) {
       <section className="overview-panel">
         <div className="lo-heading">
           <h2 className="overview-title">Room status</h2>
-          <select className="ui-select" aria-label="Room status by property" value={listing.id}
-            onChange={(event) => setPropertyId(event.target.value)}>
-            {listings.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          <PropertySelect listings={listings} value={listing.id} onChange={setPropertyId} allowAll={false} label="Room status by property" />
         </div>
         <div className="room-map">
           {listing.rooms.map((room) => {

@@ -127,13 +127,12 @@ function SentBackRow({ item }) {
 export function NeedsYou({ items, onReview, onApprove, approvingId, limit = 5 }) {
   if (!items.length) {
     return (
-      <div className="step-card" data-tone="good">
-        <span className="tone-chip">All caught up</span>
-        <h3 className="step-title tw:flex tw:items-center tw:gap-2">
-          <CircleCheck size={20} aria-hidden="true" />
-          No requests or messages are waiting for you.
-        </h3>
-        <p className="step-detail">New requests will appear here, oldest first.</p>
+      <div className="overview-panel lo-clear">
+        <span><CircleCheck size={22} aria-hidden="true" /></span>
+        <div>
+          <strong>All caught up</strong>
+          <p>No pending requests, unread messages or listings to fix.</p>
+        </div>
       </div>
     )
   }

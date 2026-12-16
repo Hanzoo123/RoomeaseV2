@@ -12,7 +12,6 @@
     gap: .875rem;
     flex-wrap: wrap;
   }
-  .request-property { max-width: 100%; }
   .request-actions:not(:empty) { justify-content: start; gap: .5rem; margin-top: 1rem; }
   .request-body { display: flex; gap: var(--ov-gap); padding: var(--ov-gap); }
   .request-photo {

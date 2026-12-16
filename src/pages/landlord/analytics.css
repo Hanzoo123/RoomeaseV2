@@ -1,6 +1,5 @@
 @layer app {
 .workspace-reports .page-head > * { min-width: 0; }
-.workspace-reports .page-head .ui-select { max-width: min(100%, 16rem); min-height: 44px; }
 .workspace-reports .page-head > :nth-child(2) { flex-shrink: 0; max-width: 100%; }
 .workspace-reports :is(.overview-panel, .overview-dark) { overflow-wrap: anywhere; }
 .workspace-reports .overview-panel p, .report-card p, .report-note, .report-toolbar {
@@ -103,6 +102,5 @@
   .report-toolbar .overview-tabs button { padding-inline: .625rem; }
   .report-toolbar a { padding-inline: .5rem; }
   .report-toolbar > span { flex-basis: 100%; order: 1; }
-  .workspace-reports .page-head .ui-select { max-width: 100%; }
 }
 }

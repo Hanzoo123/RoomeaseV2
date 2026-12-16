@@ -1,7 +1,7 @@
 import OverviewFilters from '../../components/dashboard/OverviewFilters'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BedDouble, Building2, Clock3, MessageSquare } from 'lucide-react'
+import { ArrowRight, BedDouble, Building2, Camera, Clock3, Eye, CalendarDays, MapPin, MessageSquare, SquarePen } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
 import { dayCount, landlordKpis, landlordQueue, propertyCheck, sinceText } from '../../data/insights'
@@ -136,29 +136,43 @@ function ListingCard({ listing, requests, peers }) {
   const live = listing.approval === 'Approved' && !listing.removed
   const beds = bedCounts(listing.rooms)
   const waiting = requests.filter((r) => r.status === 'Pending').length
+  const needsPhoto = live && !listing.photos?.length
   const check = !listing.removed && propertyCheck({ listing, requests: requests.length, peers })
   return (
     <article className="overview-panel lo-property">
-      <Link to={path}>
-        <div className="lo-cover">
+      <Link className="lo-identity" to={path}>
+        <div className="lo-cover" aria-hidden="true">
           <ListingImage listing={listing} kind="house" />
-          {live ? <span>{plural(beds.open, 'bed')} open</span> : <ListingStatus listing={listing} />}
         </div>
-        <strong>{listing.name}</strong>
+        <div>
+          <strong>{listing.name}</strong>
+          <span className="lo-area"><MapPin size={14} aria-hidden="true" />{listing.area}</span>
+          <span className="lo-price">{rentLabel(listing)} <small>/ month</small></span>
+        </div>
       </Link>
-      <p>{listing.area} · {rentLabel(listing)}/mo</p>
-      {live && (
+      {live ? (
         <>
+          <div className="lo-capacity">
+            <span>{beds.taken} of {beds.total} beds taken</span>
+            <span className="workspace-status" data-state={beds.open ? 'live' : 'full'}>{plural(beds.open, 'bed')} open</span>
+          </div>
           <div className="lo-bar"><span style={{ width: beds.percent + '%' }} /></div>
-          <p>{beds.taken} of {beds.total} beds taken</p>
-          <p>{plural(listing.views, 'view')} · {plural(requests.length, 'request')}</p>
+          <div className="lo-activity">
+            <span><Eye size={15} aria-hidden="true" />{plural(listing.views, 'view')}</span>
+            <span><CalendarDays size={15} aria-hidden="true" />{plural(requests.length, 'request')}</span>
+          </div>
           {waiting > 0 && <Link to="/landlord/reservations">{waiting} waiting on you</Link>}
         </>
-      )}
-      {check && <p>{check.text}</p>}
+      ) : <div className="lo-capacity"><ListingStatus listing={listing} /></div>}
+      {check && !needsPhoto && <p>{check.text}</p>}
       <div className="lo-heading">
-        {!listing.removed && <Link to={path + '/edit'}>{check?.action?.label || 'Edit'}</Link>}
-        <Link to={path}>View <ArrowRight size={15} /></Link>
+        {!listing.removed && (
+          <Link to={path + '/edit'}>
+            {needsPhoto ? <Camera size={16} aria-hidden="true" /> : <SquarePen size={15} aria-hidden="true" />}
+            {check?.action?.label || 'Edit listing'}
+          </Link>
+        )}
+        <Link to={path}>View listing <ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
     </article>
   )

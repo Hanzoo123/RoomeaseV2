@@ -1,3 +1,4 @@
+import PropertySelect from './PropertySelect'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChartColumn, Eye, Star, ThumbsUp, Wallet } from 'lucide-react'
@@ -117,10 +118,7 @@ export default function Analytics() {
       <PageHeader title="Analytics" eyebrow="Property reports" icon={ChartColumn}
         subtitle={selected ? selected.name : 'Across all your properties, including unpublished listings.'}
         actions={myListings.length > 1 && (
-          <select className="ui-select" aria-label="Filter analytics by property" value={selected?.id ?? ''} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">All properties</option>
-            {myListings.map((listing) => <option key={listing.id} value={listing.id}>{listing.name}</option>)}
-          </select>
+          <PropertySelect listings={myListings} value={selected?.id ?? ''} onChange={setFilter} label="Filter analytics by property" />
         )} />
       <Collection ready={myListingsReady && incomingReservationsReady} error={myListingsError || incomingReservationsError}
         onRetry={() => Promise.all([reloadMyListings(), reloadIncomingReservations()])} label="your reports" layout="cards">

@@ -1,3 +1,4 @@
+import PropertySelect from './PropertySelect'
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { useData } from '../../context/DataContext'
@@ -34,17 +35,7 @@ export default function ReservationRequests() {
       <Collection ready={incomingReservationsReady} error={incomingReservationsError} onRetry={reloadIncomingReservations} layout="rows" label="reservation requests">
         <div className="request-filters">
           <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter requests by status" />
-          <div className="request-property tw:flex tw:items-center tw:gap-2 ui-small">
-            <label htmlFor="request-property" className="tw:text-muted tw:whitespace-nowrap">Property</label>
-            <select id="request-property" value={listingFilter} onChange={(event) => setListingFilter(event.target.value)} className="ui-select tw:font-medium">
-              <option value="">All properties</option>
-              {myListings.map((listing) => (
-                <option key={listing.id} value={listing.id}>
-                  {listing.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PropertySelect listings={myListings} value={listingFilter} onChange={setListingFilter} />
         </div>
 
         <div className="request-records">

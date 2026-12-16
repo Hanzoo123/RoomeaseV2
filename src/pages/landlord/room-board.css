@@ -38,7 +38,6 @@
 .room-board .bed-summary { grid-template-columns: repeat(2,minmax(0,1fr)); flex: 1; margin: 0; }
 .room-board .bed-summary dt { gap: .3rem; font-size: .75rem; }
 .room-board .bed-summary > div { flex-direction: column; align-items: start; justify-content: center; padding: .75rem; }
-.room-board .ui-select { width: min(100%, 17rem); min-height: 44px; font-size: .875rem; }
 .room-map, .room-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
