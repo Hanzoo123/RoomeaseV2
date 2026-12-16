@@ -1,6 +1,11 @@
-import { heldBeds } from '../../data/rooms'
+import { freeSlotsOf, heldBeds } from '../../data/rooms'
 
 export const INVENTORY_PAGE_SIZE = 5
+
+export function roomStatus(room) {
+  if (!room.isOpen) return 'closed'
+  return freeSlotsOf(room) > 0 ? 'available' : 'full'
+}
 
 export function roomHolds(reservations, listingId, roomId) {
   const reserved = reservations.filter((request) => request.status === 'Approved' &&

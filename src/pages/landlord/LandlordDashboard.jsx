@@ -15,6 +15,7 @@ import { ListingsError } from '../../components/listings/ListingsStatus'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import { EmptyState, ListingImage, StatusPill } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+import { RoomBoard } from './RoomBoard'
 import ReservationTrends from './ReservationTrends'
 import { bedCounts, trackedRent } from './landlordOverview'
 import './landlord-overview.css'
@@ -49,7 +50,10 @@ function Occupancy({ beds, oldest, onReview, approvingId }) {
 
 function RequestList({ requests, listingName, onReview, approval, approvingId }) {
   const [filter, setFilter] = useState('All')
-  const visible = requests.filter((r) => filter === 'All' || r.status === filter).slice(0, 5)
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const visible = requests.filter((r) => (filter === 'All' || r.status === filter) &&
+    (!term || [r.boarder, r.roomName, r.roomType, listingName(r)].some((name) => name?.toLowerCase().includes(term)))).slice(0, 5)
   return (
     <section className="overview-panel lo-requests">
       <div className="lo-heading">
@@ -60,6 +64,8 @@ function RequestList({ requests, listingName, onReview, approval, approvingId })
           ))}
         </OverviewFilters>
       </div>
+      <input className="ui-field" type="search" aria-label="Search reservation requests"
+        placeholder="Search boarder, room or property" value={query} onChange={(event) => setQuery(event.target.value)} />
       {visible.length ? (
         <div className="lo-rows" key={filter}>
           <div className="lo-row" aria-hidden="true"><span>Boarder</span><span>Room</span><span>Move-in</span><span>Status</span></div>
@@ -74,7 +80,7 @@ function RequestList({ requests, listingName, onReview, approval, approvingId })
             </button>
           ))}
         </div>
-      ) : <p role="status">{filter === 'All' ? 'No requests yet.' : 'No ' + filter.toLowerCase() + ' requests.'}</p>}
+      ) : <p role="status">{term ? 'No matching requests.' : filter === 'All' ? 'No requests yet.' : 'No ' + filter.toLowerCase() + ' requests.'}</p>}
       <div className="lo-heading">
         <span>{approval ? approval.percent + '% approved · ' + approval.approved + ' of ' + approval.answered + ' answered' : 'No answered requests yet'}</span>
         <Link to="/landlord/reservations">All requests <ArrowRight size={15} /></Link>
@@ -211,6 +217,7 @@ export default function LandlordDashboard() {
         <ReservationTrends requests={requests} live={live} />
         <Occupancy beds={beds} oldest={queue[0]?.reservation} onReview={setSelectedId} approvingId={approvingId} />
       </div>
+      <RoomBoard listings={live} requests={requests} />
       <div className="overview-split" id="requests" tabIndex={-1}>
         <RequestList requests={requests} listingName={listingName} onReview={setSelectedId} approval={approval} approvingId={approvingId} />
         <RentOverview requests={requests} listingName={listingName} />

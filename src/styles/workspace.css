@@ -647,10 +647,5 @@ a.overview-metric:is(:focus-visible, :active) { border-color: var(--ov-blue); }
 .app-site .ui-link-danger { color: #b42335; }
 [data-mode="dark"] .app-site .ui-link-danger { color: #ffa4ad; }
 
-/* Keep a burst of confirmations from covering the next action on a phone. */
-@media (max-width: 575.98px) {
-  body:has(.app-site) .toast-stack .ui-toast[role="status"]:has(~ .ui-toast) { display: none; }
-}
-
 .app-site .leaflet-control-attribution { background: var(--ov-paper); color: var(--ov-ink); }
 .app-site .leaflet-control-attribution a { color: var(--ov-blue); text-decoration: underline; }

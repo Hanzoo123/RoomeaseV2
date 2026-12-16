@@ -116,7 +116,8 @@ function RoomForm({ listing, room, resetForm }) {
         // The API returns the saved inventory in display order. The demo appends locally.
         const index = result.listing?.rooms.findIndex((item) => item.id === result.roomId) ?? listing.rooms.length
         const page = 1 + Math.floor(Math.max(0, index) / INVENTORY_PAGE_SIZE)
-        navigate(`${propertyRooms}&page=${page}#inventory-${result.roomId}`, { replace: true })
+        const view = new URLSearchParams(state?.inventorySearch).get('view') === 'list' ? `&view=list&page=${page}` : ''
+        navigate(`${propertyRooms}${view}#inventory-${result.roomId}`, { replace: true })
       }
     } finally {
       setBusy(false)

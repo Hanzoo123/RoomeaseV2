@@ -85,6 +85,9 @@ Drafts stay on this browser after sign-out and do not sync to another device. Cl
 ### Manage the portfolio
 
 - My Boarding Houses includes status filters, search and sorting. Open a property name for photos, requests, reviews and suggested fixes. Each Manage rooms link filters the inventory to that property.
+- **Manage Rooms** opens in Grid view. Choose a property above the bed counts or keep All properties to compare groups. Phones and portfolios with more than four properties use a dropdown. Search by room name, room type or property.
+- Select a room tile for an immediate bed count or availability change. **List** keeps the controls in each row and shows five rooms per page. Switch back to Grid to see every matching room together.
+- On the landlord dashboard, **Room status** shows one live property at a time. Select a tile to jump to the highlighted room in Manage Rooms. The adjacent bed counts follow the selected property. Reservation search covers all properties and displays the first five matches.
 - Inventory totals cover the selected properties, including listings still in review. The sidebar counts live properties only. Room searches and status filters narrow the results below the totals.
 - Use the bed counter for walk-ins. Reserved and moved-in boarders have protected beds. Record their arrival or departure through Edit room. Turning off Taking boarders keeps existing stays.
 - Confirm availability applies to the whole property, even with a search or filter active. Check all rooms before confirming.

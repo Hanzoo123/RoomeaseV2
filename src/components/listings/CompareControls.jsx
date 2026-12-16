@@ -18,7 +18,7 @@ export function CompareButton({ listing, className = '' }) {
       return
     }
     toggleCompare(listing.id, listing.searchRoom?.id)
-    toast(selected ? `${listing.name} removed from compare.` : `Added to compare (${compare.length + 1} of ${MAX_COMPARE}).`, selected ? 'info' : 'success')
+    toast(selected ? 'Removed from compare' : `Added to compare ${compare.length + 1}/${MAX_COMPARE}`, selected ? 'info' : 'success')
   }
 
   return (

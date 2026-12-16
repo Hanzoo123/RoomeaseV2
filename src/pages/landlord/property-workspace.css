@@ -17,7 +17,7 @@
 .property-workspace .overview-metrics { margin-bottom: var(--ov-gap); }
 .inventory-property header {
   display: grid;
-  grid-template-columns: auto minmax(0,1fr) auto auto;
+  grid-template-columns: auto minmax(0,1fr) auto;
   gap: 1rem;
   align-items: center;
 }
@@ -106,7 +106,7 @@
   .property-overview { grid-template-columns: 1.15fr 1fr; }
 }
 @container property (max-width: 56rem) {
-  .inventory-property header { grid-template-columns: auto minmax(0,1fr) auto; }
+  .inventory-property header { grid-template-columns: auto minmax(0,1fr); }
   .inventory-actions { grid-column: 1 / -1; }
 }
 @container property (max-width: 44rem) {
@@ -120,7 +120,6 @@
 }
 @container property (max-width: 32rem) {
   .inventory-property header { grid-template-columns: auto minmax(0,1fr); gap: .75rem; }
-  .inventory-property .workspace-status { grid-column: 1 / -1; }
   .inventory-property .thumb-square { width: 3rem; height: 3rem; }
   .inventory-row { grid-template-columns: 1fr 1fr; }
   .inventory-row > :first-child, .inventory-row > a { grid-column: 1 / -1; }

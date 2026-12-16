@@ -162,6 +162,13 @@ def check_dashboards(browser, base):
     landlord = sign_in(context, base, "landlord", "Juan Dela Cruz", errors)
     check_layout(landlord, base, "landlord", "Add listing", "add-listing")
     check_search(landlord, base)
+    landlord.get_by_label("Room status by property").select_option("city-view")
+    expect(landlord.locator(".room-map a")).to_have_count(4)
+    landlord.get_by_label("Search reservation requests").fill("Maria")
+    expect(landlord.locator("button.lo-row")).to_have_count(1)
+    landlord.locator(".room-map a").nth(1).click()
+    expect(landlord.locator(".room-box[aria-current=location]")).to_have_id("inventory-city-view-r2")
+    landlord.goto(base + "landlord")
     check_reservation(boarder, landlord)
     assert not errors, errors
     context.close()

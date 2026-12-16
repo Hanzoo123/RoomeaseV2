@@ -139,16 +139,27 @@ body.modal-open { overflow: hidden; }
 .ui-toasts { @apply tw:pointer-events-none tw:w-max tw:max-w-full; }
 .ui-toast {
   @apply tw:pointer-events-auto tw:max-w-full tw:bg-surface tw:text-ink;
-  width: min(350px, 100vw - 2rem);
+  width: fit-content;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 18px rgb(12 24 46 / 14%), 0 1px 3px rgb(12 24 46 / 8%);
+  font-weight: 500;
+  line-height: 1.4;
   font-size: .875rem;
-  border-radius: .5rem;
+  border-radius: 1rem;
 }
 
-.ui-toast + .ui-toast { margin-top: 1rem; }
-.ui-toast-body { @apply tw:flex-1 tw:min-w-0 tw:p-3; overflow-wrap: anywhere; }
+.ui-toast-body {
+  @apply tw:flex-1 tw:min-w-0;
+  padding: .5rem 0 .5rem .625rem;
+  overflow-wrap: anywhere;
+  max-height: max(3rem, 25dvh);
+  overflow-y: auto;
+}
 
 .ui-toast .ui-dismiss {
   @apply tw:m-0 tw:box-border tw:size-11;
+  font-size: .75rem;
+  border-radius: 50%;
 }
 
 .ui-skeleton {

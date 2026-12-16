@@ -187,10 +187,11 @@ def check_listing(host, base):
     card = host.locator('.workspace-property').filter(has_text='Garden House')
     expect(card).to_contain_text('In review')
     card.get_by_role('link', name='Manage rooms').click()
-    expect(host.locator('.inventory-row')).to_have_count(2)
+    expect(host.locator('.room-box')).to_have_count(2)
     host.get_by_label('Search rooms').fill('Room 2')
-    expect(host.locator('.inventory-row')).to_have_count(1)
-    host.get_by_role('link', name='Edit Room 2').click()
+    expect(host.locator('.room-box')).to_have_count(1)
+    host.locator('.room-box').click()
+    host.get_by_role('dialog').get_by_role('link', name='Edit Room 2').click()
     host.get_by_label('Room name', exact=True).fill('Sunset')
     host.get_by_role('button', name='Save room changes').click()
     expect(host.get_by_label('Search rooms')).to_have_value('Room 2')
@@ -201,7 +202,7 @@ def check_listing(host, base):
     expect(host.locator('input[id$="-rent"]')).to_have_value('3200')
     expect(host.locator('input[id$="-slotsTaken"]')).to_have_value('0')
     host.get_by_role('button', name='Add room', exact=True).click()
-    expect(host.locator('.inventory-row[aria-current=location]')).to_contain_text('Room 3')
+    expect(host.locator('.room-box[aria-current=location]')).to_contain_text('Room 3')
     print("PASS landlord draft, duplicate room, policies, submission, portfolio, search and room update")
 
 

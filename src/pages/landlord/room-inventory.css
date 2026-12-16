@@ -4,7 +4,9 @@
   align-items: center;
 }
 .inventory-tools, .room-tally { flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
-.inventory-tools { margin-top: 1.5rem; }
+.inventory-tools { margin-top: 1.25rem; }
+.room-inventory .room-filter { display: none; }
+.property-switch + .property-picker { display: none; }
 .room-find { flex: 1 1 17rem; position: relative; max-width: 25rem; }
 .room-find svg { position: absolute; top: 50%; left: .85rem; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .room-find .ui-field { padding-left: 2.5rem; min-height: 46px; font-size: .875rem; }
@@ -52,8 +54,10 @@
   .room-find .ui-field { font-size: 1rem; }
 }
 @container property (max-width: 34rem) {
-  .room-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .room-chips button { font-size: .8rem; padding-inline: .3rem; }
+  .inventory-tools { flex-wrap: nowrap; gap: .5rem; margin-top: .875rem; }
+  .room-find { min-width: 0; }
+  .room-filter.ui-select { display: block; width: 42%; max-width: 9rem; font-size: .875rem; min-height: 46px; flex: none; }
+  .room-chips { display: none; }
   .room-identity { align-items: start; gap: .65rem; }
   .room-thumb { width: 2.75rem; height: 2.75rem; border-radius: .65rem; }
 }
@@ -61,5 +65,58 @@
   .room-inventory .inventory-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .room-inventory .inventory-row .ui-switch { grid-row: auto; grid-column: auto; }
   .room-taken { display: flex; gap: .5rem; justify-content: space-between; align-items: center; width: 100%; }
+}
+}
+
+@layer app {
+.property-switch, .room-views, .room-views button {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+.property-switch button, .room-views button {
+  padding: .625rem 1rem;
+  font-weight: 600;
+  font-size: .875rem;
+  color: var(--ov-muted);
+  border-radius: var(--r-btn);
+  min-height: 44px;
+}
+.property-switch { border-bottom: 1px solid var(--line); }
+.property-switch button { border-radius: 0; border-bottom: 2px solid transparent; }
+.property-switch button[aria-pressed=true] { color: var(--ov-blue); border-color: currentColor; }
+.room-views { padding: 3px; background: var(--ov-paper); border: 1px solid var(--line); border-radius: .875rem; }
+.room-views button { justify-content: center; }
+.room-views button[aria-pressed=true] { color: white; background: var(--accent); }
+.room-views button[aria-pressed=false]:hover, .property-switch button:hover { background: var(--accent-soft); color: var(--ov-blue); }
+.room-quick .inventory-row { border: 0; padding-top: 0; }
+.room-quick .room-scope { margin-bottom: 0; }
+.room-inventory .ui-dialog-title { min-width: 0; }
+.room-inventory .ui-dialog-header .ui-dismiss { flex-shrink: 0; }
+@container property (max-width: 48rem) {
+  .room-inventory .bed-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .property-switch { display: none; }
+  .property-switch + .property-picker { display: block; }
+  .property-picker { font-size: 1rem; }
+}
+@container property (max-width: 34rem) {
+  .room-inventory .page-head { flex-direction: row; align-items: center; justify-content: space-between; gap: .5rem; }
+  .room-inventory .page-head h1 { font-size: clamp(1.6rem, 8cqi, 2.25rem); margin: 0; }
+  .room-inventory .page-head :is(.overview-date, p) { display: none; }
+  .room-views { gap: 0; }
+  .room-views button { padding: 0; width: 44px; }
+  .room-views button span { position: absolute; clip-path: inset(50%); }
+  .room-inventory .bed-summary { gap: .5rem; margin-top: .875rem; }
+  .room-inventory .bed-summary svg { display: none; }
+  .inventory-property.overview-panel { padding: .875rem; }
+  .inventory-property header .overview-title { font-size: 1.5rem; }
+  .inventory-actions .ui-button { padding-inline: .5rem; }
+  .room-grid:not(:empty) { margin-top: .875rem; }
+  .room-inventory .bed-summary > div { padding: .5rem; gap: .25rem; }
+  .room-inventory .bed-summary dt { font-size: .75rem; gap: .25rem; }
+  .room-inventory .bed-summary dd { font-size: 1.125rem; }
+  .room-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr)); gap: .5rem; }
+  .room-box .room-state { font-size: .75rem; }
 }
 }

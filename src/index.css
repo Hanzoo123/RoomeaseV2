@@ -687,9 +687,9 @@ body {
   right: 0;
   bottom: 0;
   left: 0;
-  height: 3px;
+  height: 2px;
   background: currentColor;
-  opacity: 0.55;
+  opacity: 0.45;
   transform-origin: left;
   animation: toast-timer var(--toast-ms, 3500ms) linear forwards;
 }
@@ -795,7 +795,7 @@ body {
 @keyframes toast-out {
   to {
     opacity: 0;
-    transform: translateX(1.5rem);
+    transform: translateY(.375rem);
   }
 }
 
@@ -1116,9 +1116,32 @@ body {
 }
 
 .toast-stack {
-  top: 4.5rem;
-  right: 0;
+  --toast-gap: 1.25rem;
+  --toast-offset: 0rem;
+  bottom: calc(var(--toast-gap) + var(--toast-offset) + env(safe-area-inset-bottom));
+  right: max(var(--toast-gap), env(safe-area-inset-right));
+  max-width: min(21rem, 100% - 2 * var(--toast-gap));
   z-index: 1090;
+}
+
+/* Leave room for fixed actions while keeping short notices content-sized. */
+body:has(.to-top.show) .toast-stack { right: 5rem; }
+body:has(.chat-composer) .toast-stack { --toast-offset: 5rem; }
+
+@media (max-width: 89rem) {
+  body:has(.compare-bar) .toast-stack { --toast-offset: 5rem; }
+}
+
+@media (max-width: 991.98px) {
+  body:has(.mobile-reservation-bar) .toast-stack { --toast-offset: 4.5rem; }
+  .toast-stack {
+    --toast-gap: .75rem;
+    inset-inline: .75rem;
+    margin-inline: auto;
+  }
+  body:has(.to-top.show) .toast-stack {
+    max-width: min(21rem, 100% - 5.75rem);
+  }
 }
 
 /* ---------- Ratings ---------- */
