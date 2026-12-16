@@ -1,0 +1,72 @@
+@layer app {
+.listing-steps {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px;
+  margin-bottom: var(--ov-gap); scroll-margin-top: 5.5rem; padding: 5px;
+  background: var(--ov-paper); border: 1px solid var(--ov-line); border-radius: 18px;
+}
+.listing-steps button {
+  display: flex; align-items: center; gap: .75rem; text-align: left;
+  padding: .75rem; border-radius: 14px; font-size: .9rem; font-weight: 600;
+}
+.listing-steps button > svg { margin-left: auto; color: var(--ov-muted); }
+.listing-steps button > span:first-child {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  border-radius: 50%; background: var(--ov-bg); color: var(--ov-blue);
+}
+.listing-steps small { display: block; color: var(--ov-muted); font-weight: 450; }
+.listing-steps button:not([aria-current]):hover { background: var(--ov-bg); }
+.listing-steps button[aria-current] { color: var(--ov-blue); background: var(--accent-soft); }
+.listing-steps button[aria-current] > span:first-child { background: var(--accent); color: white; }
+.property-editor .listing-actions {
+  padding: .75rem; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.listing-preview aside { overflow: hidden; }
+.preview-toggle { display: none; }
+.listing-preview img, .listing-placeholder { width: 100%; aspect-ratio: 2/1; object-fit: cover; }
+.listing-placeholder {
+  display: grid; align-content: center; justify-items: center; gap: .6rem;
+  font-size: .85rem; background: var(--accent-soft); color: var(--ov-blue);
+}
+.listing-preview p, .listing-summary p { margin: .25rem 0 0; color: var(--ov-muted); font-size: .9rem; }
+.listing-preview .overview-title { margin: .75rem 0 .35rem; }
+.listing-preview p { display: flex; align-items: baseline; gap: .375rem; }
+.listing-preview svg { flex: none; align-self: start; margin-top: .125rem; }
+.listing-rate { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .75rem; font-size: .9rem; }
+.listing-rate strong { font-size: 1.25rem; color: var(--ov-blue); }
+.listing-preview .property-pad > span { font-size: .8125rem; color: var(--ov-muted); }
+.listing-summary > div { border-top: 1px solid var(--line); padding-top: .5rem; margin-top: 1rem; }
+.listing-summary header, .listing-room-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
+.listing-edit { font-weight: 600; font-size: .85rem; color: var(--ov-blue); display: flex; align-items: center; gap: .4rem; min-height: 44px; }
+.listing-edit:hover { text-decoration: underline; }
+.listing-room-summary { font-size: .9rem; padding-block: .5rem; }
+.listing-rules { white-space: pre-line; }
+.listing-summary .listing-tip { padding: .875rem; margin-top: .75rem; background: var(--accent-soft); border-radius: var(--r-box); color: var(--ov-ink); }
+.listing-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%),1fr)); gap: .75rem; }
+.listing-photos .photo-add { aspect-ratio: auto; min-height: 9rem; height: 100%; }
+.listing-photos .photo-tile { position: relative; }
+.listing-photos .ui-media:has(img) { aspect-ratio: 16/10; }
+@container property (min-width: 54rem) {
+  .listing-preview { grid-column: 2; position: sticky; top: 6rem; }
+  .property-editor .property-editor-grid[data-step] { grid-template-columns: minmax(0,2.2fr) minmax(16rem,1fr); }
+}
+@container property (max-width: 53.999rem) {
+  .preview-toggle { display: flex; min-height: 44px; align-items: center; gap: .5rem; color: var(--ov-blue); font-size: .875rem; font-weight: 600; }
+  .preview-toggle[aria-expanded="false"] + aside { display: none; }
+  .listing-preview aside { max-width: 25rem; }
+  .listing-steps button > svg { display: none; }
+}
+@container property (max-width: 40rem) {
+  .listing-steps button { padding: .5rem 0; flex-direction: column; font-size: .75rem; text-align: center; gap: .35rem; }
+  .listing-steps small { display: none; }
+  .listing-steps button > span:first-child { height: 1.875rem; width: 1.875rem; }
+  .listing-actions .ui-button { flex: auto; padding-inline: .65rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .listing-steps button, .listing-steps button > span:first-child { transition: background-color .18s, color .18s; }
+  .property-editor-grid[data-step] #property-info, .property-editor-grid[data-step] #edit-rooms,
+  .property-editor-grid[data-step] #property-amenities, .property-editor-grid[data-step] #property-photos {
+    animation: listing-arrive .22s ease-out;
+  }
+  @keyframes listing-arrive { from { opacity: .7; transform: translateY(4px); } }
+}
+}

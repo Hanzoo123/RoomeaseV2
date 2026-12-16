@@ -1,5 +1,7 @@
 import { heldBeds } from '../../data/rooms'
 
+export const INVENTORY_PAGE_SIZE = 5
+
 export function roomHolds(reservations, listingId, roomId) {
   const reserved = reservations.filter((request) => request.status === 'Approved' &&
     request.listingId === listingId && request.roomId === roomId && request.stayStatus === 'reserved').length

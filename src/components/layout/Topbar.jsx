@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Bell, MapPin, Menu, Plus, Search } from 'lucide-react'
+import { Bell, Building2, MapPin, Menu, Plus, Search } from 'lucide-react'
 import { ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
 import { ThemeToggle } from '../ui/feedback'
@@ -18,7 +18,8 @@ export default function Topbar({ role, onMenu, menuOpen }) {
 
   const search = useRef(null)
   const boarder = role === 'boarder'
-  const ActionIcon = boarder ? Search : Plus
+  const creating = pathname === '/landlord/add-listing'
+  const ActionIcon = boarder ? Search : creating ? Building2 : Plus
 
   useEffect(() => {
     const focusSearch = (event) => {
@@ -74,9 +75,9 @@ export default function Topbar({ role, onMenu, menuOpen }) {
             <Bell size={20} />
             {notifications > 0 && <span className="count-badge count-badge-sm">{notifications > 99 ? '99+' : notifications}</span>}
           </Link>
-          <Link className="workspace-action" to={boarder ? '/boarder/browse' : '/landlord/add-listing'}>
+          <Link className="workspace-action" to={boarder ? '/boarder/browse' : creating ? '/landlord/listings' : '/landlord/add-listing'}>
             <ActionIcon size={16} aria-hidden="true" />
-            {boarder ? 'Find rooms' : 'Add listing'}
+            {boarder ? 'Find rooms' : creating ? 'My listings' : 'Add listing'}
           </Link>
         </div>
       </div>

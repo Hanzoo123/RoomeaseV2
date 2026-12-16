@@ -1,11 +1,11 @@
-import { ArrowLeft, ImagePlus, Star, X } from 'lucide-react'
+import { ArrowLeft, Copy, ImagePlus, Star, X } from 'lucide-react'
 import { formatDate } from '../../data/mockData'
-import { heldBedErrors } from './propertyInventory'
+import { heldBedErrors, INVENTORY_PAGE_SIZE } from './propertyInventory'
 import usePropertyEdits, { focusPropertyError } from './usePropertyEdits'
 import './property-workspace.css'
 import StatusPage from '../StatusPage'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { backendFileUrl } from '../../config/api'
@@ -16,13 +16,22 @@ import { PageHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
 import { ListingsError } from '../../components/listings/ListingsStatus'
 import RoomsEditor from './RoomsEditor'
+import { roomTemplate } from './roomTemplate'
 
 function RoomForm({ listing, room, resetForm }) {
   const { saveRoom, updateStay, startConversation, incomingReservations, incomingReservationsReady, incomingReservationsError, reloadIncomingReservations } = useData()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const propertyRooms = '/landlord/availability?property=' + encodeURIComponent(listing.id)
+  const back = typeof state?.inventorySearch === 'string'
+    ? '/landlord/availability?' + new URLSearchParams(state.inventorySearch)
+    : propertyRooms
+  const backState = { restoreScrollKey: state?.inventoryKey }
   const toast = useToast()
   const [original] = useState(room)
-  const [fields, setFields] = useState(() => [formRoom(room)])
+  const [fields, setFields] = useState(() => [room ? formRoom(room) : roomTemplate(listing.rooms)])
+  const [template, setTemplate] = useState('')
+  const [detailsEdited, setDetailsEdited] = useState(false)
   const [photos, setPhotos] = useState(() => room?.gallery?.map(({ id, path }) => ({ id, src: backendFileUrl(path) })) ?? (room?.photos ?? []).map((src) => ({ src })))
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState({})
@@ -33,8 +42,19 @@ function RoomForm({ listing, room, resetForm }) {
   const otherRooms = listing.rooms.filter((item) => item.id !== room?.id)
   function editRoom(next) {
     setDirty(true)
+    setDetailsEdited(true)
     setFields(next)
-    if (Object.keys(errors).length) setErrors(roomErrors(next, otherRooms))
+    if (Object.keys(errors).length) setErrors({ ...roomErrors(next, otherRooms), ...heldBedErrors(next, incomingReservations, listing.id) })
+  }
+
+  function copyRoom(event) {
+    const id = event.target.value
+    const source = listing.rooms.find((item) => String(item.id) === id)
+    if (detailsEdited && !window.confirm('Replace the type, rent, bed capacity and move-in charges you entered?')) return
+    setTemplate(id)
+    const { type, rent, capacity, moveInCosts } = roomTemplate(listing.rooms, source)
+    editRoom([{ ...fields[0], type, rent, capacity, moveInCosts }])
+    setDetailsEdited(false)
   }
 
   async function move(person, action) {
@@ -90,7 +110,14 @@ function RoomForm({ listing, room, resetForm }) {
       }
       toast(original ? 'Room updated.' : 'Room added.')
       markSaved()
-      navigate('/landlord/availability?property=' + listing.id)
+      if (room) {
+        navigate(back, { state: backState })
+      } else {
+        // The API returns the saved inventory in display order. The demo appends locally.
+        const index = result.listing?.rooms.findIndex((item) => item.id === result.roomId) ?? listing.rooms.length
+        const page = 1 + Math.floor(Math.max(0, index) / INVENTORY_PAGE_SIZE)
+        navigate(`${propertyRooms}&page=${page}#inventory-${result.roomId}`, { replace: true })
+      }
     } finally {
       setBusy(false)
     }
@@ -103,13 +130,26 @@ function RoomForm({ listing, room, resetForm }) {
   }
 
   return <div className="property-workspace property-editor">
-    <PageHeader back={<Link to="/landlord/availability" className="property-back overview-date"><ArrowLeft size={16} aria-hidden="true" />Manage Rooms</Link>} title={room ? `Edit ${room.name}` : 'Add room'} subtitle={listing.name} />
-    <div className="room-editor-grid">
+    <PageHeader back={<Link to={back} state={backState} className="property-back overview-date"><ArrowLeft size={16} aria-hidden="true" />Manage Rooms</Link>} title={room ? `Edit ${room.name}` : 'Add room'} subtitle={listing.name} />
+    <div className={room ? 'room-editor-grid' : 'room-editor-grid room-create'}>
     <form onSubmit={submit}>
       <fieldset disabled={busy} className="tw:grid tw:gap-4">
+        {!room && listing.rooms.length > 0 && <div className="room-template">
+          <label htmlFor="room-template"><Copy size={17} aria-hidden="true" />Use details from</label>
+          <p>Copy the room type, rent, bed capacity and move-in charges. Photos and occupants stay separate.</p>
+          <select id="room-template" className="ui-select" value={template} onChange={copyRoom}>
+            <option value="">Start from scratch</option>
+            {listing.rooms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </div>}
+        <section className="ui-panel property-pad">
+          <h2 className="overview-title tw:mb-3">Room information</h2>
+          {room && <p className="ui-small tw:text-muted">Beds taken include walk-ins and approved stays. Manage approved stays under Approved boarders.</p>}
+          <RoomsEditor single rooms={fields} errors={errors} onChange={editRoom} />
+        </section>
         <section className="ui-panel property-pad">
           <h2 className="overview-title tw:mb-3">Room photos</h2>
-          <p className="ui-small tw:text-muted">The first photo is the cover. Add up to five.</p>
+          <p className="ui-small tw:text-muted">Lead with a clear view of the bed and storage. Add up to five photos, 10 MB each.</p>
           <div className="room-photo-grid">
             {photos.map((photo, index) => (
               <div key={photo.id ?? `new-${index}`} className="photo-tile">
@@ -137,9 +177,11 @@ function RoomForm({ listing, room, resetForm }) {
             )}
           </div>
         </section>
-        <section className="ui-panel property-pad"><h2 className="overview-title tw:mb-3">Room information</h2><RoomsEditor single rooms={fields} errors={errors} onChange={editRoom} /></section>
         {message && <p role="alert" className="ui-notice ui-notice-danger">{message}</p>}
-        <button className="ui-button ui-button-primary tw:justify-self-start">{busy ? 'Working…' : room ? 'Save room changes' : 'Add room'}</button>
+        <div className="room-entry-actions">
+          <button className="ui-button ui-button-primary">{busy ? 'Working…' : room ? 'Save room changes' : 'Add room'}</button>
+          {!busy && <Link to={back} state={backState}>Cancel</Link>}
+        </div>
       </fieldset>
     </form>
     {room && <section className="ui-panel property-pad room-people"><h2 className="overview-title tw:mb-3">Approved boarders</h2>

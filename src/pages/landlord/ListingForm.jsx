@@ -2,7 +2,7 @@ import { prefersReducedMotion } from '../../hooks/useMotion'
 import StatusPage from '../StatusPage'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Ban, CircleAlert, ImagePlus, LoaderCircle, Star, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Ban, CircleAlert, ImagePlus, LoaderCircle, Star, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { AMENITIES, AREA_CENTERS, AREAS, GENDER_POLICIES, PAYMENT_METHODS, UTILITIES } from '../../data/mockData'
@@ -17,7 +17,12 @@ import { formRoom, roomErrors, roomValues } from '../../data/rooms'
 import RoomsEditor from './RoomsEditor'
 import { heldBedErrors } from './propertyInventory'
 import usePropertyEdits, { focusPropertyError } from './usePropertyEdits'
+import { NewListing, DraftStatus } from './ListingDraft'
+import useListingDraft from './useListingDraft'
+import PinTools from './PinTools'
+import { ListingSteps, ListingPreview, ListingSummary } from './ListingGuide'
 import './property-workspace.css'
+import './listing-guide.css'
 
 const sections = [
   ['property-info', 'Basic information'],
@@ -33,25 +38,25 @@ const EMPTY = {
   name: '',
   area: AREAS[0],
   address: '',
-  amenities: ['Wi-Fi'],
+  amenities: [],
   description: '',
   photos: [],
   coords: AREA_CENTERS[AREAS[0]],
   curfew: '',
   minimumStayMonths: '',
-  paymentMethods: ['Cash'],
+  paymentMethods: [],
   genderPolicy: 'any',
-  visitorsAllowed: true,
-  cookingAllowed: true,
-  petsAllowed: false,
+  visitorsAllowed: null,
+  cookingAllowed: null,
+  petsAllowed: null,
   // Edited as one rule per line, saved as a list.
   houseRulesText: '',
   // { [utility name]: how it is billed } for the bills the landlord ticks.
   utilities: {},
 }
 
-const CURFEWS = ['9:00 PM', '10:00 PM', '11:00 PM', '12:00 AM']
-const MINIMUM_STAYS = [1, 3, 5, 6, 10, 12]
+const CURFEWS = ['8:00 PM', '8:30 PM', '9:00 PM', '9:30 PM', '10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM', '12:00 AM']
+const MINIMUM_STAYS = Array.from({ length: 24 }, (_, i) => i + 1)
 const MAX_RULES = 10
 
 const MAX_PHOTOS = 5
@@ -66,9 +71,19 @@ const rulesFrom = (text) =>
 const SERVER_FIELDS = { houseRules: 'houseRulesText' }
 const isRoomError = (key) => key === 'rooms' || key.startsWith('rooms.')
 
-function validate(form) {
+function sectionFor(key) {
+  if (['name', 'address', 'area', 'description', 'coords'].includes(key)) return 0
+  if (isRoomError(key)) return 1
+  if (key.startsWith('photos')) return 3
+  return 2
+}
+
+function validate(form, listings, existing) {
   const errors = roomErrors(form.rooms)
   if (!form.name.trim()) errors.name = 'Enter the name of your boarding house.'
+  else if (listings.some((item) => item.id !== existing?.id && item.name.trim().toLowerCase() === form.name.trim().toLowerCase())) {
+    errors.name = 'You already have a property with this name. Use a different name or edit the original listing.'
+  }
   if (!form.address.trim()) errors.address = 'Enter the street address so boarders can find it.'
   if (form.amenities.length === 0) errors.amenities = 'Pick at least one amenity.'
   const rules = rulesFrom(form.houseRulesText)
@@ -78,19 +93,21 @@ function validate(form) {
   return errors
 }
 
-function ListingForm({ existing: listingAtRender }) {
+function ListingForm({ existing: listingAtRender, source, onReset }) {
   const [existing] = useState(listingAtRender)
   const navigate = useNavigate()
   const { hash } = useLocation()
   const editingRooms = Boolean(existing && (hash === '#edit-rooms' || hash.startsWith('#edit-room-')))
-  const { saveListing, incomingReservations } = useData()
+  const { saveListing, incomingReservations, myListings } = useData()
   const toast = useToast()
 
+  const restored = source?.record
   const [form, setForm] = useState(() =>
     existing
       ? {
           ...EMPTY,
           ...existing,
+          coords: existing.coords ?? AREA_CENTERS[existing.area] ?? EMPTY.coords,
           photos: existing.photos ?? [],
           rooms: (existing.rooms ?? []).map((room) => ({
             ...formRoom(room),
@@ -101,17 +118,21 @@ function ListingForm({ existing: listingAtRender }) {
           houseRulesText: (existing.houseRules ?? []).join('\n'),
           utilities: Object.fromEntries((existing.utilities ?? []).map((utility) => [utility.name, utility.billing ?? ''])),
         }
-      : { ...EMPTY, rooms: [formRoom({ name: 'Room 1' })] },
+      : restored
+        ? { ...EMPTY, ...restored.form, rooms: restored.form.rooms.map(formRoom) }
+        : { ...EMPTY, rooms: [formRoom({ name: 'Room 1' })] },
   )
+  const [step, setStep] = useState(restored?.step ?? 0)
   const [initial] = useState(form)
-  const markSaved = usePropertyEdits(initial !== form)
   const [errors, setErrors] = useState({})
   const [checked, setChecked] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [processingPhotos, setProcessingPhotos] = useState(false)
   const [photoError, setPhotoError] = useState('')
-  const [pinMoved, setPinMoved] = useState(Boolean(existing))
+  const [pinMoved, setPinMoved] = useState(restored?.pinMoved ?? Boolean(existing?.coords))
+  const draft = useListingDraft(source, form, step, pinMoved)
+  const markSaved = usePropertyEdits(saving || processingPhotos || (existing ? initial !== form : draft.busy))
   const pinMarkers = useMemo(() => [{ id: 'pin', kind: 'boarding-house', coords: form.coords, label: form.name.trim() || 'Your boarding house', active: true }], [form.coords, form.name])
 
   const resubmitting = existing?.approval === 'Rejected'
@@ -128,7 +149,10 @@ function ListingForm({ existing: listingAtRender }) {
     const area = event.target.value
     setForm((current) => ({ ...current, area, coords: pinMoved ? current.coords : AREA_CENTERS[area] }))
   }
-  // Once the landlord has tried to save, the room checks run as they type.
+  const pickPin = (coords) => {
+    setPinMoved(true)
+    setField('coords', coords)
+  }
   const setRooms = (rooms) => {
     setForm((current) => ({ ...current, rooms }))
     setErrors((current) => {
@@ -153,7 +177,7 @@ function ListingForm({ existing: listingAtRender }) {
     const room = MAX_PHOTOS - form.photos.length
     const images = files.filter((file) => file.type.startsWith('image/'))
     const problems = []
-    if (images.length < files.length) problems.push('Only image files (JPG or PNG) can be added.')
+    if (images.length < files.length) problems.push('Only image files can be added.')
     if (images.length > room) problems.push(`You can add up to ${MAX_PHOTOS} photos.`)
     const accepted = images.slice(0, Math.max(room, 0)).filter((file) => {
       if (file.size <= 10 * 1024 * 1024) return true
@@ -173,22 +197,44 @@ function ListingForm({ existing: listingAtRender }) {
     setProcessingPhotos(false)
   }
 
-  const removePhoto = (position) => setForm((current) => ({ ...current, photos: current.photos.filter((_, index) => index !== position) }))
+  const removePhoto = (position) => {
+    setPhotoError('')
+    setForm((current) => ({ ...current, photos: current.photos.filter((_, index) => index !== position) }))
+  }
   const makeCover = (position) =>
     setForm((current) => ({ ...current, photos: [current.photos[position], ...current.photos.filter((_, index) => index !== position)] }))
 
   // Shows the first problem, wherever it is on the long form.
   const showErrors = (nextErrors) => {
-    setErrors(nextErrors)
+    const first = Math.min(...Object.keys(nextErrors).map(sectionFor))
+    if (!existing && Number.isFinite(first)) setStep(first)
+    setErrors(existing ? nextErrors : Object.fromEntries(Object.entries(nextErrors).filter(([key]) => sectionFor(key) === first)))
     focusPropertyError()
+  }
+
+  function goTo(target) {
+    if (saving || processingPhotos || target === step) return
+    if (target > step) {
+      const issues = Object.fromEntries(Object.entries(validate(form, myListings, existing)).filter(([key]) => sectionFor(key) < target))
+      if (target > 1) setChecked(true)
+      if (Object.keys(issues).length) return showErrors(issues)
+    }
+    setStep(target)
+    setErrors({})
+    requestAnimationFrame(() => {
+      const nav = document.querySelector('.listing-steps')
+      nav?.focus({ preventScroll: true })
+      nav?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+    })
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (saving || processingPhotos) return
+    if (!existing && step < 3) return goTo(step + 1)
     setChecked(true)
     setSaveError('')
-    const nextErrors = { ...validate(form), ...heldBedErrors(form.rooms, incomingReservations, existing?.id) }
+    const nextErrors = { ...validate(form, myListings, existing), ...heldBedErrors(form.rooms, incomingReservations, existing?.id) }
     if (Object.keys(nextErrors).length) {
       showErrors(nextErrors)
       return
@@ -216,8 +262,8 @@ function ListingForm({ existing: listingAtRender }) {
     }
     setSaving(true)
     const result = await saveListing(fields, existing)
-    setSaving(false)
     if (!result.ok) {
+      setSaving(false)
       setSaveError(result.fields ? '' : result.error)
       if (result.fields) {
         const fromServer = Object.fromEntries(Object.entries(result.fields).map(([key, message]) => [SERVER_FIELDS[key] ?? key, message]))
@@ -228,7 +274,9 @@ function ListingForm({ existing: listingAtRender }) {
       }
       return
     }
-    toast(result.resubmitted ? 'Changes saved and sent back for review.' : existing ? 'Listing updated.' : 'Listing submitted for review.')
+    if (!existing && source.key && !(await draft.clear())) {
+      toast('Listing submitted. A separate draft may still be on this device.', 'info')
+    } else toast(result.resubmitted ? 'Changes saved and sent back for review.' : existing ? 'Listing updated.' : 'Listing submitted for review.')
     markSaved()
     navigate(editingRooms ? '/landlord/availability' : `/landlord/listings/${result.id}`)
   }
@@ -252,7 +300,7 @@ function ListingForm({ existing: listingAtRender }) {
     setForm((current) => ({ ...current, utilities: { ...current.utilities, [name]: billing } }))
   }
 
-  const errorCount = Object.keys(errors).filter((key) => key !== 'photos').length + (photoError ? 1 : 0)
+  const errorCount = Object.keys(errors).filter((key) => !key.startsWith('photos')).length
   const backTo = existing ? `/landlord/listings/${existing.id}` : '/landlord/listings'
 
   return (
@@ -276,8 +324,10 @@ function ListingForm({ existing: listingAtRender }) {
         }
       />
 
-      <div className="property-editor-grid">
-      <nav className="ui-panel property-index" aria-label="Listing sections">
+      {!existing && <DraftStatus draft={draft} saving={saving || processingPhotos} onReset={onReset} />}
+      {!existing && <ListingSteps step={step} onStep={goTo} disabled={saving || processingPhotos} />}
+      <div className="property-editor-grid" data-step={existing ? undefined : step}>
+      {existing ? <nav className="ui-panel property-index" aria-label="Listing sections">
         {sections.map(([id, label], index) => (
           <a key={id} href={'#' + id} onClick={(event) => {
             event.preventDefault()
@@ -288,8 +338,8 @@ function ListingForm({ existing: listingAtRender }) {
             <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{label}
           </a>
         ))}
-      </nav>
-      <form onSubmit={handleSubmit} noValidate className="property-stack">
+      </nav> : <ListingPreview form={form} />}
+      <form onSubmit={handleSubmit} noValidate className="property-stack" inert={saving}>
         {resubmitting && existing.rejectionReason && (
           <div className="ui-notice ui-notice-danger ui-small tw:flex tw:gap-2 tw:mb-0">
             <CircleAlert size={16} className="tw:shrink-0 tw:mt-1" aria-hidden="true" />
@@ -301,10 +351,14 @@ function ListingForm({ existing: listingAtRender }) {
         {saveError && <Notice tone="error">{saveError}</Notice>}
         {errorCount > 0 && <Notice tone="error">Please fix the {errorCount === 1 ? 'highlighted field' : `${errorCount} highlighted fields`} below.</Notice>}
 
+        {(existing || step === 0) && <>
         <section className="ui-panel" id="property-info" tabIndex={-1}>
           <div className="ui-panel-body property-pad tw:flex tw:flex-col tw:gap-4">
-            <h2 className="overview-title tw:mb-0">Basic information</h2>
-            <TextField id="name" maxLength={150} label="Boarding house name" placeholder="e.g. Sunrise Boarding House" value={form.name} onChange={set('name')} error={errors.name} />
+            <div>
+              <h2 className="overview-title tw:mb-1">Basic information</h2>
+              <p className="ui-small tw:text-muted tw:mb-0">Enter the name on your sign and the address boarders should use to find you.</p>
+            </div>
+            <TextField id="name" maxLength={150} label="Boarding house name" required placeholder="e.g. Sunrise Boarding House" value={form.name} onChange={set('name')} error={errors.name} />
             <div className="ui-grid tw:gutter-4">
               <div className="tw:sm:w-1/2">
                 <SelectField id="area" label="Location" error={errors.area} value={form.area} onChange={setArea}>
@@ -314,15 +368,17 @@ function ListingForm({ existing: listingAtRender }) {
                 </SelectField>
               </div>
               <div className="tw:sm:w-1/2">
-                <TextField id="address" maxLength={255} label="Street address" placeholder="e.g. 12 Rizal St., Zone 3" value={form.address} onChange={set('address')} error={errors.address} />
+                <TextField id="address" maxLength={255} label="Street address" required placeholder="e.g. 12 Rizal St., Zone 3" value={form.address} onChange={set('address')} error={errors.address} />
               </div>
             </div>
             <TextArea
               id="description"
               error={errors.description}
-              label="Description"
-              hint="What the house is like and nearby landmarks. House rules and bills have their own sections below."
-              maxLength={800}
+              label="Description (optional)"
+              placeholder="A five-minute walk from the VSU gate. Each room has a desk, a fan and a lockable cabinet."
+              hint={`Mention nearby landmarks, transport and shared spaces. ${form.description.length} / 2,000`}
+              rows={3}
+              maxLength={2000}
               value={form.description}
               onChange={set('description')}
             />
@@ -332,15 +388,12 @@ function ListingForm({ existing: listingAtRender }) {
         <section className="ui-panel" id="property-pin" tabIndex={-1}>
           <div className="ui-panel-body property-pad">
             <h2 className="overview-title tw:mb-1">Map pin</h2>
-            <p className="ui-small tw:text-muted tw:mb-4">Click the map where your boarding house is so boarders can see how far it is from school and town.</p>
-            {errors.coords && <p className="ui-field-error" role="alert">{errors.coords}</p>}
+            <p className="ui-small tw:text-muted tw:mb-4">{pinMoved ? 'Check that the pin marks the entrance. Tap the map to adjust it.' : 'The pin starts at the area center. Tap your entrance on the map to show accurate distances.'}</p>
+            {errors.coords && <p className="ui-field-error" tabIndex={-1} role="alert">{errors.coords}</p>}
+            <PinTools onPick={pickPin} />
             <MapView
               markers={pinMarkers}
-              onMapClick={(coords) => {
-                setErrors(({ coords: _coords, ...rest }) => rest)
-                setPinMoved(true)
-                setForm((current) => ({ ...current, coords }))
-              }}
+              onMapClick={pickPin}
               style={{ height: '16rem', cursor: 'crosshair' }}
               label="Pick the location of your boarding house"
             />
@@ -363,7 +416,8 @@ function ListingForm({ existing: listingAtRender }) {
           </div>
         </section>
 
-        <section className="ui-panel" id="edit-rooms" tabIndex={-1}>
+        </>}
+        {(existing || step === 1) && <section className="ui-panel" id="edit-rooms" tabIndex={-1}>
           <div className="ui-panel-body property-pad tw:flex tw:flex-col tw:gap-4">
             <h2 className="overview-title tw:mb-0">Rooms and pricing</h2>
             <RoomsEditor rooms={form.rooms} errors={errors} onChange={setRooms} />
@@ -371,11 +425,13 @@ function ListingForm({ existing: listingAtRender }) {
               {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : 'Save room changes'}
             </button>}
           </div>
-        </section>
+        </section>}
 
+        {(existing || step === 2) && <>
         <section className="ui-panel" id="property-amenities" tabIndex={-1}>
           <div className="ui-panel-body property-pad">
-            <h2 className="overview-title tw:mb-4">Amenities</h2>
+            <h2 className="overview-title tw:mb-1">Amenities</h2>
+            <p className="ui-small tw:text-muted tw:mb-4">Choose at least one feature available to boarders. Explain any extra charges under bills.</p>
             <div className="property-amenities">
               {AMENITIES.map((amenity) => {
                 const Icon = FEATURE_ICONS[amenity]
@@ -391,7 +447,7 @@ function ListingForm({ existing: listingAtRender }) {
                 )
               })}
             </div>
-            {errors.amenities && <div className="ui-field-error tw:block">{errors.amenities}</div>}
+            {errors.amenities && <div className="ui-field-error tw:block" tabIndex={-1} role="alert">{errors.amenities}</div>}
           </div>
         </section>
 
@@ -399,7 +455,7 @@ function ListingForm({ existing: listingAtRender }) {
           <div className="ui-panel-body property-pad tw:flex tw:flex-col tw:gap-4">
             <div>
               <h2 className="overview-title tw:mb-1">Stay terms</h2>
-              <p className="ui-small tw:text-muted tw:mb-0">Boarders see these on your listing, so they know the rules before they visit.</p>
+              <p className="ui-small tw:text-muted tw:mb-0">Choose your policies and payment options. Use “Ask landlord” for rules you discuss individually.</p>
             </div>
             <div className="ui-grid tw:gutter-4">
               <div className="tw:sm:w-1/3">
@@ -435,18 +491,19 @@ function ListingForm({ existing: listingAtRender }) {
                 </SelectField>
               </div>
             </div>
-            <div className="tw:flex tw:flex-wrap tw:gap-x-6 tw:gap-y-2">
+            <div className="ui-grid tw:gutter-4">
               {[
-                ['visitorsAllowed', 'Visitors allowed'],
-                ['cookingAllowed', 'Cooking allowed'],
-                ['petsAllowed', 'Pets allowed'],
+                ['visitorsAllowed', 'Visitors'],
+                ['cookingAllowed', 'Cooking'],
+                ['petsAllowed', 'Pets'],
               ].map(([key, label]) => (
-                <div key={key} className="ui-check ui-switch tw:mb-0">
-                  <input id={key} type="checkbox" role="switch" className="ui-checkbox" checked={Boolean(form[key])} onChange={(event) => setField(key, event.target.checked)} />
-                  <label htmlFor={key} className="ui-check-label ui-small">
-                    {label}
-                  </label>
-                  {errors[key] && <div className="ui-field-error">{errors[key]}</div>}
+                <div key={key} className="tw:sm:w-1/3">
+                  <SelectField id={key} label={label} error={errors[key]} value={String(form[key] ?? '')}
+                    onChange={({ target }) => setField(key, target.value === '' ? null : target.value === 'true')}>
+                    <option value="">Ask landlord</option>
+                    <option value="true">Allowed</option>
+                    <option value="false">Not allowed</option>
+                  </SelectField>
                 </div>
               ))}
             </div>
@@ -465,7 +522,7 @@ function ListingForm({ existing: listingAtRender }) {
             <TextArea
               id="houseRulesText"
               label="House rules"
-              hint={`One rule per line, up to ${MAX_RULES}. For example: Quiet hours from 10 PM to 6 AM.`}
+              hint={`One rule per line, up to ${MAX_RULES}. Include quiet hours and any guest restrictions.`}
               rows={4}
               placeholder={'Visitors in the lobby only, until 8 PM\nNo smoking inside the house\nRent is due every 5th of the month'}
               value={form.houseRulesText}
@@ -478,7 +535,7 @@ function ListingForm({ existing: listingAtRender }) {
         <section className="ui-panel" id="property-bills" tabIndex={-1}>
           <div className="ui-panel-body property-pad">
             <h2 className="overview-title tw:mb-1">Bills and what’s included</h2>
-            <p className="ui-small tw:text-muted tw:mb-4">Tick each bill the rent covers or that you collect, and say how it’s charged. Anything left unticked shows as a question boarders can ask you.</p>
+            <p className="ui-small tw:text-muted tw:mb-4">Select a bill to include it in rent, or enter how you charge for it. Leave a bill unchecked if you haven’t set its price.</p>
             <ul className="tw:list-none tw:pl-0 tw:flex tw:flex-col tw:gap-2 tw:mb-0">
               {UTILITIES.map((name) => {
                 const included = name in form.utilities
@@ -494,7 +551,8 @@ function ListingForm({ existing: listingAtRender }) {
                       <input
                         className="ui-field"
                         aria-label={`How ${name.toLowerCase()} is billed`}
-                        placeholder={included ? 'Included in rent' : 'Not included'}
+                        placeholder={included ? 'Included in rent' : 'Ask landlord'}
+                        list="billing-options"
                         disabled={!included}
                         maxLength={60}
                         value={form.utilities[name] ?? ''}
@@ -505,11 +563,18 @@ function ListingForm({ existing: listingAtRender }) {
                 )
               })}
             </ul>
+            <datalist id="billing-options">
+              <option value="Included in rent" />
+              <option value="Split among boarders" />
+              <option value="Separate meter" />
+              <option value="Paid directly by boarder" />
+            </datalist>
             {errors.utilities && <div className="ui-field-error tw:block">{errors.utilities}</div>}
           </div>
         </section>
 
-        <section className="ui-panel" id="property-photos" tabIndex={-1}>
+        </>}
+        {(existing || step === 3) && <section className="ui-panel" id="property-photos" tabIndex={-1}>
           <div className="ui-panel-body property-pad">
             <div className="tw:flex tw:items-baseline tw:justify-between tw:gap-2">
               <h2 className="overview-title tw:mb-1">Photos</h2>
@@ -517,10 +582,10 @@ function ListingForm({ existing: listingAtRender }) {
                 {form.photos.length} / {MAX_PHOTOS}
               </span>
             </div>
-            <p className="ui-small tw:text-muted tw:mb-4">Clear photos of the house and rooms get more reservation requests. The first photo is the cover.</p>
-            <div className="ui-grid tw:gutter-2">
+            <p className="ui-small tw:text-muted tw:mb-4">Start with a bright cover photo. Show the entrance, rooms, bathroom and shared spaces. Photos are optional, up to 10 MB each.</p>
+            <div className="listing-photos">
               {form.photos.map((src, position) => (
-                <div key={`${position}-${src.slice(-24)}`} className="tw:sm:w-1/3">
+                <div key={`${position}-${src.slice(-24)}`}>
                   <div className="photo-tile">
                     <div className="ui-media">
                       <img src={src} alt={`Listing photo ${position + 1}`} />
@@ -540,7 +605,7 @@ function ListingForm({ existing: listingAtRender }) {
                 </div>
               ))}
               {form.photos.length < MAX_PHOTOS && (
-                <div className="tw:sm:w-1/3">
+                <div>
                   <label className="photo-add ui-media tw:mb-0">
                     <span className="tw:grid tw:content-center justify-items-center tw:gap-1" style={{ placeItems: 'center' }}>
                       <ImagePlus size={24} aria-hidden="true" />
@@ -551,17 +616,23 @@ function ListingForm({ existing: listingAtRender }) {
                 </div>
               )}
             </div>
-            {photoError && <div className="ui-field-error tw:block">{photoError}</div>}
+            {photoError && <div tabIndex={-1} role="alert" className="ui-field-error tw:block">{photoError}</div>}
           </div>
-        </section>
+        </section>}
+        {!existing && step === 3 && <ListingSummary form={form} pinMoved={pinMoved} onStep={goTo} />}
 
-        <div className="ui-panel property-save tw:flex-col-reverse tw:sm:flex-row tw:sm:justify-end tw:gap-2">
-          <Link to={backTo} className="ui-button ui-button-secondary">
-            Cancel
-          </Link>
+        <div className="ui-panel listing-actions" key={step}>
+          {!existing && step > 0 ? (
+            <button className="ui-button ui-button-secondary" type="button" disabled={saving || processingPhotos} onClick={() => goTo(step - 1)}>
+              <ArrowLeft size={16} aria-hidden="true" /> Back
+            </button>
+          ) : (
+            <Link to={backTo} className="ui-button ui-button-secondary">{!existing && draft.saved ? 'Finish later' : 'Cancel'}</Link>
+          )}
           <button type="submit" className="ui-button ui-button-primary" disabled={saving || processingPhotos}>
             {saving && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
-            {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : existing ? 'Save changes' : 'Submit for review'}
+            {saving ? 'Saving…' : resubmitting ? 'Save and resubmit' : existing ? 'Save changes' : step === 3 ? 'Submit for review' : 'Continue'}
+            {!existing && step < 3 && <ArrowRight size={16} aria-hidden="true" />}
           </button>
         </div>
       </form>
@@ -606,5 +677,10 @@ export default function ListingFormPage() {
       />
     )
   }
-  return <ListingForm key={listingId ?? 'new'} existing={existing} />
+  if (existing) return <ListingForm key={listingId} existing={existing} />
+  return (
+    <NewListing>
+      {(source, reset) => <ListingForm key={source.generation ?? 0} source={source} onReset={reset} />}
+    </NewListing>
+  )
 }

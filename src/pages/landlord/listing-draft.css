@@ -1,0 +1,23 @@
+@layer app {
+.draft-status, .draft-resume, .draft-status button, .draft-resume strong {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .85rem;
+}
+.draft-status, .draft-resume { color: var(--ov-muted); flex-wrap: wrap; }
+.draft-status { margin: -.5rem 0 .75rem; min-height: 44px; justify-content: space-between; }
+.draft-status button, .draft-resume strong { color: var(--ov-blue); min-height: 44px; font-weight: 600; }
+.draft-status button:hover, .draft-resume:hover strong { text-decoration: underline; }
+.draft-resume {
+  background: var(--accent-soft);
+  border-radius: var(--r-box);
+  margin-bottom: var(--ov-gap);
+  padding: .5rem 1rem;
+  text-decoration: none;
+  column-gap: .8rem;
+}
+.draft-resume span { flex: 1 1 15rem; overflow-wrap: anywhere; }
+.draft-resume b { color: var(--ov-ink); }
+.draft-resume > svg { color: var(--ov-blue); }
+}

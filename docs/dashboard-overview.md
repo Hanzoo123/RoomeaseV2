@@ -63,6 +63,33 @@ The header and account pages read the same unread counts. A failed collection re
 - The request queue supports property and status filters, approval and a decline reason. Move-in keeps the assigned bed. Checkout or a no-show releases it. A closed room stays closed.
 - Analytics counts unavailable **rooms**, including closed and full rooms. The overview measures taken **beds** at live properties. The two measures answer different questions. Charts and exports reflect the selected period.
 
+### Add a listing
+
+A new property follows four steps. Landlords can return to a completed step from the progress bar or the review summary. Existing properties keep a single editor with section links, so changing a cost or cover photo does not require repeating the setup.
+
+| Step | What to enter | What to check |
+| --- | --- | --- |
+| Property | Property name, area, street address and an optional description | Use the name on the sign. Add a nearby landmark or transport stop. The initial pin is an area estimate. Tap the entrance, enter coordinates, or confirm a device location while at the property. |
+| Rooms | Room names, types, monthly rent per person, capacity and beds taken | Enter one room per physical room. Duplicate similar rooms to copy pricing, capacity and move-in costs. Photos, occupants and stay history stay with the original room. |
+| Terms | At least one amenity, house rules, payment methods and utilities | Choose “Ask landlord” for undecided visitor, cooking and pet policies. For a selected utility, leaving its price field blank means it is included in rent. Describe any metered or shared charges. |
+| Review | Optional photos, cover choice, rent, availability and policies | Add a bright entrance photo and show sleeping spaces and shared facilities. Correct any section before submitting. A new property waits for admin approval. |
+
+For example, a two-bed room with one walk-in at ₱3,200 per person has one available bed. One month of advance rent plus a ₱3,200 deposit and ₱0 fees totals ₱6,400 at move-in. The rent shortcut copies the current amount once. Leave unknown charges blank to avoid promising a specific total.
+
+### Resume a draft
+
+One new listing per landlord account is stored locally in IndexedDB, including photos and the current step. Wait for “Draft saved in this browser” before leaving. Choose **Resume draft** on My Boarding Houses or reopen Add Listing. **Start over** asks for confirmation. Successful submission clears the draft. Editing an existing listing still requires an explicit save.
+
+Drafts stay on this browser after sign-out and do not sync to another device. Clearing browser storage deletes them. On a shared computer, submit the listing or discard the draft before leaving. If storage is blocked or full, the editor warns you and you can still submit. A stale tab cannot overwrite a newer draft.
+
+### Manage the portfolio
+
+- My Boarding Houses includes status filters, search and sorting. Open a property name for photos, requests, reviews and suggested fixes. Each Manage rooms link filters the inventory to that property.
+- Inventory totals cover the selected properties, including listings still in review. The sidebar counts live properties only. Room searches and status filters narrow the results below the totals.
+- Use the bed counter for walk-ins. Reserved and moved-in boarders have protected beds. Record their arrival or departure through Edit room. Turning off Taking boarders keeps existing stays.
+- Confirm availability applies to the whole property, even with a search or filter active. Check all rooms before confirming.
+- Add room can copy an existing room’s rates, capacity, type and move-in costs. After saving, the inventory opens on the page containing the new room. Editing a room returns to the previous inventory filters.
+
 ## Phase 6 · Reproducing the checks
 
 Use Node and the project dependencies, Python with Playwright, and Chromium on the system path. Start the local demo in another terminal with `VITE_USE_API=false npm run dev -- --port 5173`. The browser tests use isolated test sessions and demo records.
@@ -70,7 +97,7 @@ Use Node and the project dependencies, Python with Playwright, and Chromium on t
 ```sh
 npm run lint
 node --test tests/*.test.js tests/*.test.mjs
-for suite in site-styles dashboard-overview workspace-pages workspace-account workspace-discovery workspace-details workspace-reservations workspace-properties workspace-reports
+for suite in site-styles dashboard-overview workspace-pages workspace-account workspace-discovery workspace-details workspace-reservations workspace-properties listing-draft workspace-reports
 do
   python3 "tests/$suite.py" http://localhost:5173 || exit 1
 done

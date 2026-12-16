@@ -124,6 +124,7 @@ def check_appearance(browser, guest, host, base, errors):
     expect(guest.locator("html")).to_have_attribute("data-mode", "dark")
     expect(guest.locator(".app-site")).to_have_attribute("data-palette", "teal")
     guest.set_viewport_size({"width": 320, "height": 840})
+    expect(guest.locator(".workspace-bar")).to_have_css("height", "62px")
     assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
     guest.set_viewport_size({"width": 1440, "height": 960})
     with guest.expect_response(lambda r: r.url.endswith("/me/preferences")) as response:
@@ -153,6 +154,57 @@ def check_appearance(browser, guest, host, base, errors):
     print("PASS appearance preview, account isolation, cross-device save, quick toggle and reset")
 
 
+def check_listing(host, base):
+    host.goto(base + 'landlord/add-listing')
+    forward = host.get_by_role('button', name='Continue', exact=True)
+    host.locator('#name').fill('Garden House')
+    host.locator('#address').fill('12 Rizal Street')
+    forward.click()
+    host.locator('input[id$="-rent"]').fill('3200')
+    host.locator('input[id$="-slotsTaken"]').fill('1')
+    host.locator('.use-rent').first.click()
+    host.get_by_role('button', name='Duplicate room').click()
+    expect(host.locator('input[id$="-rent"]').last).to_have_value('3200')
+    expect(host.locator('input[id$="-slotsTaken"]').last).to_have_value('0')
+    expect(host.locator('input[id$="-advance"]').last).to_have_value('3200')
+    forward.click()
+    host.get_by_label('Wi-Fi', exact=True).check()
+    host.locator('#cookingAllowed').select_option('true')
+    host.locator('#petsAllowed').select_option('false')
+    forward.click()
+    expect(host.locator('.listing-room-summary')).to_have_count(2)
+    expect(host.get_by_text('Draft saved in this browser')).to_be_visible()
+    host.reload()
+    expect(host.locator('.listing-room-summary')).to_have_count(2)
+    with host.expect_response(lambda r: r.request.method == 'POST' and r.url.endswith('/landlord/listings')) as sent:
+        host.get_by_role('button', name='Submit for review').click()
+    assert sent.value.ok, sent.value.text()[:300]
+    data = sent.value.json()['data']['listing']
+    assert data['status'] == 'pending' and data['stayTerms']['cookingAllowed'] is True
+    assert data['stayTerms']['petsAllowed'] is False and data['stayTerms']['visitorsAllowed'] is None
+    expect(host.locator('main h1')).to_have_text('Garden House')
+    host.goto(base + 'landlord/listings')
+    card = host.locator('.workspace-property').filter(has_text='Garden House')
+    expect(card).to_contain_text('In review')
+    card.get_by_role('link', name='Manage rooms').click()
+    expect(host.locator('.inventory-row')).to_have_count(2)
+    host.get_by_label('Search rooms').fill('Room 2')
+    expect(host.locator('.inventory-row')).to_have_count(1)
+    host.get_by_role('link', name='Edit Room 2').click()
+    host.get_by_label('Room name', exact=True).fill('Sunset')
+    host.get_by_role('button', name='Save room changes').click()
+    expect(host.get_by_label('Search rooms')).to_have_value('Room 2')
+    host.get_by_role('button', name='Clear filters').click()
+    expect(host.locator('#property-rooms')).to_contain_text('Sunset')
+    host.get_by_role('link', name='Add room', exact=True).click()
+    host.locator('#room-template').select_option(index=1)
+    expect(host.locator('input[id$="-rent"]')).to_have_value('3200')
+    expect(host.locator('input[id$="-slotsTaken"]')).to_have_value('0')
+    host.get_by_role('button', name='Add room', exact=True).click()
+    expect(host.locator('.inventory-row[aria-current=location]')).to_contain_text('Room 3')
+    print("PASS landlord draft, duplicate room, policies, submission, portfolio, search and room update")
+
+
 def run(browser, base):
     errors = []
     check_admin(browser, base)
@@ -169,6 +221,7 @@ def run(browser, base):
     check_feedback(guest, base)
     check_messages(guest, host, base)
     check_booking(guest, host, base)
+    check_listing(host, base)
     assert not errors, errors
 
 

@@ -1,43 +1,59 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { BedDouble, CalendarDays, CalendarCheck, CheckCircle2, DoorClosed, DoorOpen, Minus, Plus, SquarePen } from 'lucide-react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { BedDouble, CalendarDays, CalendarCheck, CheckCircle2, DoorClosed, DoorOpen, Minus, Plus, Search, SquarePen, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useToast } from '../../context/ToastContext'
 import { formatDateTime, formatPeso } from '../../data/mockData'
-import { freeSlotsOf } from '../../data/rooms'
+import { backendFileUrl } from '../../config/api'
+import { freeSlotsOf, MAX_ROOMS } from '../../data/rooms'
 import { Metric } from '../../components/dashboard/Overview'
 import { ListingsError } from '../../components/listings/ListingsStatus'
 import { listingStatus } from '../../components/listings/ListingStatus'
 import { EmptyState, ListingImage, PageHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
 import { bedCounts } from './landlordOverview'
-import { roomHolds } from './propertyInventory'
+import { INVENTORY_PAGE_SIZE as pageSize, roomHolds } from './propertyInventory'
 import './property-workspace.css'
+import './room-inventory.css'
+
+const options = { all: 'All rooms', available: 'Available', full: 'Full', closed: 'Closed' }
+const roomStatus = (room) => !room.isOpen ? 'closed' : freeSlotsOf(room) > 0 ? 'available' : 'full'
 
 function RoomRow({ listing, room, holds, onChange, disabled }) {
+  const { search, key, hash } = useLocation()
   const free = freeSlotsOf(room)
+  const [failedPhoto, setFailedPhoto] = useState(null)
+  const photo = room.gallery?.[0] ? backendFileUrl(room.gallery[0].path) : room.photos?.[0]
   const switchId = `open-${listing.id}-${room.id}`
   const occupied = Math.max(0, room.slotsTaken - holds.reserved)
   return (
-    <li className="inventory-row">
-      <div>
-        <div className="tw:flex tw:gap-2 tw:items-center tw:flex-wrap">
-          <h3 className="tw:text-base tw:font-semibold tw:m-0">{room.name}</h3>
-          <span className="workspace-status" data-state={free ? 'live' : 'full'}>
-            {!room.isOpen ? 'Closed' : free ? `${free} free ${free === 1 ? 'bed' : 'beds'}` : 'Full'}
-          </span>
+    <li id={`inventory-${room.id}`} className="inventory-row" aria-current={hash === `#inventory-${room.id}` ? 'location' : undefined}>
+      <div className="room-identity">
+        <div className="room-thumb">
+          {photo && photo !== failedPhoto
+            ? <img src={photo} alt="" loading="lazy" onError={() => setFailedPhoto(photo)} />
+            : <BedDouble size={22} aria-hidden="true" />}
         </div>
-        <p className="ui-small tw:mb-1 tw:mt-1">{room.type} · {formatPeso(room.rent)} / month</p>
-        <p className="text-xs tw:text-muted tw:mb-0">
-          {room.capacity} {room.capacity === 1 ? 'bed' : 'beds'} · {occupied} occupied · {holds.reserved} reserved
-        </p>
-        {room.availabilityConfirmedAt && (
+        <div>
+          <div className="tw:flex tw:gap-2 tw:items-center tw:flex-wrap">
+            <h3 className="tw:text-base tw:font-semibold tw:m-0">{room.name}</h3>
+            <span className="workspace-status" data-state={free ? 'live' : room.isOpen ? 'full' : 'review'}>
+              {!room.isOpen ? 'Closed' : free ? `${free} free ${free === 1 ? 'bed' : 'beds'}` : 'Full'}
+            </span>
+          </div>
+          <p className="ui-small tw:mb-1 tw:mt-1">{room.type} · <strong>{formatPeso(room.rent)}</strong> / month</p>
           <p className="text-xs tw:text-muted tw:mb-0">
-            Confirmed <time dateTime={room.availabilityConfirmedAt}>{formatDateTime(room.availabilityConfirmedAt)}</time>
+            {room.capacity} {room.capacity === 1 ? 'bed' : 'beds'} · {occupied} occupied · {holds.reserved} reserved
           </p>
-        )}
+          {holds.held > 0 && <p className="room-lock">{holds.held} linked to approved stays</p>}
+          {room.availabilityConfirmedAt && (
+            <p className="text-xs tw:text-muted tw:mb-0">
+              Confirmed <time dateTime={room.availabilityConfirmedAt}>{formatDateTime(room.availabilityConfirmedAt)}</time>
+            </p>
+          )}
+        </div>
       </div>
-      <div>
+      <div className="room-taken">
         <p className="text-xs tw:text-muted tw:mb-1">Beds taken</p>
         <div className="inventory-stepper">
           <button type="button" disabled={disabled || room.slotsTaken <= holds.held}
@@ -58,7 +74,8 @@ function RoomRow({ listing, room, holds, onChange, disabled }) {
           Taking boarders<span className="tw:sr-only"> in {room.name}</span>
         </label>
       </div>
-      <Link className="ui-button ui-button-secondary" to={`/landlord/listings/${listing.id}/rooms/${room.id}`} aria-label={`Edit ${room.name}`}>
+      <Link className="ui-button ui-button-secondary" state={{ inventorySearch: search, inventoryKey: key }}
+        to={`/landlord/listings/${listing.id}/rooms/${room.id}`} aria-label={`Edit ${room.name}`}>
         <SquarePen size={15} aria-hidden="true" />Edit room
       </Link>
     </li>
@@ -78,12 +95,31 @@ export default function RoomAvailability() {
   const beds = bedCounts(rooms)
   const reserved = shown.reduce((count, listing) => count + listing.rooms.reduce((n, room) =>
     n + roomHolds(incomingReservations, listing.id, room.id).reserved, 0), 0)
-  const pageCount = Math.max(1, Math.ceil(rooms.length / 5))
+  const status = Object.hasOwn(options, params.get('status')) ? params.get('status') : 'all'
+  const query = params.get('search') || ''
+  const term = query.trim().toLowerCase()
+  const matches = shown.flatMap((listing) => listing.rooms.filter((room) =>
+    !term || [room.name, room.type, listing.name].some((name) => name.toLowerCase().includes(term))))
+  const filtered = status === 'all' ? matches : matches.filter((room) => roomStatus(room) === status)
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const page = Math.min(pageCount, Math.max(1, parseInt(params.get('page'), 10) || 1))
-  const visible = new Set(rooms.slice((page - 1) * 5, page * 5))
+  const visible = new Set(filtered.slice((page - 1) * pageSize, page * pageSize))
+  const narrowed = Boolean(term || status !== 'all')
+  function filter(changes) {
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    for (const [name, value] of Object.entries(changes)) {
+      if (value) next.set(name, value)
+      else next.delete(name)
+    }
+    setParams(next, { replace: true, flushSync: true })
+  }
+
   function changePage(next) {
-    setParams({ ...(selected && { property: selected.id }), page: String(next) })
-    document.getElementById('property-rooms')?.scrollIntoView()
+    filter({ page: next })
+    const list = document.getElementById('property-rooms')
+    list.focus({ preventScroll: true })
+    list.scrollIntoView()
   }
 
   async function save(listing, action, work) {
@@ -91,7 +127,8 @@ export default function RoomAvailability() {
     try {
       const result = await work()
       if (!result.ok) toast(result.error, 'error')
-      else if (action === 'confirm') toast('Availability confirmed.')
+      else if (action === 'confirm') toast(`Availability confirmed for all rooms at ${listing.name}.`)
+      else if (narrowed) toast('Room updated. Filters reapplied.')
     } finally {
       setSaving((current) => ({ ...current, [listing.id]: null }))
     }
@@ -99,12 +136,12 @@ export default function RoomAvailability() {
 
   if (!myListingsReady || !incomingReservationsReady) return <PageSkeleton />
   return (
-    <div className="property-workspace">
+    <div className="property-workspace room-inventory">
       <PageHeader title="Manage Rooms" icon={CalendarDays} eyebrow="Room inventory"
-        subtitle="Beds taken include occupied beds and reservations. Closing a room pauses new requests."
+        subtitle="Adjust beds taken for walk-ins. Record arrivals and departures for approved stays in Edit room."
         actions={listings.length > 1 && (
           <select className="ui-select" aria-label="Filter rooms by property" value={selected?.id ?? ''}
-            onChange={(event) => setParams(event.target.value ? { property: event.target.value } : {})}>
+            onChange={(event) => filter({ property: event.target.value })}>
             <option value="">All boarding houses</option>
             {listings.map((listing) => <option key={listing.id} value={listing.id}>{listing.name}</option>)}
           </select>
@@ -125,10 +162,32 @@ export default function RoomAvailability() {
             <Metric icon={DoorOpen} label="Available" value={beds.open} hint="Free beds in open rooms" />
             <Metric icon={DoorClosed} label="Closed" value={beds.closed} hint="Empty beds on pause" />
           </div>
-          <div className="property-stack" id="property-rooms">
+          <div className="inventory-tools">
+            <div className="room-find">
+              <Search size={17} aria-hidden="true" />
+              <input type="search" className="ui-field" value={query} placeholder="Search room, type or property"
+                aria-label="Search rooms" onChange={(event) => filter({ search: event.target.value })} />
+            </div>
+            <div className="room-chips" role="group" aria-label="Room availability">
+              {Object.entries(options).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={status === value} onClick={() => filter({ status: value === 'all' ? '' : value })}>
+                  {label} <span>{value === 'all' ? matches.length : matches.filter((room) => roomStatus(room) === value).length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="room-tally">
+            <span role="status">
+              {filtered.length ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, filtered.length)} of ` : ''}
+              {filtered.length} {filtered.length === 1 ? 'room' : 'rooms'}
+            </span>
+            {narrowed && <button type="button" onClick={() => filter({ search: '', status: '' })}><X size={14} aria-hidden="true" />Clear filters</button>}
+          </div>
+          <div className="property-stack" id="property-rooms" tabIndex={-1}>
+            {!filtered.length && narrowed && <EmptyState icon={Search} title="No rooms match" body="Try another name or clear the room filters." />}
             {shown.map((listing) => {
               const pageRooms = listing.rooms.filter((room) => visible.has(room))
-              if (listing.rooms.length && !pageRooms.length) return null
+              if ((listing.rooms.length || narrowed) && !pageRooms.length) return null
               const busy = saving[listing.id]
               const { taken, total, percent } = bedCounts(listing.rooms)
               const status = listingStatus(listing)
@@ -153,10 +212,19 @@ export default function RoomAvailability() {
                           {busy === 'confirm' ? 'Confirming…' : 'Confirm availability'}
                         </button>
                       )}
-                      <Link className="ui-button ui-button-primary" to={`/landlord/listings/${listing.id}/rooms/new`}><Plus size={16} aria-hidden="true" />Add room</Link>
+                      {listing.rooms.length < MAX_ROOMS
+                        ? <Link className="ui-button ui-button-primary" state={{ inventorySearch: params.toString() }}
+                            to={`/landlord/listings/${listing.id}/rooms/new`}><Plus size={16} aria-hidden="true" />Add room</Link>
+                        : <span className="ui-small">Room limit reached ({MAX_ROOMS})</span>}
                     </div>
                   </header>
-                  <ul className="tw:list-none tw:pl-0 tw:mt-5 tw:mb-0">
+                  {listing.rooms.length > 0 && (
+                    <p className="room-scope">
+                      {pageRooms.length !== listing.rooms.length && <strong>Confirmation applies to all {listing.rooms.length} rooms. </strong>}
+                      Turning off Taking boarders pauses new requests and keeps current stays.
+                    </p>
+                  )}
+                  <ul className="tw:list-none tw:pl-0 tw:my-0">
                     {pageRooms.map((room) => (
                       <RoomRow key={room.id} listing={listing} room={room} holds={roomHolds(incomingReservations, listing.id, room.id)}
                         disabled={Boolean(busy)} onChange={(changes) => save(listing, 'update', () => updateRoom(listing, room.id, changes))} />
