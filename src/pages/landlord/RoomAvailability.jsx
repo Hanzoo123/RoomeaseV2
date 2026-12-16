@@ -1,3 +1,4 @@
+import FloatingSelect from '../../components/ui/FloatingSelect'
 import PropertySelect from './PropertySelect'
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -183,10 +184,10 @@ export default function RoomAvailability() {
               <input type="search" className="ui-field" value={query} placeholder="Search rooms"
                 aria-label="Search rooms" onChange={(event) => filter({ search: event.target.value })} />
             </div>
-            <select className="ui-select room-filter" aria-label="Room status" value={status}
+            <FloatingSelect className="room-filter" label="Room status" value={status}
               onChange={(event) => filter({ status: event.target.value === 'all' ? '' : event.target.value })}>
               {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </FloatingSelect>
             <div className="room-chips" role="group" aria-label="Room availability">
               {Object.entries(options).map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={status === value} onClick={() => filter({ status: value === 'all' ? '' : value })}>

@@ -1,3 +1,4 @@
+import FloatingSelect from '../../components/ui/FloatingSelect'
 import { ArrowLeft, Copy, ImagePlus, Star, X } from 'lucide-react'
 import { formatDate } from '../../data/mockData'
 import { heldBedErrors, INVENTORY_PAGE_SIZE } from './propertyInventory'
@@ -136,12 +137,12 @@ function RoomForm({ listing, room, resetForm }) {
     <form onSubmit={submit}>
       <fieldset disabled={busy} className="tw:grid tw:gap-4">
         {!room && listing.rooms.length > 0 && <div className="room-template">
-          <label htmlFor="room-template"><Copy size={17} aria-hidden="true" />Use details from</label>
+          <strong><Copy size={17} aria-hidden="true" />Copy room details</strong>
           <p>Copy the room type, rent, bed capacity and move-in charges. Photos and occupants stay separate.</p>
-          <select id="room-template" className="ui-select" value={template} onChange={copyRoom}>
+          <FloatingSelect id="room-template" label="Use details from" value={template} onChange={copyRoom}>
             <option value="">Start from scratch</option>
             {listing.rooms.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </FloatingSelect>
         </div>}
         <section className="ui-panel property-pad">
           <h2 className="overview-title tw:mb-3">Room information</h2>

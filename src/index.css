@@ -420,7 +420,6 @@ body {
   box-shadow: 0 0 0 0.2rem rgba(var(--accent-rgb), 0.15);
 }
 
-.filter-box select,
 .filter-box input {
   width: 100%;
   padding: 0 1.25rem 0 0;

@@ -1,9 +1,8 @@
+import FloatingSelect from './FloatingSelect'
 function FieldShell({ id, label, hint, error, children }) {
   return (
     <div>
-      <label htmlFor={id} className="ui-label">
-        {label}
-      </label>
+      {label && <label htmlFor={id} className="ui-label">{label}</label>}
       {children}
       {error ? (
         <div id={`${id}-error`} className="ui-field-error tw:block">
@@ -41,10 +40,11 @@ export function TextArea({ id, label, hint, error, ...inputProps }) {
 
 export function SelectField({ id, label, hint, error, children, ...selectProps }) {
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
-      <select id={id} className="ui-select" style={{ height: '2.75rem' }} {...selectProps}>
+    <FieldShell id={id} hint={hint} error={error}>
+      <FloatingSelect id={id} label={label} className="select-field" aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined} {...selectProps}>
         {children}
-      </select>
+      </FloatingSelect>
     </FieldShell>
   )
 }

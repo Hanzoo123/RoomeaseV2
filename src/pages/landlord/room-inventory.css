@@ -56,7 +56,7 @@
 @container property (max-width: 34rem) {
   .inventory-tools { flex-wrap: nowrap; gap: .5rem; margin-top: .875rem; }
   .room-find { min-width: 0; }
-  .room-filter.ui-select { display: block; width: 42%; max-width: 9rem; font-size: .875rem; min-height: 46px; flex: none; }
+  .room-filter.floating-select { display: block; width: 42%; max-width: 9rem; font-size: .875rem; min-height: 46px; flex: none; }
   .room-chips { display: none; }
   .room-identity { align-items: start; gap: .65rem; }
   .room-thumb { width: 2.75rem; height: 2.75rem; border-radius: .65rem; }

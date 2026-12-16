@@ -273,7 +273,6 @@
     gap: 0.75rem;
   }
 
-  .browse-tools label > svg { display: none; }
   .browse-tools .ui-button { padding-inline: .75rem; }
   .browse-tools select { min-width: 0; }
   .browse-tools label { min-width: 0; }
@@ -913,7 +912,6 @@ main.pb-compare .room-details {
 .browse-applied button svg { flex: none; }
 .browse-applied button:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .browse-applied .clear-filters { background: transparent; text-decoration: underline; text-underline-offset: .25rem; }
-.browse-toolbar select { border-radius: .8rem; height: 42px; padding-inline-start: .85rem; }
 .browse-tools .ui-button { min-height: 42px; }
 .legal-body { font-size: 1rem; line-height: 1.75; color: var(--ui-secondary-color); }
 .legal-body h2 { color: var(--ink); font-size: 1.35rem; letter-spacing: -.025em; }

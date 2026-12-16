@@ -1,6 +1,7 @@
+import FloatingSelect from '../../components/ui/FloatingSelect'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Navigation, Scale, Search, SearchX, SlidersHorizontal, Users, X } from 'lucide-react'
+import { LayoutGrid, LoaderCircle, LocateFixed, Map as MapIcon, MapPin, Scale, Search, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useSitePaths } from '../../context/SitePaths'
 import { AMENITIES, AREAS, BAYBAY_CENTER, distanceKm, formatDistance, formatPeso, ROOM_TYPES } from '../../data/mockData'
@@ -96,22 +97,18 @@ export default function BrowseRooms() {
   const view = params.get('view') === 'map' ? 'map' : 'grid'
 
   const sortControl = (
-    <label className="tw:flex tw:items-center tw:gap-2 ui-small">
-      <ArrowUpDown size={16} className="tw:text-muted" aria-hidden="true" />
-      <span className="tw:sr-only">Sort by</span>
-      <select
-        name="sort"
-        value={filters.sort}
-        onChange={(event) => setFilter('sort', event.target.value === 'recommended' ? '' : event.target.value)}
-        className="ui-select ui-select-small tw:font-medium"
-      >
-        {Object.entries(SORTS).map(([value, sort]) => (
-          <option key={value} value={value}>
-            {sort.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FloatingSelect
+      label="Sort by"
+      name="sort"
+      value={filters.sort}
+      onChange={(event) => setFilter('sort', event.target.value === 'recommended' ? '' : event.target.value)}
+    >
+      {Object.entries(SORTS).map(([value, sort]) => (
+        <option key={value} value={value}>
+          {sort.label}
+        </option>
+      ))}
+    </FloatingSelect>
   )
 
   const actions = (
@@ -188,7 +185,7 @@ export default function BrowseRooms() {
                 </>
               }>
               <div className="discovery-fields">
-                <SelectBox label="Location" icon={MapPin} value={filters.location} onChange={(value) => setFilter('location', value)}>
+                <SelectBox label="Location" value={filters.location} onChange={(value) => setFilter('location', value)}>
                   <option value="">All of Baybay City</option>
                   {AREAS.map((area) => (
                     <option key={area} value={area}>
@@ -206,7 +203,7 @@ export default function BrowseRooms() {
                 </SelectBox>
                 <RentBox label="Min Rent" value={filters.min} onChange={(value) => setFilter('min', value)} />
                 <RentBox label="Max Rent" value={filters.max} onChange={(value) => setFilter('max', value)} />
-                <SelectBox label="Distance" icon={Navigation} value={filters.within} onChange={(value) => setFilter('within', value)}>
+                <SelectBox label="Distance" value={filters.within} onChange={(value) => setFilter('within', value)}>
                   <option value="">Any distance</option>
                   {WITHIN_OPTIONS.map((km) => (
                     <option key={km} value={km}>
@@ -216,7 +213,6 @@ export default function BrowseRooms() {
                 </SelectBox>
                 <SelectBox
                   label="Measured from"
-                  icon={MapPin}
                   value={filters.from}
                   onChange={(value) => (value === 'me' && !position ? findNearMe() : setFilter('from', value === 'vsu' ? '' : value))}
                 >
@@ -224,7 +220,7 @@ export default function BrowseRooms() {
                   <option value="center">Baybay town center</option>
                   <option value="me">My location</option>
                 </SelectBox>
-                <SelectBox label="Who can stay" icon={Users} value={filters.stay} onChange={(value) => setFilter('stay', value)}>
+                <SelectBox label="Who can stay" value={filters.stay} onChange={(value) => setFilter('stay', value)}>
                   <option value="">Any house</option>
                   {Object.entries(STAY_OPTIONS).map(([value, option]) => (
                     <option key={value} value={value}>

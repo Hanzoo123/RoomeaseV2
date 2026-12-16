@@ -7,9 +7,6 @@
   gap: .75rem;
   align-items: center;
 }
-.workspace-discovery .discovery-controls label { position: relative; }
-.workspace-discovery .discovery-controls label svg { position: absolute; left: .85rem; pointer-events: none; }
-.workspace-discovery .discovery-controls select { height: 3rem; padding-left: 2.4rem; }
 .workspace-discovery .discovery-controls .ui-button { min-height: 3rem; }
 .workspace-discovery .discovery-search .ui-dialog-frame { width: min(620px, 100% - 2 * var(--dialog-gap)); }
 .workspace-discovery .ui-dialog-body { display: grid; gap: 1rem; }
@@ -23,7 +20,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .75rem;
 }
-.workspace-discovery .filter-box:last-child { grid-column: 1 / -1; }
+.workspace-discovery .discovery-fields .floating-select:last-child { grid-column: 1 / -1; }
 .workspace-discovery .discovery-toolbar {
   display: flex;
   justify-content: space-between;
@@ -72,8 +69,6 @@
   .workspace-discovery .discovery-controls { grid-template-columns: auto minmax(0, 1fr); gap: .5rem; }
   .workspace-discovery .discovery-controls .input-icon { grid-column: 1 / -1; }
   .workspace-discovery .discovery-controls .ui-button { padding-inline: .75rem; }
-  .workspace-discovery .discovery-controls select { padding-left: .65rem; font-size: .8125rem; }
-  .workspace-discovery .discovery-controls label svg { display: none; }
   .workspace-discovery .discovery-controls .ui-field { font-size: 1rem; }
   .workspace-discovery .discovery-controls .ui-field::placeholder { font-size: .8125rem; }
   .workspace-discovery .ui-button-group .ui-button { padding-inline: .65rem; }

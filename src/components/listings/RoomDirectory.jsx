@@ -1,6 +1,7 @@
+import FloatingSelect from '../ui/FloatingSelect'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, BedDouble, Check, ChevronRight, CircleCheck, DoorOpen, PauseCircle, Scale, Users, X } from 'lucide-react'
+import { BedDouble, Check, ChevronRight, CircleCheck, PauseCircle, Scale, Users, X } from 'lucide-react'
 import { formatMoveInAmount, MOVE_IN_COST_FIELDS, moveInTotal } from '../../data/moveInCosts'
 import { freeSlotsOf, openBedsLabel, roomProfilePath } from '../../data/rooms'
 import { comparisonRooms, directoryRooms, ROOM_COMPARE_LIMIT } from '../../data/roomDirectory'
@@ -106,21 +107,17 @@ export default function RoomDirectory({ rooms, listingPath }) {
     <div className="room-directory">
       <div className="room-tools">
         {types.length > 1 && (
-          <label><DoorOpen size={17} aria-hidden="true" />
-            <select name="type" aria-label="Room type" value={type} onChange={(e) => update({ type: e.target.value })}>
-              <option value="">All room types</option>
-              {types.map((name) => <option key={name}>{name}</option>)}
-            </select>
-          </label>
+          <FloatingSelect name="type" label="Room type" value={type} onChange={(e) => update({ type: e.target.value })}>
+            <option value="">All room types</option>
+            {types.map((name) => <option key={name}>{name}</option>)}
+          </FloatingSelect>
         )}
-        <label><ArrowUpDown size={17} aria-hidden="true" />
-          <select name="order" aria-label="Sort rooms" value={order} onChange={(e) => update({ order: e.target.value })}>
-            <option value="">Available first</option>
-            <option value="rent">Lowest rent</option>
-            <option value="move-in">Move-in cost ↑</option>
-            <option value="beds">Most open beds</option>
-          </select>
-        </label>
+        <FloatingSelect name="order" label="Sort rooms" value={order} onChange={(e) => update({ order: e.target.value })}>
+          <option value="">Available first</option>
+          <option value="rent">Lowest rent</option>
+          <option value="move-in">Move-in cost ↑</option>
+          <option value="beds">Most open beds</option>
+        </FloatingSelect>
         <label><input type="checkbox" name="open" checked={openOnly} onChange={() => update({ open: openOnly ? '' : '1' })} />Available only</label>
       </div>
       {picked.length > 0 && (

@@ -113,17 +113,6 @@
   font-size: .875rem;
 }
 .room-tools label { position: relative; min-height: 44px; max-width: 100%; cursor: pointer; }
-.room-tools label > svg { position: absolute; left: .8rem; color: var(--listing-link); pointer-events: none; }
-.room-tools select {
-  width: 100%;
-  cursor: pointer;
-  border: 1px solid var(--control-line);
-  border-radius: .75rem;
-  background-color: var(--site-surface);
-  color: var(--ink);
-  min-height: 44px;
-  padding: .5rem .5rem .5rem 2.25rem;
-}
 .room-tools input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
 .room-tools label:last-child { margin-left: auto; }
 .directory-row {
@@ -261,8 +250,6 @@ body:has(.room-comparison[open]) { overflow: hidden; }
   .room-tools { gap: .5rem; }
   .room-tools label:has(select) { flex: 1 1 10.5rem; }
   .room-tools label:last-child { margin-left: 0; }
-  .room-tools select { font-size: .8rem; padding-left: 1.85rem; padding-right: 0; }
-  .room-tools label > svg { left: .5rem; }
   .directory-row { padding-inline: .75rem; }
   .directory-main { grid-template-columns: auto minmax(0, 1fr) auto; gap: .3rem .65rem; }
   .directory-main > :first-child { grid-row: span 2; }

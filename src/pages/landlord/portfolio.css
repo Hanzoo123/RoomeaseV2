@@ -34,7 +34,7 @@
   color: var(--ov-ink);
 }
 .portfolio-controls { flex-wrap: wrap; justify-content: space-between; }
-.portfolio-controls .ui-select { width: auto; font-size: .875rem; min-height: 44px; }
+.portfolio-controls .floating-select { width: 12rem; font-size: .875rem; min-height: 44px; }
 .portfolio-controls .tabs-wrap { max-width: 100%; }
 .portfolio-labels { flex-wrap: wrap; }
 .portfolio-labels a { font-size: .8rem; font-weight: 600; color: var(--ov-blue); text-decoration: none; gap: .25rem; }
@@ -97,7 +97,7 @@
 @container portfolio (max-width: 58rem) {
   .workspace-property .workspace-property-actions { display: flex; justify-content: start; }
   .workspace-property-actions .workspace-delete { margin-right: 0; margin-left: auto; }
-  .portfolio-controls .ui-select { margin-left: auto; }
+  .portfolio-controls .floating-select { margin-left: auto; }
 }
 @container portfolio (max-width: 44rem) {
   .app-site .portfolio-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -105,7 +105,7 @@
   .portfolio-summary svg { width: 14px; }
   .portfolio-summary strong { font-size: 1.65rem; }
   .portfolio-summary > * { font-size: .78rem; }
-  .portfolio-controls .ui-select { width: 100%; }
+  .portfolio-controls .floating-select { width: 100%; }
   .portfolio-controls .tabs-wrap { width: 100%; }
   .portfolio-controls .ui-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portfolio-controls .ui-tabs-item:last-child:nth-child(odd) { grid-column: 1 / -1; }

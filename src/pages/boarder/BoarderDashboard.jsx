@@ -63,7 +63,7 @@ function SearchPanel() {
         <form onSubmit={handleSubmit} className="tw:mt-6">
           <div className="ui-grid tw:gutter-4">
             <div className="tw:sm:w-1/2 tw:lg:w-1/3">
-              <SelectBox label="Location" icon={MapPin} value={form.location} onChange={update('location')}>
+              <SelectBox label="Location" value={form.location} onChange={update('location')}>
                 <option value="">Baybay City</option>
                 {AREAS.map((area) => (
                   <option key={area} value={area}>

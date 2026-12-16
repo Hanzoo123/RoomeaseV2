@@ -1,3 +1,4 @@
+import FloatingSelect from '../../components/ui/FloatingSelect'
 import OverviewFilters from '../../components/dashboard/OverviewFilters'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -99,11 +100,11 @@ function RentOverview({ requests, listingName }) {
     <section className="overview-panel lo-rent">
       <div className="lo-heading">
         <h2 className="overview-title">Estimated monthly rent</h2>
-        <select aria-label="Stay status" value={filter} onChange={(event) => setFilter(event.target.value)}>
+        <FloatingSelect label="Stay status" value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="">All stays</option>
           <option value="moved_in">Moved in</option>
           <option value="reserved">Reserved</option>
-        </select>
+        </FloatingSelect>
       </div>
       {stays.length === 0 ? (
         <p role="status">{filter ? 'No stays with rent match this filter.' : 'Estimates appear when a reserved or occupied bed has a known rent.'}</p>

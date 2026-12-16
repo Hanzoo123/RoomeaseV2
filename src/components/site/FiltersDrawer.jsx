@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, Navigation, Users, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { formatDistance } from '../../data/mockData'
 import { RentBox, SelectBox } from '../listings/FilterFields'
@@ -114,7 +114,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
           <section>
             <h3>Distance</h3>
             <div className="tw:flex tw:flex-col tw:gap-4">
-              <SelectBox label="Distance" icon={Navigation} value={draft.within} onChange={set('within')}>
+              <SelectBox label="Distance" value={draft.within} onChange={set('within')}>
                 <option value="">Any distance</option>
                 {WITHIN_OPTIONS.map((km) => (
                   <option key={km} value={km}>
@@ -122,7 +122,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
                   </option>
                 ))}
               </SelectBox>
-              <SelectBox label="Measured from" icon={Navigation} value={draft.from} onChange={set('from')}>
+              <SelectBox label="Measured from" value={draft.from} onChange={set('from')}>
                 <option value="">VSU campus</option>
                 <option value="center">Baybay town center</option>
                 {draft.from === 'me' && <option value="me">My location</option>}
@@ -132,7 +132,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
 
           <section>
             <h3>Who can stay</h3>
-            <SelectBox label="Who can stay" icon={Users} value={draft.stay} onChange={set('stay')}>
+            <SelectBox label="Who can stay" value={draft.stay} onChange={set('stay')}>
               <option value="">Any house</option>
               {Object.entries(STAY_OPTIONS).map(([value, option]) => (
                 <option key={value} value={value}>

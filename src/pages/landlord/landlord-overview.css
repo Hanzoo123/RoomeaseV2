@@ -179,7 +179,6 @@ button.lo-row:is(:hover, :focus-visible) b { color: var(--ov-blue); }
 .lo-rent { align-self: start; }
 .lo-rent .lo-bar { background: color-mix(in srgb, var(--ov-blue) 25%, var(--ov-paper)); }
 .lo-rent .lo-heading span { min-width: 0; }
-.lo-rent select { color: var(--ov-ink); background: var(--ov-paper); padding: .375rem .625rem; border: 1px solid var(--ov-muted); border-radius: var(--r-btn); }
 .lo-rent .lo-value { margin-top: 1.5rem; font-size: 2.625rem; }
 .lo-rent details { margin-top: 1.25rem; border-top: 1px solid var(--ov-line); padding-top: 1rem; }
 .lo-rent details > div { border-top: 1px solid var(--ov-line); padding-top: .75rem; margin-top: .75rem; }

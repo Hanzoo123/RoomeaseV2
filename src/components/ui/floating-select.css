@@ -1,0 +1,176 @@
+.property-select {
+  position: relative;
+  width: min(100%, 18rem);
+  min-width: 0;
+  margin-top: 6px;
+}
+.property-select, .floating-select {
+  --picker-paper: var(--ov-paper, var(--site-surface, var(--panel, white)));
+  --picker-ink: var(--ov-ink, var(--ink));
+  --picker-muted: var(--ov-muted, var(--muted));
+  --picker-border: #cbd5e1;
+  --picker-selected: #f1f5f9;
+  --picker-hover: #f8fafc;
+}
+[data-mode="dark"] :is(.property-select, .floating-select) {
+  --picker-border: #617089;
+  --picker-selected: color-mix(in srgb, var(--picker-ink) 11%, var(--picker-paper));
+  --picker-hover: color-mix(in srgb, var(--picker-ink) 6%, var(--picker-paper));
+}
+.property-select .property-caption, .floating-select .select-caption {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  left: 12px;
+  max-width: calc(100% - 24px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 6px;
+  font: 600 .6875rem/1.2 ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  color: var(--picker-muted);
+  background: var(--picker-paper);
+}
+.property-select > button, .property-options, .floating-select > select {
+  width: 100%;
+  background: var(--picker-paper);
+  color: var(--picker-ink);
+  border: 1px solid var(--picker-border);
+  border-radius: 8px;
+}
+.property-select > button, .property-options [role=option] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 44px;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.property-select > button, .floating-select > select { padding: 14px 14px 12px; font: 500 .90625rem/1.4 var(--f-body); }
+.property-select > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.property-select svg { flex: none; }
+.property-select > button svg { color: var(--picker-muted); }
+.property-select > button:hover, .floating-select > select:enabled:hover { border-color: #94a3b8; }
+.property-select > button:is(:focus-visible,[aria-expanded=true]),
+.floating-select > select:enabled:is(:focus-visible, :open) {
+  outline: 1px solid var(--picker-ink);
+  outline-offset: 0;
+  border-color: var(--picker-ink);
+  box-shadow: none;
+}
+.property-select:has([aria-expanded=true], :focus-visible) .property-caption { color: var(--picker-ink); }
+.property-select > button[aria-expanded=true] svg { transform: rotate(180deg); }
+.property-options {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  padding-block: 4px;
+  box-shadow: 0 12px 28px -8px rgb(15 23 42 / 18%);
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.property-options[data-up=true] { inset: auto 0 calc(100% + 12px); }
+.property-options [role=option] { position: relative; font-size: .875rem; padding: 10px 14px 10px 16px; }
+.property-options [role=option]:is(:hover,[data-active=true]) { background: var(--picker-hover); }
+.property-options [role=option]:is(:hover,[data-active=true],[aria-selected=true])::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: #94a3b8;
+}
+.property-options [role=option][aria-selected=true] { background: var(--picker-selected); font-weight: 600; }
+.property-options [role=option][aria-selected=true]::before { background: var(--picker-ink); }
+.property-select.property-picker { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .property-select > button, .property-options [role=option] { transition: background-color .15s, border-color .16s; }
+  .property-select > button svg, .floating-select > svg { transition: transform .18s ease; }
+}
+
+/* Keep native form submission, validation, typeahead and mobile pickers. */
+@layer app {
+  :where(.floating-select) { display: block; }
+}
+.floating-select {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+}
+.floating-select.select-field { margin-top: 1.4rem; }
+.floating-select > select {
+  appearance: none;
+  display: block;
+  min-height: 44px;
+  padding-right: 2.65rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.floating-select > svg {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 14px;
+  pointer-events: none;
+  color: var(--picker-muted);
+}
+.floating-select:has(:is(:focus-within, :open)) .select-caption { color: var(--picker-ink); }
+.floating-select:has(:open) > svg { transform: rotate(180deg); }
+.floating-select > select:disabled { opacity: .65; cursor: not-allowed; }
+.floating-select > select[aria-invalid=true] { border-color: var(--danger, #b42318); }
+
+@supports (appearance: base-select) {
+  .floating-select > select, .floating-select > select::picker(select) {
+    appearance: base-select;
+  }
+  .floating-select > select::picker-icon { display: none; }
+  .floating-select > select::picker(select) {
+    box-sizing: border-box;
+    width: anchor-size(width);
+    max-height: min(18rem, 45dvh);
+    margin-block: 8px;
+    padding: 4px 0;
+    background: var(--picker-paper);
+    color: var(--picker-ink);
+    border: 1px solid var(--picker-border);
+    border-radius: 8px;
+    box-shadow: 0 12px 28px -8px rgb(15 23 42 / 18%);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .floating-select option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 10px 14px 10px 16px;
+    min-height: 44px;
+    font: 400 .875rem/1.4 var(--f-body);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .floating-select option:disabled { color: var(--picker-muted); cursor: not-allowed; }
+  .floating-select option:enabled:is(:hover, :focus-visible) { background: var(--picker-hover); }
+  .floating-select option:checked { background: var(--picker-selected); font-weight: 600; }
+  .floating-select option:checked::before {
+    content: '';
+    position: absolute;
+    inset: 4px auto 4px 0;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: currentColor;
+  }
+  .floating-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    font-size: 1rem;
+  }
+}

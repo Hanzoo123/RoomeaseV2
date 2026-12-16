@@ -1,3 +1,4 @@
+import FloatingSelect from '../../components/ui/FloatingSelect'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart } from 'lucide-react'
@@ -51,11 +52,11 @@ export default function MyFavorites() {
       <PageHeader title="My Favorites" eyebrow="Shortlist" icon={Heart}
         subtitle="Save rooms here and compare rent, amenities and move-in costs."
         actions={saved.length > 1 && (
-          <select className="ui-select ui-small tw:min-h-10" aria-label="Sort favorites" value={sort} onChange={(event) => setSort(event.target.value)}>
+          <FloatingSelect label="Sort favorites" value={sort} onChange={(event) => setSort(event.target.value)}>
             <option value="saved">Saved order</option>
             <option value="rent">Lowest rent</option>
             <option value="name">Name A–Z</option>
-          </select>
+          </FloatingSelect>
         )}
       />
       <Collection ready={listingsReady && favoritesReady} label="your favorites" layout="cards"

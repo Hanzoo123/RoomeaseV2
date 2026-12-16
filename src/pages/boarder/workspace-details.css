@@ -116,7 +116,6 @@
 .app-site .room-details .picked-rooms { background: var(--accent-soft); }
 .app-site .room-details .directory-icon { background: var(--accent-soft); }
 .app-site .room-details .directory-description strong { font-size: 1rem; font-weight: 600; }
-.app-site .room-details .room-tools select { border-radius: var(--r-btn); }
 .app-site .room-details .directory-meta { flex-wrap: wrap; gap: .25rem; }
 .app-site .room-details .directory-meta > span { flex: 1 1 6rem; }
 .app-site .room-details .picked-rooms { flex-wrap: wrap; font-size: .8rem; }

@@ -1,3 +1,4 @@
+import FloatingSelect from '../../components/ui/FloatingSelect'
 import { ResumeDraft } from './ListingDraft'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -106,12 +107,12 @@ export default function MyListings() {
         {myListings.length > 0 && (
           <div className="portfolio-controls">
             <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter listings by approval status" />
-            <select aria-label="Sort properties" className="ui-select" value={sort} onChange={(event) => setFilter('sort', event.target.value)}>
+            <FloatingSelect label="Sort properties" value={sort} onChange={(event) => setFilter('sort', event.target.value)}>
               <option value="">Default order</option>
               <option value="name">Name A–Z</option>
               <option value="beds">Most open beds</option>
               <option value="rooms">Most rooms</option>
-            </select>
+            </FloatingSelect>
           </div>
         )}
         <span className="tw:sr-only" role="status">{visible.length} of {myListings.length} properties shown</span>

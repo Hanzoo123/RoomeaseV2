@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
-import './property-select.css'
+import '../../components/ui/floating-select.css'
 
 export default function PropertySelect({ listings, value, onChange, label = 'Property', allowAll = true, className = '' }) {
   const options = allowAll ? [{ id: '', name: 'All properties' }, ...listings] : listings

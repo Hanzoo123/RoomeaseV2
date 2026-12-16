@@ -1,20 +1,13 @@
-import { ChevronDown } from 'lucide-react'
+import FloatingSelect from '../ui/FloatingSelect'
 
 export const digitsOnly = (value) => value.replace(/\D/g, '').slice(0, 6)
 export const withCommas = (digits) => (digits ? Number(digits).toLocaleString('en-PH') : '')
 
-export function SelectBox({ label, showLabel = true, icon: Icon, value, onChange, children }) {
+export function SelectBox({ label, value, onChange, children }) {
   return (
-    <label className="filter-box">
-      {Icon && <Icon size={16} className="tw:shrink-0 tw:text-muted" aria-hidden="true" />}
-      <span className="tw:flex tw:flex-col tw:grow" style={{ minWidth: 0 }}>
-        {showLabel && <span className="filter-label">{label}</span>}
-        <select value={value} onChange={(event) => onChange(event.target.value)} aria-label={label}>
-          {children}
-        </select>
-      </span>
-      <ChevronDown size={16} className="filter-chevron" aria-hidden="true" />
-    </label>
+    <FloatingSelect label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+      {children}
+    </FloatingSelect>
   )
 }
 
