@@ -51,9 +51,8 @@ export function Greeting({ subtitle, section }) {
 
 export function Metric({ label, value, hint, icon: Icon, to }) {
   const Card = to ? Link : 'div'
-  const linkProps = to ? { to, viewTransition: !prefersReducedMotion() } : {}
   return (
-    <Card className="overview-panel overview-metric" {...linkProps}>
+    <Card className="overview-panel overview-metric" to={to}>
       <span>{label}{Icon && <Icon size={19} strokeWidth={1.6} aria-hidden="true" />}</span>
       <strong>{value}</strong>
       {hint && <span>{hint}</span>}

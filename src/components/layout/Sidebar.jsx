@@ -3,7 +3,7 @@ import { Link, matchPath, NavLink, useLocation } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { NAVIGATION, ROLE_META } from '../../config/navigation'
 import { useData } from '../../context/DataContext'
-import { prefersReducedMotion, useLingering } from '../../hooks/useMotion'
+import { useLingering } from '../../hooks/useMotion'
 import useArrival from '../../pages/boarder/useArrival'
 import { bedCounts } from '../../pages/landlord/landlordOverview'
 import { useTheme } from '../../context/ThemeContext'
@@ -69,7 +69,7 @@ function SidebarContent({ role, onClose }) {
           {NAVIGATION[role].map(({ label, to, icon: Icon, badge }) => {
             const count = badge ? counts[badge] : 0
             return (
-              <Link key={to} to={to} onClick={onClose} viewTransition={!onClose && !prefersReducedMotion()}
+              <Link key={to} to={to} onClick={onClose}
                 title={label} aria-current={active?.to === to ? 'page' : undefined}
                 className={active?.to === to ? 'sidebar-link active' : 'sidebar-link'}>
                 <Icon size={18} strokeWidth={1.6} className="tw:shrink-0" aria-hidden="true" />

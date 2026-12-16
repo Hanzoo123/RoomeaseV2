@@ -30,6 +30,7 @@ Run `python3 tests/appearance.py http://localhost:5173` on the demo server for b
 
 - Discover on the boarder dashboard and Requests on the landlord dashboard move focus to the relevant section below the pinned header. Updates jumps to recent activity. The shortcuts remain visible on phones.
 - Room, request and chart filters use the shared `OverviewFilters` component. Each group has one pressed button. Tab to a choice and press Enter or Space to select it. The highlight follows the selected button as labels resize.
+- Dashboard page changes fade and lift the incoming content over 280 ms. The sidebar and top bar stay in place. Filters and section jumps keep the current page mounted. Room photo transitions keep their own animation. Both system and account reduced motion settings disable page animations.
 - With reduced motion enabled, shortcuts jump immediately and filter highlights change without sliding. Run `python3 tests/dashboard-overview.py http://localhost:5173` against a demo server started with `VITE_USE_API=false npm run dev` to check both motion preferences.
 - The top bar preserves existing filters when searching from the results page. The account menu supports arrow keys, Home, End and Escape.
 
@@ -100,7 +101,7 @@ Use Node and the project dependencies, Python with Playwright, and Chromium on t
 ```sh
 npm run lint
 node --test tests/*.test.js tests/*.test.mjs
-for suite in site-styles dashboard-overview workspace-pages workspace-account workspace-discovery workspace-details workspace-reservations workspace-properties listing-draft workspace-reports
+for suite in site-styles dashboard-overview dashboard-motion workspace-pages workspace-account workspace-discovery workspace-details workspace-reservations workspace-properties listing-draft workspace-reports
 do
   python3 "tests/$suite.py" http://localhost:5173 || exit 1
 done

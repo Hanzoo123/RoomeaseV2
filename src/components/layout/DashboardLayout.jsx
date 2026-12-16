@@ -1,6 +1,6 @@
 import { useTheme } from '../../context/ThemeContext'
-import { Suspense, useCallback, useRef } from 'react'
-import { Link, Outlet, useLocation, useMatch } from 'react-router-dom'
+import { Suspense, useCallback, useRef, useState } from 'react'
+import { Link, Outlet, useLocation, useMatch, useViewTransitionState } from 'react-router-dom'
 import './workspace-navigation.css'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
@@ -30,6 +30,23 @@ function Footer() {
       </nav>
       <p className="tw:mb-0">© {YEAR} RoomEase. All rights reserved.</p>
     </footer>
+  )
+}
+
+// Sample the entry once per pathname. Filters and anchor changes keep the page mounted,
+// and a room photo transition already animates its destination.
+function DashboardPage() {
+  const { pathname, hash } = useLocation()
+  const transitioning = useViewTransitionState(pathname)
+  const [entry] = useState(() => {
+    if (transitioning) return undefined
+    return hash ? 'fade' : 'rise'
+  })
+
+  return (
+    <div className="content-width" data-entry={entry}>
+      <Outlet />
+    </div>
   )
 }
 
@@ -63,11 +80,9 @@ export default function DashboardLayout({ role }) {
       <div className="app-shell" inert={menuOpen}>
         <Topbar role={role} menuOpen={menuOpen} onMenu={(event) => { menuTrigger.current = event.currentTarget; menu.toggle() }} />
         <main id="workspace-main" tabIndex={-1} className={`tw:grow tw:pb-6 ${compareBarVisible ? 'pb-compare' : ''}`}>
-          <div key={pathname} className="content-width">
-            <Suspense fallback={<PageSkeleton />}>
-              <Outlet />
-            </Suspense>
-          </div>
+          <Suspense key={pathname} fallback={<div className="content-width"><PageSkeleton /></div>}>
+            <DashboardPage />
+          </Suspense>
         </main>
         <Footer />
       </div>
