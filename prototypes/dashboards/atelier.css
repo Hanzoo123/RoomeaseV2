@@ -1,0 +1,170 @@
+.atelier {
+  --pine:#133f34; --dark:#112e27; --mute:#68736c; --hair:#e3e4db; --ivory:#f8f7f0;
+  --display:'DM Serif Display', Georgia, serif;
+  background:var(--ivory); color:var(--dark); min-height:calc(100dvh - var(--bar)); font-size:14px;
+}
+.atelier .at-wrap {width:min(91%,1320px); margin:auto; padding-bottom:60px}
+.atelier button {transition:background .18s,color .18s,box-shadow .18s}
+.atelier svg {flex-shrink:0}
+.atelier :is(.at-mast,.at-logo,.at-profile,.at-greeting>span,.at-greeting button,.at-hero>small,.at-content header,.at-pills,.at-row,.at-link,.at-reservation,.at-label,.at-expanded,.at-expanded button) {display:flex; align-items:center}
+.atelier .at-mast {position:relative;height:86px;gap:22px;color:var(--pine)}
+.atelier .at-logo {font:29px var(--display);letter-spacing:-1.1px;gap:9px}
+.atelier nav {display:flex;align-items:center;gap:clamp(2px,1vw,16px);margin:auto}
+.atelier nav button {font-size:13px; font-weight:530; padding:11px 17px; border-radius:30px; color:#495b52}
+.atelier nav button:hover,.atelier .at-bell:hover,.atelier .at-profile:hover span {background:#e6e9df}
+.atelier nav button[aria-current] {background:var(--pine);color:white}
+.atelier .at-bell,.atelier .at-profile span,.atelier .at-menu {display:grid;place-items:center;position:relative;width:40px;height:40px;border-radius:50%}
+.atelier .at-bell:after {content:'';position:absolute;right:9px;top:8px;width:8px;height:8px;border-radius:50%;background:#c25e39;border:1px solid var(--ivory)}
+.atelier .at-profile {gap:10px}
+.atelier .at-profile span {background:#e7e2ce;font-size:13px;font-weight:620}
+.atelier .at-menu {display:none}
+.atelier .at-hero {border-radius:24px;overflow:hidden;position:relative;isolation:isolate;background:#103e32;color:var(--ivory)}
+.atelier .at-art {position:absolute;inset:0 0 0 28%;background-size:cover;background-position:50% 54%;z-index:-2;filter:saturate(.86)}
+.atelier:is(.at-landlord,.at-boarder) .at-art {background-position:50% 6%;background-size:cover}
+.atelier.at-boarder .at-art {background-position:center 13%}
+.atelier .at-hero:before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#103e32 29%,#103e32d9 39%,#103e321e 69%,transparent),linear-gradient(0deg,#0c251f6b,transparent 48%);z-index:-1}
+.atelier .at-greeting {position:relative;padding:clamp(32px,3vw,48px) 4.2%}
+.atelier .at-greeting>span {gap:11px;font-size:11px;text-transform:uppercase;font-weight:620;letter-spacing:.16em;color:#f6ce91}
+.atelier h1 {font:400 clamp(36px,4.15vw,62px)/1.08 var(--display);letter-spacing:-.031em;margin:15px 0 9px}
+.atelier .at-greeting p {font-size:14px;color:#e2ebe3;max-width:47%;text-wrap:balance}
+.atelier .at-greeting button {border-radius:28px;gap:18px;margin-top:26px;background:#fcf9ed;color:var(--pine);padding:13px 21px;font-size:13px;font-weight:630}
+.atelier .at-greeting button:hover {background:#ffe1ae}
+.atelier .at-greeting button svg {transition:transform .2s}
+.atelier .at-greeting button:hover svg {transform:translateY(3px)}
+.atelier .at-hero>small {position:absolute;bottom:23px;right:28px;gap:6px;font-size:12px;color:white;text-shadow:0 1px 4px #0008;font-weight:550}
+.atelier :is(.at-stats,.at-panel,.at-reservation) {background:#fffefa;border-radius:20px;border:1px solid var(--hair);box-shadow:0 3px 6px #3d351704}
+.atelier .at-stats {display:grid;grid-template-columns:repeat(4,1fr);padding:18px 0;margin:22px 0}
+.atelier .at-stats button {position:relative;padding:3px clamp(18px,2.35vw,34px);text-align:left}
+.atelier .at-stats button+button {border-left:1px solid var(--hair)}
+.atelier .at-stats span {font-size:13px;color:#475d50;font-weight:540}
+.atelier .at-stats strong {display:block;font-size:33px;letter-spacing:-.05em;font-weight:560;line-height:1.3;margin:4px 0}
+.atelier .at-stats small {display:block;font-size:12px;color:var(--mute)}
+.atelier .at-stats button:first-child small {color:#ae502c}
+.atelier .at-stats svg {width:30%;position:absolute;right:10%;top:calc(50% - 14px);color:#2e8863;transition:transform .2s}
+.atelier .at-stats button:first-child svg {color:#c87548}
+.atelier .at-stats button:last-child svg {color:#ac893d}
+.atelier .at-stats button:hover svg {transform:scale(1.1)}
+.atelier .at-content,.atelier .at-side {scroll-margin-top:calc(var(--bar) + 15px)}
+.atelier .at-content {display:grid;gap:22px;grid-template-columns:minmax(0,1.95fr) minmax(330px,1fr);align-items:start}
+.atelier .at-panel {padding:6px clamp(18px,2vw,32px) 8px}
+.atelier .at-content header {justify-content:space-between;min-height:70px;gap:12px;flex-wrap:wrap;padding:12px 0}
+.atelier h2 {font:400 27px/1.18 var(--display);letter-spacing:-.035em}
+.atelier .at-pills {padding:4px;gap:3px;background:#f1f2eb;border-radius:32px}
+.atelier .at-pills button {font-size:12px;line-height:1.2;border-radius:25px;font-weight:540;padding:8px 14px;color:#626e66}
+.atelier .at-pills button:hover {background:#e6e9df}
+.atelier .at-pills button[aria-pressed=true] {background:white;color:var(--pine);box-shadow:0 1px 4px #112e2726}
+.atelier .at-row {text-align:left;width:100%;border-top:1px solid var(--hair);gap:15px;padding:16px 0;min-height:83px}
+.atelier .at-row img {width:62px;height:49px;object-fit:cover;border-radius:10px}
+.atelier .at-copy {display:grid;gap:4px;margin-right:auto}
+.atelier .at-copy b,.atelier .at-room b {font-weight:620;letter-spacing:-.02em}
+.atelier :is(.at-copy small,.at-time,.at-side header span,.at-empty,.at-expanded p) {color:var(--mute);font-size:12px}
+.atelier .at-label {padding:5px 10px;background:#e9efe6;border-radius:20px;justify-content:center;font-size:11.5px;font-weight:570;color:#3d694b;gap:5px;min-width:76px}
+.atelier .at-label.overdue,.atelier .at-label.waiting {color:#973c22;background:#fce5dc}
+.atelier .at-label.flagged {color:#8a5a10;background:#fbefcf}
+.atelier .at-label.done {background:#d8f2e4;color:#12664c}
+.atelier .at-row svg {color:var(--mute);transition:transform .2s}
+.atelier .at-row[aria-expanded=true] svg {transform:rotate(90deg)}
+.atelier .at-row:hover,.atelier .at-reservation:hover {background:#f8f8f2}
+.atelier .at-expanded {gap:14px;padding:0 0 18px;flex-wrap:wrap}
+.atelier .at-expanded p {margin-right:auto;flex:1 1 220px}
+.atelier .at-expanded button,.atelier .at-link,.atelier .at-empty button {color:var(--pine);font-size:13px;font-weight:600;gap:6px}
+.atelier .at-expanded .at-dark {border-radius:20px;background:var(--pine);color:white;padding:10px 16px}
+.atelier .at-expanded .at-dark:hover {background:#235d45}
+.atelier .at-initials {display:grid;place-items:center;flex-shrink:0;border-radius:50%;width:42px;height:42px;background:#e1ece6;color:#2c5d4f;font-size:13px;font-weight:600}
+.atelier :is(.at-side button:nth-of-type(2),article:nth-of-type(2)) .at-initials {background:#fae9d4;color:#895526}
+.atelier :is(.at-side button:nth-of-type(3),article:nth-of-type(3)) .at-initials {background:#eee7db;color:#705f4a}
+.atelier .at-side .at-row {gap:12px}
+.atelier .at-link {width:100%;justify-content:center;padding:21px 0 14px;border-top:1px solid var(--hair)}
+.atelier .at-link:hover,.atelier .at-expanded button:not(.at-dark):hover,.atelier .at-empty button:hover {text-decoration:underline}
+.atelier .at-empty {padding:22px 0;grid-column:1/-1}
+.atelier .at-reservation {margin:22px 0 12px;width:100%;padding:18px 28px;gap:24px;text-align:left}
+.atelier .at-reservation>span:not([class]) {margin-right:auto;color:var(--mute);font-size:13px}
+.atelier .at-reservation b {font-size:18px}
+.atelier .at-date {background:#ebefe3;flex-shrink:0;display:grid;place-items:center;width:56px;height:60px;border-radius:12px;font-size:10px;color:var(--pine);font-weight:670;letter-spacing:.1em;padding:6px 0}
+.atelier .at-date b {font-size:25px;letter-spacing:-.03em;line-height:1.1}
+.atelier .at-discover {grid-column:1/-1}
+.atelier .at-grid {display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.atelier .at-grid article {position:relative}
+.atelier .at-room {display:grid;gap:6px;width:100%;text-align:left;font-size:13px;color:var(--mute)}
+.atelier .at-room .at-photo {display:block;aspect-ratio:1.55;overflow:hidden;border-radius:18px;margin-bottom:8px}
+.atelier .at-room img {width:100%;height:100%;object-fit:cover;object-position:50% 64%;transition:transform .45s}
+.atelier .at-room:hover img {transform:scale(1.045)}
+.atelier .at-room b {font-size:16px}
+.atelier .at-room span:not(.at-photo):not(:nth-child(3)),.atelier .at-room small {display:flex;align-items:center;gap:5px;color:var(--dark)}
+.atelier .at-room small,.atelier .at-room span>svg {margin-left:auto}
+.atelier .at-room small {font-size:13px}
+.atelier .at-room small svg {color:#b97b22}
+.atelier .at-room strong {font-size:15px}
+.atelier .at-save {position:absolute;top:12px;right:12px;width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:#fffefaef}
+.atelier .at-save[aria-pressed=true] svg {fill:#b64d36;color:#b64d36}
+.atelier .at-save:hover {background:white;box-shadow:0 3px 15px #0002}
+@media(max-width:1100px){
+  .atelier .at-wrap {width:94%}
+  .atelier .at-content,.atelier .at-grid {gap:15px}
+  .atelier .at-content {grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr)}
+  .atelier .at-row {gap:10px}
+  .atelier nav button {padding:11px}
+  .atelier .at-stats {margin:15px 0}
+}
+@media(max-width:950px){
+  .atelier .at-mast {height:74px;gap:8px}
+  .atelier .at-logo {margin-right:auto}
+  .atelier .at-menu {display:grid}
+  .atelier nav {display:none}
+  .atelier nav.visible {display:grid;position:absolute;right:0;top:90%;background:#fffefa;box-shadow:0 12px 40px #0002;border:1px solid var(--hair);border-radius:18px;padding:13px;z-index:4;width:220px}
+  .atelier .at-content {grid-template-columns:1fr}
+  .atelier .at-grid {grid-template-columns:repeat(2,1fr);row-gap:25px}
+  .atelier .at-stats svg {width:24%;right:7%;top:42%}
+  .atelier .at-reservation>span:not([class]) {display:none}
+}
+@media(max-width:720px){
+  .atelier .at-wrap {width:92%}
+  .atelier .at-logo {font-size:24px}
+  .atelier .at-logo svg {width:28px}
+  .atelier .at-profile svg {display:none}
+  .atelier .at-greeting {padding:28px 22px 110px}
+  .atelier .at-hero {border-radius:18px}
+  .atelier .at-art {inset:30% 0 0;background-position:50% 65%}
+  .atelier:is(.at-boarder,.at-landlord) .at-art {background-size:max(100%,440px) auto;background-position:center 4%}
+  .atelier .at-hero:before {background:linear-gradient(#103e32 30%,#103e32dc 47%,#103e3212 80%,#092b22a6)}
+  .atelier h1 {font-size:clamp(27px,7.4vw,39px);margin:12px 0 8px}
+  .atelier .at-greeting p {font-size:13px;max-width:365px}
+  .atelier .at-greeting>span {font-size:10px}
+  .atelier .at-greeting button {margin-top:18px}
+  .atelier .at-hero>small {bottom:12px;right:16px;font-size:11px}
+  .atelier .at-stats {grid-template-columns:1fr 1fr;padding:0}
+  .atelier .at-stats button {padding:13px 15px}
+  .atelier .at-stats button:nth-child(3) {border-left:none}
+  .atelier .at-stats button:nth-child(n+3) {border-top:1px solid var(--hair)}
+  .atelier .at-stats small,.atelier .at-stats span {font-size:11.5px}
+  .atelier .at-stats strong {font-size:25px;margin:2px 0}
+  .atelier .at-stats svg {width:29%}
+  .atelier .at-content header {padding:15px 0}
+  .atelier h2 {font-size:24px}
+  .atelier .at-row {gap:10px;padding:12px 0}
+  .atelier .at-row img {width:43px;height:46px}
+  .atelier .at-copy b {font-size:13px}
+  .atelier .at-copy small {font-size:11.5px}
+  .atelier .at-label {font-size:10.5px;min-width:0;padding:5px 9px}
+  .atelier article .at-time {display:none}
+  .atelier .at-reservation {margin:15px 0;padding:14px;gap:12px}
+  .atelier .at-pills button {padding:9px 11px;font-size:11.5px}
+  .atelier .at-date {width:45px;height:50px}
+  .atelier .at-date b {font-size:20px}
+}
+@media(max-width:520px){
+  .atelier .at-grid {grid-template-columns:1fr}
+  .atelier .at-pills {flex-wrap:wrap;border-radius:18px}
+  .atelier .at-panel {padding:4px 14px}
+  .atelier .at-profile span {width:34px;height:34px}
+  .atelier .at-row {gap:8px}
+  .atelier .at-reservation>svg {display:none}
+  .atelier .at-greeting p {text-shadow:0 1px 2px #123c32}
+}
+@media(max-width:380px){
+  .atelier .at-stats svg,.atelier article .at-row>svg {display:none}
+  .atelier .at-pills button {padding:9px}
+  .atelier .at-greeting {padding-inline:16px}
+  .atelier .at-logo {font-size:21px;gap:6px}
+  .atelier .at-mast {gap:4px}
+}

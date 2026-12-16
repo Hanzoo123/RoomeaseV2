@@ -1,0 +1,200 @@
+.orbit {
+  --ob-bg:#0c1016;
+  --ob-edge:#ffffff12;
+  --ob-muted:#9ca8bb;
+  --ob-accent:#77f0d4;
+  --ob-panel:#161c25;
+  --ob-gap:clamp(16px,1.55vw,26px);
+  --ob-pad:clamp(20px,3.6vw,72px);
+  --ob-inner:clamp(18px,1.9vw,30px);
+  color:#f1f5fc;
+  background:radial-gradient(ellipse at 72% -30%,#16303a,transparent 48%),var(--ob-bg);
+  min-height:calc(100dvh - var(--bar));
+  display:flex;
+  font-size:13px;
+}
+.orbit main,.orbit .ob-box,.orbit b,.orbit .ob-properties>div,.orbit .ob-row span {min-width:0}
+.orbit .ob-between,.orbit .ob-tools,.orbit .ob-tools>*,.orbit .ob-heading>div,.orbit .ob-brand,.orbit .ob-primary,.orbit .ob-stats span,.orbit em,.orbit .ob-text,.orbit .ob-note,.orbit .ob-key>div,.orbit .ob-row>span,.orbit .ob-stamp,.orbit .ob-stay p,.orbit .ob-tasks button,.orbit .ob-property span {display:flex;align-items:center;gap:8px}
+.orbit .ob-between {justify-content:space-between}
+.orbit main {flex:1}
+.orbit button {transition:color .17s,background .17s,box-shadow .17s}
+.orbit button:focus-visible {outline:2px solid var(--ob-accent)}
+.orbit button:disabled {cursor:default}
+.orbit :is(svg,img) {flex-shrink:0;display:block}
+.orbit aside {position:sticky;top:var(--bar);height:calc(100dvh - var(--bar));width:76px;display:flex;align-items:center;flex-direction:column;padding:16px 0 24px;gap:13px;border-right:1px solid var(--ob-edge);background:#10151e;z-index:3}
+.orbit aside img {width:34px;filter:hue-rotate(-48deg) brightness(1.2);margin-bottom:21px}
+.orbit aside button,.orbit .ob-avatar,.orbit .ob-fave,.orbit .ob-tasks button span {display:grid;place-items:center}
+.orbit aside button {position:relative;width:42px;height:42px;border-radius:12px;color:var(--ob-muted)}
+.orbit aside button:first-of-type,.orbit aside button:hover {background:#77f0d41a;color:var(--ob-accent)}
+.orbit aside button:nth-last-child(2) {margin-top:auto}
+.orbit aside span {display:none;position:absolute;left:52px;padding:8px 12px;background:#24313e;color:white;white-space:nowrap;border-radius:8px;box-shadow:0 4px 14px #0005}
+.orbit aside button:is(:hover,:focus-visible) span {display:block}
+.orbit header {height:68px;padding-inline:var(--ob-pad);border-bottom:1px solid var(--ob-edge)}
+.orbit .ob-brand {font-size:19px;font-weight:680;letter-spacing:-.045em;gap:15px}
+.orbit .ob-brand span {font-size:18px;color:#54606f;font-weight:400}
+.orbit .ob-brand small {font-size:13px;letter-spacing:0;text-transform:capitalize;color:var(--ob-muted);font-weight:500}
+.orbit .ob-tools {gap:20px;font-size:13px;font-weight:550}
+.orbit .ob-tools>span,.orbit .ob-heading>div {color:var(--ob-muted);font-size:12px;font-weight:450}
+.orbit .ob-tools button:first-of-type {border-inline:1px solid var(--ob-edge);padding:3px 20px}
+.orbit .ob-tools button:hover,.orbit .ob-property:hover b {color:var(--ob-accent)}
+.orbit .ob-avatar {width:34px;height:34px;background:#223e49;border:1px solid #7fffd421;color:#93ffeb;border-radius:50%;font-weight:600;font-size:12px;flex-shrink:0}
+.orbit .ob-page {padding:clamp(24px,2.4vw,40px) var(--ob-pad) 48px;max-width:1570px;margin:auto}
+.orbit h1 {font-size:clamp(30px,2.75vw,44px);font-weight:550;letter-spacing:-.053em;line-height:1.18}
+.orbit h1 span,.orbit .ob-text {color:var(--ob-accent)}
+.orbit .ob-heading {margin-bottom:clamp(22px,2vw,32px)}
+.orbit .ob-grid {display:grid;grid-template-columns:minmax(0,2.05fr) minmax(314px,1fr);gap:var(--ob-gap)}
+.orbit .ob-box {background:linear-gradient(145deg,#ffffff03,transparent 50%),var(--ob-panel);box-shadow:0 8px 25px #00000010;scroll-margin-top:calc(var(--bar) + 12px);border:1px solid var(--ob-edge);border-radius:20px;padding:var(--ob-inner)}
+.orbit h2 {font-size:clamp(17px,1.35vw,21px);font-weight:570;letter-spacing:-.033em;line-height:1.35}
+.orbit h2 small {font-size:12px;vertical-align:2px;display:inline-block;background:#ffffff0d;padding:2px 7px;border-radius:6px;color:#bac8d9;margin-left:4px}
+.orbit .ob-tabs {padding:3px;display:flex;background:#0e131b;border:1px solid var(--ob-edge);border-radius:10px}
+.orbit .ob-tabs button {font-weight:550;color:var(--ob-muted);font-size:12px;border-radius:7px;padding:5px 11px}
+.orbit .ob-tabs button[aria-pressed=true],.orbit .ob-tabs button:hover {background:#293240;color:white;box-shadow:0 1px 3px #0003}
+.orbit .ob-trend,.orbit .ob-meter,.orbit .ob-inbox,.orbit .ob-stay,.orbit .ob-tasks {display:flex;flex-direction:column}
+.orbit .ob-stats {display:flex;margin:24px 0 38px}
+.orbit .ob-stats button {text-align:left;flex:1;padding-left:5%;border-left:1px solid var(--ob-edge)}
+.orbit .ob-stats button:first-child {border:0;padding:0}
+.orbit .ob-stats span {font-weight:480;color:var(--ob-muted)}
+.orbit .ob-stats button:is([aria-pressed=true],:hover) span {color:var(--ob-accent)}
+.orbit .ob-stats strong {font-size:clamp(26px,2.4vw,40px);font-weight:540;letter-spacing:-.05em;vertical-align:middle;display:inline-block;margin:3px 10px 0 0}
+.orbit em {font-style:normal;background:#64ffce17;color:var(--ob-accent);font-size:11px;font-weight:550;display:inline-flex;gap:2px;border-radius:6px;padding:3px 6px;vertical-align:middle}
+.orbit .ob-graph {position:relative;flex:1;min-height:165px;margin:0 4px 18px;cursor:crosshair}
+.orbit .ob-graph>svg,.orbit .ob-dial svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orbit .ob-graph>svg path:last-of-type {opacity:.65}
+.orbit .ob-mark {position:absolute;transform:translate(-50%,-50%);height:11px;width:11px;background:#101922;border-radius:50%;border:3px solid var(--ob-accent);box-shadow:0 0 0 6px #77f0d426,0 0 24px #77f0d4b0;pointer-events:none}
+.orbit .ob-mark span {position:absolute;bottom:20px;left:50%;white-space:nowrap;display:flex;gap:12px;align-items:center;border-radius:8px;padding:7px 10px;background:#25373f;border:1px solid #77f0d456;box-shadow:0 6px 18px #0003;font-size:11px;color:#bbcecd}
+.orbit .ob-mark b {color:#fff;font-size:12px}
+.orbit .ob-axis {position:absolute;inset:100% 0 auto;height:20px;color:var(--ob-muted);font-size:11px}
+.orbit .ob-axis span {position:absolute;transform:translateX(-50%)}
+.orbit .ob-axis span:first-child {transform:none}
+.orbit .ob-axis span:last-child {transform:translateX(-100%)}
+.orbit .ob-meter .ob-between span,.orbit .ob-tasks .ob-between span,.orbit .ob-note>span:last-child {color:var(--ob-muted);font-size:12px}
+.orbit .ob-dial {position:relative;display:grid;place-content:center;text-align:center;align-self:center;width:min(82%,212px);aspect-ratio:1;margin:8px auto;background:radial-gradient(circle,#233b4252,transparent 68%)}
+.orbit .ob-dial strong {font-size:36px;letter-spacing:-.065em;font-weight:550;line-height:1.2}
+.orbit .ob-dial small {font-size:22px;color:var(--ob-accent);margin-left:2px}
+.orbit .ob-dial span {font-size:12px;color:var(--ob-muted);margin-top:4px}
+.orbit .ob-key {display:flex;justify-content:space-between;margin:auto 0 20px}
+.orbit .ob-key>div {gap:5px;font-size:11px;color:var(--ob-muted);flex-wrap:wrap}
+.orbit .ob-key strong {font-weight:570;color:white;font-size:12px}
+.orbit i {display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ob-accent);flex:none}
+.orbit .ob-key>div:nth-child(2) i {background:#8badff}
+.orbit .ob-key>div:last-child i {background:#677789}
+.orbit .ob-primary {background:var(--ob-accent);color:#082523;border-radius:11px;justify-content:center;font-size:13px;height:42px;padding-inline:16px;font-weight:650;gap:10px}
+.orbit .ob-primary:hover {background:#a1ffe6;box-shadow:0 0 20px #77f0d417}
+.orbit .ob-queue,.orbit .ob-inbox {padding-bottom:12px}
+.orbit .ob-row {display:grid;width:100%;grid-template-columns:2fr 1fr .8fr 1fr 15px;text-align:left;align-items:center;gap:6px;min-height:65px;border-top:1px solid var(--ob-edge);color:#c4cddb;font-size:12px}
+.orbit .ob-row img {width:42px;height:38px;border-radius:8px;object-fit:cover}
+.orbit .ob-row b,.orbit .ob-note b,.orbit .ob-property b {font-size:13px;font-weight:560;color:white;display:block;letter-spacing:-.015em}
+.orbit .ob-row small,.orbit .ob-note small {display:block;font-weight:400;font-size:12px;color:var(--ob-muted);margin-top:3px;letter-spacing:0}
+.orbit .ob-row b,.orbit .ob-row small,.orbit .ob-note small,.orbit .ob-property b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orbit .ob-row em {padding:4px 8px}
+.orbit .ob-row em.ob-flag {color:#ffb790;background:#ff97591a}
+.orbit .ob-muted {color:var(--ob-muted);font-size:11px;min-height:40px;border:0;margin-top:7px}
+.orbit .ob-text {font-size:12px;font-weight:550}
+.orbit .ob-text:disabled {color:var(--ob-muted)}
+.orbit .ob-inbox>.ob-between {margin:6px 0 14px}
+.orbit .ob-note {width:100%;text-align:left;flex:1;gap:12px;border-bottom:1px solid var(--ob-edge);min-height:65px}
+.orbit .ob-note:last-child {border:0}
+.orbit .ob-note b {flex:1}
+.orbit .ob-note i {margin-left:8px}
+.orbit .ob-note:nth-child(3) .ob-avatar {background:#37304c;color:#cbc3ff}
+.orbit .ob-note:nth-child(4) .ob-avatar {background:#463228;color:#ffbf9a}
+.orbit .ob-note:nth-child(5) .ob-avatar {background:#25334d;color:#b4ceff}
+.orbit :is(.ob-row,.ob-note):hover b {color:var(--ob-accent)}
+.orbit .ob-stay {background-size:cover;background-position:50% 55%;align-items:flex-start;justify-content:center;padding:clamp(24px,3vw,50px)}
+.orbit .ob-stamp {background:#0c302ddd;border:1px solid #77f0d439;border-radius:20px;font-weight:550;font-size:12px;padding:6px 10px;color:var(--ob-accent)}
+.orbit .ob-stay h2 {font-size:clamp(32px,3.1vw,52px);line-height:1.05;font-weight:560;letter-spacing:-.05em;margin:22px 0 12px}
+.orbit .ob-stay p {color:#d9e0e9}
+.orbit .ob-trip {display:flex;gap:24px;font-size:12px;color:#cbd3dc;margin:26px 0}
+.orbit .ob-trip b {display:block;color:white;font-size:14px;font-weight:580;margin-top:5px}
+.orbit .ob-progress {display:flex;gap:5px;margin:22px 0 14px}
+.orbit .ob-progress div {flex:1;border-radius:4px;height:5px;background:#343c48}
+.orbit .ob-progress .ob-done {background:var(--ob-accent)}
+.orbit .ob-tasks button[aria-pressed] {flex:1;min-height:45px;gap:12px;text-align:left;border-bottom:1px solid var(--ob-edge)}
+.orbit .ob-tasks button[aria-pressed=true] {color:var(--ob-muted);text-decoration:line-through}
+.orbit .ob-tasks button span {height:18px;width:18px;border:1px solid #556274;border-radius:5px}
+.orbit .ob-tasks button[aria-pressed=true] span {background:var(--ob-accent);color:#151c26}
+.orbit .ob-tasks .ob-primary {margin-top:24px;background:#ffffff0b;color:var(--ob-accent);border:1px solid var(--ob-edge)}
+.orbit .ob-properties {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.orbit .ob-properties>div {position:relative}
+.orbit .ob-property {width:100%;text-align:left}
+.orbit .ob-property img {height:clamp(132px,11vw,185px);width:100%;border-radius:12px;object-fit:cover;margin-bottom:14px}
+.orbit .ob-property span {font-size:12px;color:var(--ob-muted);gap:4px;margin-top:5px}
+.orbit .ob-property strong {font-size:17px;color:#fff;font-weight:560;letter-spacing:-.02em}
+.orbit .ob-property svg {margin-left:auto;color:#ffd899}
+.orbit .ob-fave {position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:#162530cf}
+.orbit .ob-fave[aria-pressed=true] {color:var(--ob-accent)}
+@media(max-width:1170px){
+  .orbit {--ob-pad:22px}
+  .orbit .ob-key {justify-content:space-around}
+  .orbit .ob-key>div {display:grid;grid-template-columns:auto auto}
+  .orbit .ob-key strong {grid-column:2}
+  .orbit .ob-row {grid-template-columns:2fr .8fr 1fr 15px}
+  .orbit .ob-row>span:nth-child(2) {display:none}
+  .orbit .ob-stats button {padding-left:3%}
+}
+@media(max-width:970px){
+  .orbit .ob-grid {grid-template-columns:minmax(0,1fr)}
+  .orbit .ob-meter {display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+  .orbit .ob-meter .ob-between {grid-column:1/-1}
+  .orbit .ob-dial {grid-row:2/4;margin:auto;width:min(100%,180px)}
+  .orbit .ob-key {display:grid;gap:12px;justify-content:stretch;margin:auto 0 0}
+  .orbit .ob-key>div {display:flex;font-size:12px}
+  .orbit .ob-key strong {margin-left:auto}
+  .orbit .ob-grid .ob-meter .ob-primary {padding:0 8px}
+}
+@media(max-width:700px){
+  .orbit {--ob-pad:14px;--ob-inner:16px;--ob-gap:14px;display:block}
+  .orbit aside {top:auto;bottom:0;position:fixed;height:calc(59px + env(safe-area-inset-bottom));width:100%;flex-direction:row;justify-content:space-evenly;padding:0 4px env(safe-area-inset-bottom);border-top:1px solid var(--ob-edge)}
+  .orbit aside button:nth-last-child(2) {margin:0}
+  .orbit aside button:is(:hover,:focus-visible) span,.orbit aside img,.orbit .ob-tools>span,.orbit .ob-tools button:first-of-type {display:none}
+  .orbit header {height:55px}
+  .orbit .ob-tools {font-size:12px}
+  .orbit .ob-heading {align-items:flex-start;flex-direction:column}
+  .orbit .ob-page {padding:20px var(--ob-pad) calc(78px + env(safe-area-inset-bottom))}
+  .orbit .ob-heading h1 {font-size:28px}
+  .orbit .ob-heading>div {font-size:11px}
+  .orbit .ob-tabs button {font-size:11px;padding:5px 8px}
+  .orbit .ob-stats span {font-size:12px}
+  .orbit .ob-stats span svg {display:none}
+  .orbit .ob-stats strong {display:block;font-size:24px}
+  .orbit .ob-stats em {padding:2px 4px}
+  .orbit .ob-axis span:nth-child(even) {display:none}
+  .orbit .ob-graph {min-height:134px}
+  .orbit .ob-row {grid-template-columns:minmax(0,1fr) 60px 76px;font-size:11px}
+  .orbit .ob-row>svg {display:none}
+  .orbit .ob-row img {width:32px;height:32px}
+  .orbit .ob-row b,.orbit .ob-row small {font-size:11px}
+  .orbit .ob-row em {font-size:10px}
+  .orbit .ob-dial strong {font-size:24px}
+  .orbit .ob-dial small {font-size:16px}
+  .orbit .ob-dial span {font-size:11px}
+  .orbit .ob-meter {gap:12px}
+  .orbit .ob-key {gap:6px}
+  .orbit .ob-meter .ob-primary {font-size:12px;gap:5px}
+  .orbit .ob-stay {padding:20px}
+  .orbit .ob-trip {gap:15px}
+  .orbit .ob-trip b {font-size:12px}
+  .orbit .ob-properties {grid-template-columns:minmax(0,1fr)}
+  .orbit .ob-property img {height:190px}
+}
+@media(max-width:420px){
+  .orbit .ob-tools button {font-size:0}
+  .orbit h2 {font-size:15px}
+  .orbit .ob-stats span {font-size:11px}
+  .orbit .ob-tabs button {padding:5px 6px}
+  .orbit .ob-meter .ob-primary svg,.orbit .ob-row img {display:none}
+  .orbit .ob-queue>.ob-between {flex-wrap:wrap}
+  .orbit .ob-dial strong {font-size:21px}
+  .orbit .ob-dial span {font-size:9px}
+  .orbit .ob-trip {gap:10px;font-size:11px}
+  .orbit .ob-trip b {font-size:11px}
+}
+.orbit .ob-axis span {white-space:nowrap}
+.orbit .ob-stay {background-clip:padding-box}
+.orbit .ob-trip {text-shadow:0 1px 4px #000}
+@media(max-width:700px) {
+  .orbit .ob-stay {box-shadow:inset 0 -120px 85px #09121a66}
+}
+@media(max-width:365px) {
+  .orbit .ob-row b,.orbit .ob-row small {white-space:normal}
+}

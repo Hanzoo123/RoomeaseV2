@@ -1,0 +1,247 @@
+/* The hybrid uses Classic's palette throughout. Maison contributes the typography, proportions and motifs. */
+.signature{
+  --serif:600 32px/1.05 'Cormorant Garamond',Georgia,serif;
+  --edge:clamp(22px,2.75vw,52px);
+  --gap:clamp(16px,1.45vw,24px);
+}
+.signature .cl-brand,.signature h1,.signature h2,.signature .cl-rooms b,.signature .cl-properties strong{
+  font:var(--serif);letter-spacing:-.035em
+}
+.signature .cl-brand{font-size:clamp(29px,2.45vw,40px);letter-spacing:-.05em;justify-content:center;gap:10px;padding:29px 0}
+.signature .cl-brand>svg{width:37px}
+.signature .cl-brand small{font:600 9px/1.3 'Inter Variable';letter-spacing:.2em;text-align:center}
+.signature aside{padding-inline:clamp(14px,1.35vw,24px)}
+.signature .ma-etch{width:100%;height:auto;max-height:21vh;min-height:0;flex:0 1 auto;color:var(--blue);opacity:.53;margin:auto 0 10px}
+.signature .cl-settings{margin-top:0}
+.signature aside>small{margin:24px 12px 11px}
+.signature nav button{padding:13px;gap:13px}
+.signature nav{gap:5px;padding-bottom:24px}
+.signature nav button svg{width:18px;height:18px;stroke-width:1.55}
+.signature nav button:nth-child(2) span{background:#f3f1eb;color:var(--dark)}
+.signature .cl-mini{margin-bottom:16px}
+.signature .cl-account{border:0;border-top:1px solid var(--line);border-radius:0;padding:17px 10px 0}
+.signature header{height:70px}
+.signature .sig-location{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.signature .cl-primary{padding:12px 18px;font-size:13px}
+.signature main{padding-top:clamp(26px,2.2vw,38px)}
+.signature .cl-greeting{gap:20px}
+.signature .cl-greeting small{display:flex;align-items:center;gap:8px;letter-spacing:.15em;font-weight:600}
+.signature h1{font-size:clamp(44px,4.2vw,68px);margin:10px 0 6px;letter-spacing:-.046em}
+.signature h1 em{color:var(--blue)}
+.signature .cl-greeting .cl-tabs{background:transparent;border-radius:28px}
+.signature .cl-tabs{border-radius:24px}
+.signature .cl-tabs button{border-radius:18px;font-size:12px;padding:8px 13px}
+.signature .cl-stats .cl-panel{padding-block:16px;font-weight:500;position:relative}
+.signature .cl-stats .cl-panel svg:not(p svg){display:block;position:absolute;right:17px;top:17px;color:var(--blue);width:19px;height:19px;stroke-width:1.55}
+.signature .cl-stats b,.signature .cl-amount b,.signature .sig-total{font:var(--serif);font-size:clamp(35px,2.7vw,46px);letter-spacing:-.038em;font-variant-numeric:lining-nums;margin:5px 0}
+.signature .cl-stats p{font-size:12px}
+.signature .cl-stats .cl-panel,.signature .cl-panel,.signature .cl-progress,.signature .cl-hero{border-radius:18px}
+.signature .cl-grid{grid-template-columns:minmax(0,1.84fr) minmax(310px,1fr)}
+.signature .cl-grid>:is(.cl-progress,.cl-panel){padding:clamp(20px,1.85vw,34px)}
+.signature h2{font-size:clamp(28px,2.2vw,37px)}
+.signature .cl-progress>p,.signature .cl-trend p,.signature .cl-updates>p{margin-top:5px}
+.signature .cl-progress>button{font-size:13px;padding-block:12px;gap:12px}
+.signature .cl-progress .cl-between{padding:18px 10% 18px 0}
+.signature .cl-num{font-size:13px}
+.signature .cl-num b{font-size:22px}
+.signature .cl-alert{padding-block:14px}
+.signature .cl-alert b,.signature .cl-updates button:not(.cl-link){font-size:13px}
+.signature .cl-alert p,.signature .cl-updates button p{font-size:12px}
+.signature .cl-progress .cl-ring circle{transition:stroke-dasharray .3s}
+.signature .cl-ring b{font:var(--serif);font-variant-numeric:lining-nums;font-size:29px}
+.signature .cl-ring svg{stroke-width:6px}
+.signature .cl-ring{width:112px}
+.signature .cl-link{gap:8px}
+.signature .cl-hero{padding:24px;justify-content:space-between}
+.signature .cl-hero .cl-between,.signature .sig-open{width:100%}
+.signature .sig-open{display:flex;justify-content:space-between;align-items:end;padding:8px 4px;gap:10px}
+.signature .sig-open>svg{border:1px solid #ffffffa6;border-radius:50%;height:46px;width:46px;padding:10px;transition:background .25s}
+.signature .sig-open:hover>svg{background:#ffffff30}
+.signature .sig-open h2{margin:8px 0 12px;color:white;font-size:clamp(38px,3.55vw,62px)}
+.signature .sig-open small{display:flex;gap:9px;align-items:center}
+.signature .sig-open p{font-size:14px}
+.signature .cl-hero img{height:200%;object-position:center top}
+.signature .cl-hero img.sig-night{top:-100%;object-position:center bottom}
+.signature .cl-hero:hover img{transform:none}
+.signature .cl-hero:before{background:linear-gradient(transparent 35%,#0a101ddd)}
+.signature .sig-light{display:flex;gap:2px;border:1px solid #ffffff4d;background:#1c23334d;backdrop-filter:blur(14px);padding:4px;border-radius:30px}
+.signature .sig-light svg{width:34px;height:34px;padding:8px;border-radius:50%}
+.signature .sig-light[aria-pressed=false] svg:first-child,.signature .sig-light[aria-pressed=true] svg:last-child{color:var(--dark);background:var(--paper)}
+.signature .sig-progress-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.signature .sig-progress-title p{margin-top:6px}
+.signature .sig-tracker .cl-ring{width:74px;flex-shrink:0}
+.signature .sig-tracker .cl-ring b{font-size:22px}
+.signature .sig-tasks{display:grid;gap:2px;margin:16px 0 8px;padding-top:9px;border-top:1px solid #ffffff26;flex:1}
+.signature .sig-tasks button{padding:9px 0;justify-content:flex-start;border:none;background:transparent;gap:12px;margin:0;font-size:13px;font-weight:450}
+.signature .sig-tasks i{border-radius:50%;width:19px;height:19px;display:grid;place-items:center;border:1px solid #bcc2ce}
+.signature .sig-tasks button[aria-pressed=true]{color:#bec4d1;text-decoration:line-through;text-decoration-color:#70757e}
+.signature .sig-tasks button[aria-pressed=true] i{background:var(--blue);border-color:#6081f5;color:white}
+.signature .sig-tasks button:hover i{box-shadow:0 0 0 4px #ffffff17}
+.signature.sig-boarder .cl-queue{grid-column:1/-1;background:transparent;border:none;box-shadow:none;padding:12px 0 8px}
+.signature.sig-boarder .cl-queue h2,.signature .sig-portfolio h2{font-size:clamp(32px,2.55vw,44px)}
+.signature.sig-boarder .cl-queue .cl-tabs{background:transparent}
+.signature.sig-boarder .cl-queue .cl-tabs [aria-pressed=true]{border:1px solid var(--line)}
+.signature .cl-rooms{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+.signature .cl-rooms img,.signature .cl-properties img{height:auto;aspect-ratio:1.55;transition:filter .25s;border-radius:15px}
+.signature .cl-rooms button:hover img,.signature .cl-properties button:hover img{filter:brightness(.94)}
+.signature .cl-rooms button+button{width:35px;height:35px;top:12px;right:12px;background:var(--paper)}
+.signature .cl-rooms b,.signature .cl-properties strong{display:block;font-size:clamp(22px,1.7vw,29px);margin:14px 0 5px}
+.signature .sig-rates{margin-top:8px}
+.signature .sig-rates strong{color:var(--dark);font-weight:600;font-size:15px}
+.signature .cl-updates{align-self:stretch}
+.signature .cl-updates .cl-link{margin-top:auto}
+.signature .sig-costs,.signature .sig-rent{display:flex;flex-direction:column}
+.signature .sig-costs .sig-total{margin:18px 0}
+.signature .sig-breakdown{border-top:1px solid var(--line)}
+.signature .sig-breakdown div{display:flex;align-items:center;padding:15px 0;gap:12px;border-bottom:1px solid var(--line)}
+.signature .sig-breakdown svg{width:18px;color:var(--blue)}
+.signature .sig-breakdown b{margin-left:auto;font-weight:570}
+.signature .sig-costs .cl-link,.signature .sig-rent .cl-link{margin-top:auto;padding-top:22px;justify-content:space-between}
+.signature .cl-trend>.cl-between{align-items:flex-start}
+.signature .cl-plot{margin-top:20px}
+.signature .cl-share{padding-top:10px}
+.signature .cl-share div{padding-block:15px}
+.signature .cl-amount b{font-size:34px}
+.signature.sig-landlord .cl-queue{grid-area:2/1}
+.signature .sig-rent{grid-area:2/2}
+.signature .sig-rent>.cl-between{flex-wrap:wrap}
+.signature .sig-rent label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--blue)}
+.signature .sig-rent select{font-weight:520;background:transparent;border:0;cursor:pointer;padding:6px 0}
+.signature .sig-rent .sig-total{margin:25px 0 14px;font-size:clamp(38px,3vw,50px)}
+.signature .sig-total span{display:block;font:400 13px 'Inter Variable';letter-spacing:0;color:var(--muted);margin-top:6px}
+.signature .sig-bar{height:7px;border-radius:12px;background:#d3d9ec;margin:10px 0}
+.signature .sig-bar i{display:block;height:100%;border-radius:inherit;background:var(--blue);transition:width .25s}
+.signature.sig-landlord .cl-updates{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 24px}
+.signature.sig-landlord .cl-updates h2{grid-column:1/3}
+.signature.sig-landlord .cl-updates>p{display:none}
+.signature.sig-landlord .cl-updates .cl-link{grid-area:1/3;justify-self:end;padding:0;align-self:center;margin:0}
+.signature.sig-landlord .cl-updates button:not(.cl-link){border:0;padding:12px 0}
+.signature .sig-portfolio{margin-top:12px}
+.signature .cl-properties button>div:first-child{position:relative}
+.signature .cl-properties button>div:first-child span{position:absolute;left:11px;top:10px;border-radius:20px;font-size:11px;padding:5px 10px;color:#167155;background:var(--paper)}
+.signature .cl-properties .sig-bar{height:5px;margin:15px 0 6px}
+.signature .cl-row{padding:13px 0}
+@media(max-height:810px){
+ .signature aside>small{margin:14px 12px 10px}
+ .signature nav button{padding:10px 13px}
+ .signature nav{padding-bottom:14px}
+ .signature .cl-brand{padding:20px 0}
+ .signature .cl-mini{padding:12px;margin-bottom:8px}
+}
+@media(max-width:1230px){
+ .signature{--gap:16px;--edge:22px}
+ .signature .cl-brand{font-size:27px}
+ .signature .cl-brand>svg{width:28px}
+ .signature nav button{padding:12px 8px;gap:10px}
+ .signature .cl-tabs button{font-size:11px;padding:8px 11px}
+ .signature .cl-stats .cl-panel{padding:15px}
+ .signature .cl-stats .cl-panel svg:not(p svg){width:16px;height:16px;right:15px}
+ .signature .cl-rooms b,.signature .cl-properties strong{font-size:21px}
+}
+@media(max-width:1100px){
+ .signature .cl-brand{justify-content:start}
+ .signature .cl-brand>svg{width:33px}
+ .signature .cl-brand button{padding:8px}
+}
+@media(max-width:945px){
+ .signature .cl-grid{grid-template-columns:minmax(0,1fr) 282px}
+ .signature .cl-grid>:is(.cl-panel,.cl-progress){padding:18px}
+ .signature .cl-stats .cl-panel svg:not(p svg){display:none}
+ .signature .cl-rooms,.signature .cl-properties{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .signature .cl-share div{padding-block:4px}
+ .signature .cl-trend>.cl-between{flex-wrap:wrap}
+ .signature .cl-chart{min-height:98px}
+ .signature .cl-tabs button{padding-inline:9px}
+ .signature .sig-progress-title h2{font-size:26px}
+ .signature .sig-tracker .cl-ring{width:66px}
+ .signature .sig-portfolio,.signature.sig-boarder .cl-grid .cl-queue{padding-inline:0}
+ .signature.sig-landlord .cl-updates{gap:8px 16px}
+}
+@media(max-width:760px){
+ .signature{--gap:14px;--edge:16px}
+ .signature main{padding-top:15px}
+ .signature header{height:60px}
+ .signature .cl-primary{padding:10px 12px;font-size:12px}
+ .signature .sig-location{display:none}
+ .signature h1{font-size:clamp(34px,8.9vw,50px)}
+ .signature .cl-greeting small{font-size:9px}
+ .signature .cl-greeting p{font-size:13px}
+ .signature .cl-greeting{margin-bottom:3px}
+ .signature .cl-stats b{font-size:30px;margin:4px 0}
+ .signature .cl-stats .cl-panel{padding:12px 14px;border-radius:14px;font-size:12px}
+ .signature .cl-stats .cl-panel svg:not(p svg){display:block;height:15px;width:15px;top:13px;right:13px}
+ .signature .cl-stats p{font-size:11px}
+ .signature .cl-grid{grid-template-columns:minmax(0,1fr)}
+ .signature .cl-hero{padding:17px;min-height:0;aspect-ratio:1.3}
+ .signature .sig-open{padding:2px}
+ .signature .sig-open h2{font-size:clamp(29px,7.75vw,40px);margin:7px 0}
+ .signature .sig-open p{font-size:12px}
+ .signature .sig-open>svg{width:36px;height:36px;padding:8px}
+ .signature .sig-open small{font-size:9px;letter-spacing:.12em}
+ .signature .sig-light svg{width:29px;height:29px;padding:6px}
+ .signature .sig-progress-title h2{font-size:30px}
+ .signature .sig-tasks button{padding:11px 0}
+ .signature .cl-tabs button{padding:8px 12px}
+ .signature .cl-grid .cl-queue>.cl-between{flex-wrap:wrap}
+ .signature .cl-rooms b,.signature .cl-properties strong{font-size:20px}
+ .signature .cl-rooms img,.signature .cl-properties img{aspect-ratio:1.1}
+ .signature .cl-rooms button+button{top:8px;right:8px;width:32px;height:32px}
+ .signature .cl-rooms p,.signature .cl-properties p{font-size:11px}
+ .signature .cl-rooms b{margin-top:10px}
+ .signature .sig-rent,.signature.sig-landlord .cl-queue{grid-area:auto}
+ .signature .sig-rent .sig-total{margin:20px 0 10px}
+ .signature.sig-landlord .cl-updates{display:flex;gap:0}
+ .signature.sig-landlord .cl-updates .cl-link{align-self:stretch;margin-top:10px}
+ .signature .cl-progress .cl-ring{width:85px}
+ .signature .sig-tracker .cl-ring{width:65px}
+ .signature .cl-progress .cl-ring b{font-size:22px}
+ .signature .cl-progress .cl-between{padding:12px 0}
+ .signature .cl-share{padding-top:4px}
+ .signature .sig-portfolio>.cl-between,.signature .sig-costs>.cl-between{flex-wrap:wrap}
+ .signature .cl-updates .cl-link{justify-content:space-between}
+}
+@media(max-width:520px){
+ .signature .cl-row{grid-template-columns:minmax(0,1fr) 62px 14px}
+ .signature .cl-row>:nth-child(2),.signature .cl-row>:nth-child(3){display:none}
+ .signature .cl-rooms b,.signature .cl-properties strong{min-height:2.1em}
+ .signature .cl-rooms p:not(.sig-rates),.signature .cl-properties p:first-of-type{min-height:3em}
+ .signature .cl-grid .cl-queue>.cl-between{gap:10px}
+ .signature .cl-trend .cl-between{gap:12px}
+ .signature .cl-greeting p{max-width:41ch}
+}
+@media(max-width:380px){
+ .signature{--edge:12px;--gap:10px}
+ .signature .cl-stats .cl-panel svg:not(p svg){display:none}
+ .signature .cl-primary{padding-inline:9px;font-size:11px}
+ .signature .cl-hero{aspect-ratio:1.15;padding:13px}
+ .signature .sig-open h2{font-size:27px}
+ .signature .cl-greeting h1{font-size:31px}
+ .signature .cl-rooms,.signature .cl-properties{grid-template-columns:minmax(0,1fr)}
+ .signature .cl-rooms b,.signature .cl-properties strong,.signature .cl-rooms p:not(.sig-rates),.signature .cl-properties p:first-of-type{min-height:0}
+ .signature .cl-rooms img,.signature .cl-properties img{aspect-ratio:1.6}
+ .signature .cl-stats .cl-panel{padding:12px}
+ .signature .sig-progress-title h2{font-size:27px}
+ .signature .cl-tabs button{padding-inline:9px}
+}
+
+.signature .sig-total::first-letter,.signature .sig-money b::first-letter{
+ font:500 .75em 'Inter Variable';letter-spacing:-.01em
+}
+.signature .sig-payments{display:flex;flex-wrap:wrap;align-items:center;gap:10px 19px;font-size:12px;border-block:1px solid var(--line);margin-top:24px;padding-block:16px}
+.signature .sig-payments div{display:flex;align-items:center;gap:7px}
+.signature .sig-payments i{width:7px;height:7px;background:#09865e;border-radius:50%}
+.signature .sig-payments div+div i{background:#f9bc54}
+.signature .sig-row-detail{display:none}
+@media(max-width:1210px){
+ .signature .sig-row-detail{display:block}
+ .signature .sig-row-detail span{display:none}
+}
+@media(max-width:520px){
+ .signature .sig-row-detail span{display:inline}
+ .signature .cl-row>div{gap:7px}
+ .signature .cl-row>div>span{width:28px;font-size:10px}
+ .signature .cl-queue .cl-row{gap:6px}
+ .signature .cl-queue .cl-row>div{min-width:0}
+ .signature .cl-row .sig-row-detail{color:var(--dark);font-weight:500}
+ .signature .cl-queue .cl-row .cl-flag{font-size:10px}
+}
