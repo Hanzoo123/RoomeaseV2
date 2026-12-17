@@ -45,9 +45,20 @@ If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP th
 
 **Updating an existing database from the previous main branch?** Export and verify a backup first.
 In phpMyAdmin, select your existing RoomEase database and import **[upgrade-tailwind.sql](database/upgrade-tailwind.sql)**.
-It adds any missing room availability and move-in fields, plus the tables for reservation prices and appearance preferences.
-The final checks should show four room fields and two tables. It is safe to repeat the upgrade.
-Existing reservations keep their history without inventing a past quote. The older room-only upgrade does not install the two tables.
+The upgrade creates any missing reservation pricing and appearance tables. You can repeat it after
+a partial import, including error `#1044` on the previous script. No extra database permissions are needed
+for system metadata. Existing bookings keep their history without inventing a past quote.
+
+Check the results even if phpMyAdmin shows a green success banner. Expect **4 room fields**,
+**5 reservation_terms fields** and **7 user_appearance fields**. To check again, run the last three
+`SHOW COLUMNS` queries in the SQL tab. A note that a column or table already exists is normal.
+
+The previous main schema has all four room fields. For older installations, MariaDB 10.0.2+ can add
+missing fields automatically. If you see fewer than four, check the database version with `SELECT VERSION();`.
+On MariaDB, clients that strip executable comments can run [the room-only repair](database/upgrade-room-options.sql).
+On MySQL, run `php backend/tools/upgrade-room-options.php` from a configured command line with database access.
+Repeat the checks afterward. The room-only repair does not create the two new tables.
+
 Do **not** import the full `database/roomease.sql` on a live system. It replaces existing data.
 
 ### Email (Gmail): reset codes and decisions

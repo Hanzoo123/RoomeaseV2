@@ -16,8 +16,7 @@ $columns = [
 ];
 
 try {
-  $existing = $pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rooms'")->fetchAll(PDO::FETCH_COLUMN);
+  $existing = $pdo->query('SHOW COLUMNS FROM rooms')->fetchAll(PDO::FETCH_COLUMN);
   if (!$existing) stop('The rooms table was not found in the configured database.');
   $missing = array_diff_key($columns, array_fill_keys($existing, true));
   if ($missing) {

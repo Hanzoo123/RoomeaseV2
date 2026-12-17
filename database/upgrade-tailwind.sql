@@ -1,29 +1,15 @@
--- RoomEase upgrade from main to the pre-Phase-1 Tailwind release.
--- First export the existing database in phpMyAdmin and verify the backup.
--- Use the selected RoomEase database. Never run the full installation SQL on live data.
--- Requires CREATE and, for older installations only, ALTER on rooms.
--- Existing bookings have no historical quote until a real quote is recorded.
--- Safe to repeat. The last queries should return four room fields and two tables.
-
--- Select the existing RoomEase database in phpMyAdmin before importing.
--- Add only missing room fields. Existing rooms and values are preserved.
-SELECT CONCAT_WS(', ',
-  IF(COUNT(CASE WHEN COLUMN_NAME = 'availability_confirmed_at' THEN 1 END), NULL,
-    'ADD COLUMN availability_confirmed_at TIMESTAMP NULL DEFAULT NULL'),
-  IF(COUNT(CASE WHEN COLUMN_NAME = 'move_in_advance' THEN 1 END), NULL,
-    'ADD COLUMN move_in_advance DECIMAL(8,2) NULL DEFAULT NULL'),
-  IF(COUNT(CASE WHEN COLUMN_NAME = 'move_in_deposit' THEN 1 END), NULL,
-    'ADD COLUMN move_in_deposit DECIMAL(8,2) NULL DEFAULT NULL'),
-  IF(COUNT(CASE WHEN COLUMN_NAME = 'move_in_fees' THEN 1 END), NULL,
-    'ADD COLUMN move_in_fees DECIMAL(8,2) NULL DEFAULT NULL')
-) INTO @room_changes
-FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rooms';
-
-SET @room_sql = IF(@room_changes = '', 'SELECT 1', CONCAT('ALTER TABLE rooms ', @room_changes));
-PREPARE upgrade_rooms FROM @room_sql;
-EXECUTE upgrade_rooms;
-DEALLOCATE PREPARE upgrade_rooms;
+-- Select the existing RoomEase database in phpMyAdmin. Verify your backup first.
+-- Safe to repeat after a partial import. No existing values or bookings are replaced.
+-- The previous main schema already has all four room fields.
+-- For older MariaDB installations, add only fields that are still missing.
+-- MySQL skips this MariaDB-only statement. See README for older MySQL installations.
+/*M!100002
+ALTER TABLE rooms
+    ADD COLUMN IF NOT EXISTS availability_confirmed_at TIMESTAMP NULL DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS move_in_advance DECIMAL(8,2) NULL DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS move_in_deposit DECIMAL(8,2) NULL DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS move_in_fees DECIMAL(8,2) NULL DEFAULT NULL
+*/;
 
 CREATE TABLE IF NOT EXISTS reservation_terms (
     reservation_id INT PRIMARY KEY,
@@ -45,10 +31,9 @@ CREATE TABLE IF NOT EXISTS user_appearance (
     CONSTRAINT fk_appearance_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rooms'
-  AND COLUMN_NAME IN ('availability_confirmed_at', 'move_in_advance', 'move_in_deposit', 'move_in_fees')
-ORDER BY COLUMN_NAME;
-SELECT TABLE_NAME FROM information_schema.TABLES
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('reservation_terms', 'user_appearance')
-ORDER BY TABLE_NAME;
+-- Expect 4 room fields, 5 reservation fields and 7 appearance fields.
+-- These checks show column definitions only, never user data.
+SHOW COLUMNS FROM rooms WHERE Field IN
+    ('availability_confirmed_at', 'move_in_advance', 'move_in_deposit', 'move_in_fees');
+SHOW COLUMNS FROM reservation_terms;
+SHOW COLUMNS FROM user_appearance;
