@@ -64,18 +64,28 @@ for rules in [None, old + b'# Customized', Path('.htaccess').read_bytes()]:
     assert not server.uploads
 print('PASS release order, exclusions, dry run, stock rewrite upgrade and hosting overrides')
 
-# A broken data channel should retry the unconfirmed file only.
+# Drops across several different files must not exhaust one file's retries.
+def simulate(responses, expected, failure=None):
+    session = MagicMock()
+    session.__enter__.return_value = session
+    session.nlst.side_effect = [['backend', 'dist', 'index.php'], ['index.html']] * len(responses)
+    session.storbinary.side_effect = responses
+    session.retrbinary.side_effect = error_perm('550 Unavailable')
+    sample = dict(list(files.items())[:4])
+    with patch.dict(release['publish'].__globals__, FTP_TLS=lambda **kwargs: session), \
+            patch.dict('os.environ', HOST='test', USERNAME='test', PASSWORD='test'), patch('time.sleep'):
+        try:
+            release['publish']('/htdocs', sample, True)
+        except Exception as exc:
+            if type(exc) is not failure:
+                raise
+        else:
+            assert failure is None
+    calls = [call.args[0] for call in session.storbinary.call_args_list]
+    assert calls == ['STOR ' + list(sample)[index] for index in expected]
 
-session = MagicMock()
-session.__enter__.return_value = session
-session.nlst.side_effect = [['backend', 'dist', 'index.php'], ['index.html']] * 2
-session.storbinary.side_effect = [None, ConnectionResetError(), None]
-session.retrbinary.side_effect = error_perm('550 Unavailable')
-pair = dict(list(files.items())[:2])
-with patch.dict(release['publish'].__globals__, FTP_TLS=lambda **kwargs: session), \
-        patch.dict('os.environ', HOST='test', USERNAME='test', PASSWORD='test'), patch('time.sleep'):
-    release['publish']('/htdocs', pair, True)
-first, second = pair
-assert [call.args[0] for call in session.storbinary.call_args_list] == ['STOR ' + name for name in (first, second, second)]
-assert session.connect.call_count == 2
-print('PASS reconnect resumes at the interrupted file')
+
+simulate([None, ConnectionResetError()] * 3 + [None], [0, 1, 1, 2, 2, 3, 3])
+simulate([ConnectionResetError()] * 4, [0] * 4, ConnectionResetError)
+simulate([error_perm('550 Permission denied')], [0], error_perm)
+print('PASS reconnect resumes at each interrupted file and stops on persistent or permanent errors')

@@ -123,7 +123,11 @@ def publish(root, files, upload):
     # zero on a new, verified connection and keep already completed transfers.
     completed = set()
     targets = list(files) + ['rewrite rules']
-    for attempt in range(3):
+    # Limit consecutive failures per file separately from the overall budget.
+    retries_left = 24
+    failures = 0
+    while True:
+        start = len(completed)
         stage = 'connection'
         try:
             with FTP_TLS(context=ssl.create_default_context(), timeout=45) as ftp:
@@ -143,9 +147,12 @@ def publish(root, files, upload):
             elif isinstance(exc, OSError) and exc.errno:
                 detail += f' errno {exc.errno}'
             message = f'{stage} failed ({detail}). Completed {len(completed)} files. Next: {targets[len(completed)]}'
-            if attempt < 2 and isinstance(exc, (error_temp, ConnectionError, EOFError, TimeoutError, ssl.SSLEOFError)):
+            failures = 1 if len(completed) > start else failures + 1
+            transient = isinstance(exc, (error_temp, ConnectionError, EOFError, TimeoutError, ssl.SSLEOFError))
+            if transient and failures < 4 and retries_left:
+                retries_left -= 1
                 print(f'::warning::{message}. Reconnecting.', flush=True)
-                time.sleep(10 * (attempt + 1))
+                time.sleep(5 * failures)
                 continue
             print(f'::error::{message}', flush=True)
             raise
