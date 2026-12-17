@@ -229,6 +229,10 @@ VALUES
     (19, 1, 23, CURDATE() - INTERVAL 158 DAY, NULL, 'accepted', NULL, NOW() - INTERVAL 4033 HOUR, 23, NOW() - INTERVAL 4033 HOUR),
     (20, 18, 2, CURDATE() - INTERVAL 140 DAY, NULL, 'accepted', NULL, NOW() - INTERVAL 3601 HOUR, 2, NOW() - INTERVAL 3601 HOUR);
 
+-- Maria's past Green Haven stay can be reviewed after checkout.
+INSERT INTO room_stays (reservation_id, moved_in_at, moved_out_at)
+VALUES (20, NOW() - INTERVAL 140 DAY, NOW() - INTERVAL 60 DAY);
+
 INSERT INTO reviews
     (boarding_house_id, boarder_id, reviewer_name, rating, comment, landlord_reply, replied_at, created_at)
 VALUES

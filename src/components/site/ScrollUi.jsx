@@ -6,6 +6,8 @@ import { prefersReducedMotion, useScrolledPast } from '../../hooks/useMotion'
 export function ScrollProgress() {
   const bar = useRef(null)
   useEffect(() => {
+    // Let the compositor drive the progress bar where scroll timelines are supported.
+    if (CSS.supports('animation-timeline: scroll(root)') && CSS.supports('animation-duration: auto')) return
     const el = bar.current
     let frame = 0
     const update = () => {
@@ -44,7 +46,7 @@ export function BackToTop({ raised }) {
       aria-label="Back to top"
       tabIndex={show ? 0 : -1}
       aria-hidden={!show}
-      onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })}
+      onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })}
     >
       <ArrowUp size={20} aria-hidden="true" />
     </button>

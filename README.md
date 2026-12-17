@@ -2,8 +2,8 @@
 
 Find and manage boarding houses in Baybay City. Two parts:
 
-- **The website** (React + Bootstrap 5): a public site where anyone can **Find a Place to Stay** without an account, sign-in and sign-up with password reset, and full dashboards for **boarders** and **landlords**. Boarders can browse, use "near me", the map and compare, reserve, review and chat. Landlords manage listings with house rules and bills, availability, requests and analytics, and can chat too. Light and dark mode.
-- **The admin panel** (AdminLTE 3 + PHP + MySQL, for WAMP64) for **admins** and **super admins**: listing review, boarders and landlords, reports with exports, contact inbox, and for super admins, admin accounts and the activity log.
+- **The website** (React + Tailwind CSS 4): a public site where anyone can **Find a Place to Stay** without an account, sign-in and sign-up with password reset, and full dashboards for **boarders** and **landlords**. Boarders can browse, use "near me", the map and compare, reserve, review and chat. Landlords manage listings with house rules and bills, availability, requests and analytics, and can chat too. Light and dark mode.
+- **The admin panel** (AdminLTE 4.10.5 + PHP + MySQL, for WAMP64) for **admins** and **super admins**: listing review, boarders and landlords, reports with exports, contact inbox, and for super admins, admin accounts and the activity log.
 - **The API** (PHP + MySQL, `backend/api/`) that the website uses. So far it handles:
   - accounts: sign-up, sign-in, "Remember me", profile and photo, password change and reset;
   - the public listings on Find Place to Stay and the room pages, including each room's own rent and free slots;
@@ -43,9 +43,12 @@ More landlords for testing: `rosa@roomease.ph` and `ramon@roomease.ph` (password
 
 If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP then shows the new version.
 
-**Updating an existing database?** Run `php backend/tools/upgrade-room-options.php` from the project folder before serving the updated app. On WAMP, use the PHP executable from your WAMP PHP folder if `php` is unavailable on your PATH. This adds nullable room fields for availability confirmation and move-in costs and keeps your data. The tool can be run again safely. A fresh import already includes these fields. Reimporting `database/roomease.sql` replaces existing data.
-On InfinityFree, export a backup in phpMyAdmin, select the existing RoomEase database, then import [upgrade-room-options.sql](database/upgrade-room-options.sql) instead of running the PHP command. FTP deployments do not update the database.
-
+**Updating an existing database from the previous main branch?** Export and verify a backup first.
+In phpMyAdmin, select your existing RoomEase database and import **[upgrade-tailwind.sql](database/upgrade-tailwind.sql)**.
+It adds any missing room availability and move-in fields, plus the tables for reservation prices and appearance preferences.
+The final checks should show four room fields and two tables. It is safe to repeat the upgrade.
+Existing reservations keep their history without inventing a past quote. The older room-only upgrade does not install the two tables.
+Do **not** import the full `database/roomease.sql` on a live system. It replaces existing data.
 
 ### Email (Gmail): reset codes and decisions
 
@@ -138,22 +141,39 @@ It expects an existing HTTPS installation with the root `index.php`, `dist/index
    `AUTO_DEPLOY` to `true` to publish successful builds automatically. Set it to `false` to pause.
 4. Check the **deploy** job for upload success. Verify sign-in, listings and the admin dashboard.
 
-Deployment overwrites the built frontend, PHP API, shared libraries and admin application files.
-It leaves server configuration (including both config folders, root files and dotfiles), uploads,
-logs, tools and backups alone. Apply schema migrations separately. FTPS updates files in place.
-If interrupted, rerun the latest release. Review obsolete server files manually because the workflow
-never deletes them.
+FTPS updates files in place. It publishes the built assets, API, shared libraries, admin application
+and `page-routes.json` before `dist/index.html` and the root `index.php`. It leaves both config folders,
+`.env`, uploads, logs, tools and backups alone. It replaces root `.htaccess` only if it matches the
+unmodified rules from `6328c95`. If the deploy job warns about custom or unreadable rules, compare
+the dotted HTML URL fallback in [the current rules](.htaccess) with your host’s rules before merging it manually.
+If interrupted, rerun the latest release. Review obsolete files manually because the workflow never deletes them.
+
+**Database and rollback for the Tailwind release**
+
+- FTPS does not run SQL. Apply the [upgrade](database/upgrade-tailwind.sql) separately and verify the results.
+  On the site, save and reload an appearance setting, check an existing reservation and open a listing directly.
+- To check the upgrade locally with Docker and the original Git history, run `bash tests/run-tailwind-upgrade.sh`.
+  After building, run `python3 tests/deploy-manifest.py` for an offline upload simulation.
+- The branch `backup/main-before-shaddesign445-6328c95` preserves the previous application code.
+  For an immediate rollback of this merge, revert the merge with `git revert -m 1 <merge-commit>`
+  on a branch from main, test and release it. The old uploader skips root files, so restore
+  the earlier root `index.php` and any changed rewrite rules from the pre-release site backup too.
+  Keep the additive database changes in place. Restoring an older database can discard newer bookings.
+
+### Error pages and maintenance
+
+See [Error pages and maintenance](docs/error-pages.md) for the four status pages, rollout files and checks. To temporarily pause the PHP site, set `ROOMEASE_MAINTENANCE=1` in the root `.env`. Set it back to `0` to resume.
 
 ### Vercel frontend
 
 The checked-in `vercel.json` builds the React frontend and serves direct links such as `/rooms` and `/rooms/sunrise`. The PHP API, admin panel, uploaded photos, and MySQL run on your PHP hosting. Vercel cannot reach a backend running only at `localhost` on your computer. While the API is unavailable, Browse shows a retry message.
 
-The simplest full deployment serves the built frontend and PHP together from an HTTPS PHP host. To keep the frontend on Vercel, deploy the PHP app on a public HTTPS origin and add two rewrites **before** the existing fallback in `vercel.json`. Replace the example origin and folder with your PHP deployment address.
+The simplest full deployment serves the built frontend and PHP together from an HTTPS PHP host. To keep the frontend on Vercel, deploy the PHP app on a public HTTPS origin and insert these two entries into the `routes` array in `vercel.json` immediately after `{"handle":"filesystem"}`, before the backend exclusion. Replace the example origin and folder with your PHP deployment address. These entries use the same route syntax as the status rules.
 
 ```json
 [
-  { "source": "/backend/api/:path*", "destination": "https://php.example.org/RoomeaseV2/backend/api/:path*" },
-  { "source": "/backend/uploads/:path*", "destination": "https://php.example.org/RoomeaseV2/backend/uploads/:path*" }
+  { "src": "/backend/api/(.*)", "dest": "https://php.example.org/RoomeaseV2/backend/api/$1" },
+  { "src": "/backend/uploads/(.*)", "dest": "https://php.example.org/RoomeaseV2/backend/uploads/$1" }
 ]
 ```
 
@@ -215,7 +235,7 @@ Website accounts and the admin panel share MySQL: someone who signs up on the we
 - Approve/decline reservation requests (with an optional reason the boarder sees), **reply to reviews**, and **message boarders**
 
 **Admins and super admins** (AdminLTE panel, `backend/admin/`)
-- Uses the uploaded AdminLTE template as-is: the olive theme, sidebar, cards, DataTables with Copy / CSV / Excel / PDF / Print, and toastr messages
+- Uses AdminLTE 4.10.5 with Bootstrap 5.3.8, saved theme and accent settings, and local assets. jQuery supports DataTables 1.13.11 with Bootstrap 5 adapters, Responsive 2.5.1, Buttons 2.4.3 (Copy / CSV / Excel / PDF / Print), Toastr and form handlers.
 - **Dashboard**: listings waiting for review (oldest first), site totals, new contact messages; super admins also see recent activity
 - **Listings**: In review / Live / Needs changes / Removed tabs. Approve, **send back with a reason**, **remove** (hidden, not deleted) and restore. Each one notifies the landlord. Every listing has a review page with a checklist, its rooms, stay terms, bills, house rules, the landlord's details and its history
 - **Boarders & Landlords**: deactivate (with a reason) and reactivate; account pages show listings or reservation requests
@@ -258,13 +278,14 @@ backend/
     includes/                head, navbar, sidebar, footer, helpers, moderation actions
     content/                 the pages: home, listings, view_listing, accounts, inbox, reports,
                              profile; super admin: view_users, add_user, update_user, activity
-    dist/, plugins/          AdminLTE 3.2 files the pages use
+    dist/, plugins/          AdminLTE 4.10.5 files the pages use
 database/
   roomease.sql               MySQL schema and shared reference data
   demo-data.sql              Optional accounts, listings, and activity for local demos
 src/
   App.jsx                    routes (each page lazy-loaded): public site, auth, and role-protected dashboards
-  index.css                  Bootstrap theme overrides, per-role colors, dark mode, app styles
+  tailwind.css               Tailwind theme, layers, utilities and responsive breakpoints
+  index.css                  Role colors, dark mode, app styles
   api/client.js              calls the PHP API (JSON, CSRF token, readable errors)
   config/                    navigation, the site's base path, API settings (VITE_USE_API)
   context/
@@ -320,3 +341,11 @@ See [PLAN.md](PLAN.md) for what has been built so far, and [BACKEND_PLAN.md](BAC
 In **Landlord → Manage Rooms → Edit room**, use the approved reservation to record arrival or departure. Approval holds a bed. Recording arrival enables roommate visibility. Recording departure releases the bed and keeps the reservation in the boarder's history. My Room refreshes on focus and during its regular refresh interval.
 
 Existing approvals keep their recorded inventory until the landlord confirms a stay. The PHP API creates the additive `room_stays` table on first use with an existing database. The database account needs permission to create that table once. New installations include it in the schema.
+
+### Reservation prices
+
+Each new request records the monthly rent and move-in charges the boarder reviewed. If any amount changes before submission, the API returns HTTP 409 with `terms_changed`. Review the updated figures and send the request again. Earlier reservations without a recorded quote show the current listing price.
+
+See the [boarder and landlord fixes, screenshots and rollout checklist](docs/boarder-landlord-fixes.md).
+
+Deploy the rebuilt frontend and PHP API together. The API creates `reservation_terms` on first use. If the database account lacks `CREATE` permission, run only the `CREATE TABLE IF NOT EXISTS reservation_terms` statement from [database/roomease.sql](database/roomease.sql) with a migration account before deployment. **Do not import the full schema into an existing database.** It drops existing tables.

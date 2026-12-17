@@ -1,7 +1,7 @@
 import { Suspense, useRef } from 'react'
 import { Outlet, useLocation, useMatch } from 'react-router-dom'
 import { PUBLIC_PATHS, SitePathsProvider } from '../../context/SitePaths'
-import { useScrollReveal } from '../../hooks/useMotion'
+import { useScrollReveal, useSmoothWheel } from '../../hooks/useMotion'
 import { useScrollRestoration } from '../../hooks/useScrollRestoration'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
 import RoomsBanner from '../site/RoomsBanner'
@@ -22,6 +22,7 @@ export default function PublicLayout() {
   const compareBarVisible = useCompareBarVisible()
   const overlay = BANNER_PAGES.has(pathname.replace(/\/+$/, '') || '/')
   const layout = useRef(null)
+  useSmoothWheel(layout)
   useScrollReveal(layout)
 
   // New page: top (or its #section); Back: where you were.
@@ -29,13 +30,13 @@ export default function PublicLayout() {
 
   return (
     <SitePathsProvider value={PUBLIC_PATHS}>
-      <div ref={layout} data-theme="boarder" className={`landing site position-relative d-flex flex-column min-vh-100 ${isListing ? 'listing-site' : ''}`}>
+      <div ref={layout} data-theme="boarder" className={`landing site tw:relative tw:flex tw:flex-col tw:min-h-screen ${pathname === '/' ? 'home-page' : ''} ${isListing ? 'listing-site' : ''}`}>
         <ScrollProgress />
-        <a href="#main" className="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-primary z-3">
+        <a href="#main" className="ui-skip tw:fixed tw:top-0 tw:start-0 tw:m-2 ui-button ui-button-primary tw:z-[1100]">
           Skip to content
         </a>
         <SiteHeader overlay={overlay} />
-        <main id="main" className={`flex-grow-1 ${compareBarVisible ? 'pb-compare' : ''}`}>
+        <main id="main" className={`tw:grow ${compareBarVisible ? 'pb-compare' : ''}`}>
           <Suspense fallback={overlay ? <BannerSkeleton /> : <PublicPageSkeleton />}>
             <Outlet />
           </Suspense>
@@ -57,7 +58,7 @@ function BannerSkeleton() {
 
 function PublicPageSkeleton() {
   return (
-    <div className="container py-4 py-lg-5" style={{ minHeight: '100vh' }}>
+    <div className="ui-wrap tw:py-6 tw:lg:py-12" style={{ minHeight: '100vh' }}>
       <PageSkeleton />
     </div>
   )
@@ -71,7 +72,7 @@ export function PublicContainer() {
   return (
     <>
       {isList && <RoomsBanner />}
-      <div className="container py-4 py-lg-5">
+      <div className="ui-wrap tw:py-6 tw:lg:py-12">
         <div key={pathname} id={isList ? 'room-results' : undefined} tabIndex={isList ? -1 : undefined}>
           {isList ? (
             <Suspense fallback={<PageSkeleton />}>

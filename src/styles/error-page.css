@@ -1,0 +1,193 @@
+@layer app {
+.error-page {
+  --scene-sky: #dceeff;
+  --scene-cloud: #fff;
+  --scene-hill: #acd9d7;
+  --scene-bird: #385887;
+  --scene-sun: #ffcc66;
+  --error-primary: var(--accent);
+  --error-copy: #495b76;
+  color: var(--ink);
+  container-type: inline-size;
+  font-family: "Inter Variable", system-ui, sans-serif;
+}
+
+.error-page:not(.error-embedded) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: linear-gradient(135deg, #fff, #eff6ff);
+}
+
+[data-mode="dark"] .error-page {
+  --scene-sky: #244475;
+  --scene-cloud: #416295;
+  --scene-hill: #32797d;
+  --scene-bird: #d9ebff;
+  --scene-sun: #fff2ce;
+  --error-primary: var(--accent-light);
+  --error-copy: #c3cfe1;
+}
+
+[data-mode="dark"] .error-page:not(.error-embedded) {
+  background: linear-gradient(135deg, #101725, #112440);
+}
+
+.error-header,
+.error-layout {
+  width: min(90%, 74rem);
+  margin-inline: auto;
+}
+
+.error-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: clamp(1.25rem, 4vw, 2.75rem);
+}
+
+.error-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: .9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.error-header a:hover { color: var(--error-primary); }
+.error-header .brand-logo { --logo-h: clamp(1.9rem, 7vw, 2.875rem); }
+
+.error-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: center;
+  align-content: center;
+  padding-block: 2rem clamp(3rem, 12vh, 8rem);
+}
+
+.error-scene {
+  width: 100%;
+  height: auto;
+  display: block;
+  grid-area: 1 / 2;
+}
+
+.error-code {
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  color: var(--error-primary);
+  font-size: .875rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  margin: 0 0 1rem;
+}
+
+.error-code::before {
+  content: "";
+  width: 2.25rem;
+  height: 2px;
+  background: currentColor;
+}
+
+.error-page .error-copy h1 {
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-weight: 650;
+  font-size: clamp(2.5rem, 5.45cqw, 4.6rem);
+  letter-spacing: -.026em;
+  line-height: 1.07;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin: 0;
+  outline: none;
+}
+
+.error-message {
+  color: var(--error-copy);
+  max-width: 42ch;
+  font-size: clamp(1rem, 1.4cqw, 1.125rem);
+  line-height: 1.65;
+  margin: 1.4rem 0 2rem;
+}
+
+.error-actions {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.error-actions > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  min-height: 48px;
+  padding: .8rem 1.5rem;
+  color: var(--error-primary);
+  background: transparent;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--error-primary) 40%, transparent);
+  font-size: .9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color .18s ease;
+}
+
+.error-actions > :is(a, button):first-child {
+  color: #fff;
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgba(var(--accent-rgb), .18);
+}
+
+.error-actions > :is(a, button):hover { background: rgba(var(--accent-rgb), .10); }
+.error-actions > :is(a, button):first-child:hover { background: var(--accent-hover); }
+.error-page :is(a, button):focus-visible { outline: 3px solid var(--error-primary); outline-offset: 4px; }
+
+.error-embedded .error-layout {
+  min-height: 64vh;
+  width: min(100%, 60rem);
+  padding-block: 2rem;
+}
+
+.error-embedded .error-copy h1 {
+  font-family: inherit;
+  font-size: clamp(2rem, 4cqw, 3.125rem);
+}
+
+@container (max-width: 51rem) {
+  .error-layout {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.25rem;
+    text-align: center;
+    padding-block: 1.75rem 3.5rem;
+  }
+
+  .error-scene { width: min(100%, 24rem, 43svh); }
+  .error-code, .error-actions { justify-content: center; }
+  .error-code { font-size: .8125rem; margin-bottom: .625rem; }
+  .error-code::before { display: none; }
+  .error-message { margin: 1rem auto 1.5rem; }
+  .error-actions > :is(a, button) { padding-inline: 1.125rem; }
+}
+
+@container (max-width: 23rem) {
+  .error-actions > :is(a, button) { width: 100%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .error-pin { animation: error-float 4s ease-in-out infinite; }
+  .error-cloud { animation: error-drift 12s ease-in-out infinite alternate; }
+}
+
+@keyframes error-float { 50% { transform: translateY(8px); } }
+@keyframes error-drift { to { transform: translateX(30px); } }
+}

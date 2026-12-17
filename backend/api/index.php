@@ -8,6 +8,11 @@ require __DIR__ . '/../lib/runtime.php';
 setup_error_handling(false);
 
 require __DIR__ . '/lib/http.php';
+if (env_value('ROOMEASE_MAINTENANCE') === '1') {
+  header('Retry-After: 300');
+  fail(503, 'RoomEase is undergoing maintenance. Please try again in a few minutes.', null, 'maintenance');
+}
+
 // Anything unexpected becomes a JSON error instead of a PHP error page.
 set_exception_handler(function ($error) {
   error_log('RoomEase API: ' . $error);

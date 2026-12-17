@@ -1,50 +1,98 @@
-import { Link } from 'react-router-dom'
-import { ArrowLeft, MapPin } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowRight, BedDouble, CalendarRange, CircleCheck, CircleHelp, ClipboardList, DoorOpen, House, MapPin, MessageCircle, ReceiptText, Users, Wallet } from 'lucide-react'
 import { useSitePaths } from '../../context/SitePaths'
 import { formatDateTime, formatPeso } from '../../data/mockData'
 import { freeSlotsOf } from '../../data/rooms'
-import LivingHere from '../../components/listings/LivingHere'
+import { MOVE_IN_COST_FIELDS } from '../../data/moveInCosts'
+import LivingHere, { IncludedUtilities } from '../../components/listings/LivingHere'
+import RoomCostLines from '../../components/listings/RoomCostLines'
 import PhotoGallery from '../../components/listings/PhotoGallery'
-import { RoomStatus } from '../../components/listings/RoomDirectory'
 import { FeatureList } from '../../components/listings/RoomCard'
+import { ListingFacts, ListingHeader, SectionNav } from './ListingParts'
+import useListingScroll from './useListingScroll'
 
-export default function RoomProfile({ listing, room, children }) {
-  const path = useSitePaths().room(listing.id)
-  const facts = [
-    ['Monthly rent', formatPeso(room.rent)],
-    ['Total beds', room.capacity],
-    ['Beds taken', room.slotsTaken],
-    ['Open beds', freeSlotsOf(room)],
-  ]
+const SECTIONS = [
+  { id: 'overview', label: 'Overview', icon: House },
+  { id: 'costs', label: 'Costs', icon: Wallet },
+  { id: 'stay-terms', label: 'House rules', icon: ClipboardList },
+  { id: 'property', label: 'Location', icon: MapPin },
+]
+
+function Costs({ room, listing, onAsk }) {
+  const missing = MOVE_IN_COST_FIELDS.filter(({ key }) => room.moveInCosts?.[key] == null)
   return (
-    <div className="room-details">
-      <header className="room-details-header">
-        <Link className="room-details-back d-inline-flex align-items-center gap-1 small mb-3" to={`${path}#rooms`}><ArrowLeft size={16} />{listing.name}</Link>
-        <h1 className="room-details-title mb-2">{room.name}</h1>
-        <div className="d-flex align-items-center flex-wrap gap-3">{room.type}<RoomStatus room={room} /></div>
-      </header>
+    <section className="room-details-section" id="costs">
+      <h2 className="ui-title-5"><ReceiptText aria-hidden="true" />Move-in costs</h2>
+      <RoomCostLines room={room} />
+      {missing.length > 0 && (
+        <button type="button" className="ask-costs" onClick={() => onAsk(`Hi, could you confirm the total move-in cost for ${room.name} at ${listing.name}? I’d like to check these charges: ${missing.map(({ label }) => label.toLowerCase()).join(', ')}.`)}>
+          <MessageCircle size={17} aria-hidden="true" />Ask about missing charges
+        </button>
+      )}
+      <h3 className="ui-title-6 tw:mt-6 tw:mb-4">Utilities and bills</h3>
+      <IncludedUtilities listing={listing} tiles />
+    </section>
+  )
+}
 
-      {room.photos?.length > 0 && <PhotoGallery key={room.id} listing={{ ...listing, name: room.name, photos: room.photos }} layout="wide" />}
+export default function RoomProfile({ listing, room, onAsk, children }) {
+  const { state } = useLocation()
+  const paths = useSitePaths()
+  const path = paths.room(listing.id)
+  const { rootRef, currentSection } = useListingScroll(room.id, SECTIONS)
+  const open = freeSlotsOf(room)
+  const months = listing.minimumStayMonths
+  const occupancy = room.capacity === 1
+    ? open ? 'Single occupancy · Available' : 'Single occupancy · Full'
+    : `${room.slotsTaken} of ${room.capacity} beds occupied`
+  const facts = [
+    { icon: Wallet, label: 'Monthly rent', value: formatPeso(room.rent) },
+    { icon: Users, label: 'Capacity', value: `${room.capacity} ${room.capacity === 1 ? 'bed' : 'beds'}` },
+    { icon: BedDouble, label: 'Open beds', value: open },
+    { icon: CalendarRange, label: 'Min. stay', value: months ? `${months} ${months === 1 ? 'month' : 'months'}` : 'No minimum' },
+  ]
+  const otherRooms = { pathname: path, search: state?.houseSearch, hash: '#rooms' }
+  return (
+    <div ref={rootRef} className="room-details room-profile">
+      <ListingHeader listing={listing} room={room} />
+      {(room.photos?.length > 0 || !paths.isPublic) && (
+        <PhotoGallery key={room.id} listing={{ ...listing, name: room.name, photos: room.photos, photo: null }}
+          layout="wide" sampleType={paths.isPublic ? null : room.type} />
+      )}
+      <SectionNav sections={SECTIONS} current={currentSection} />
       <div className="room-details-grid">
-        <div className="room-details-overview">
-          <dl className="room-details-facts mb-0">
-            {facts.map(([label, value]) => <div key={label} className="room-details-stat">
-              <dt className="text-xs fw-normal text-body-secondary">{label}</dt>
-              <dd className="room-details-stat-value fw-semibold mb-0">{value}</dd>
-            </div>)}
-          </dl>
-          {room.availabilityConfirmedAt && <p className="small text-body-secondary mb-0">Availability checked {formatDateTime(room.availabilityConfirmedAt)}</p>}
-          {room.description && <section><h2 className="h5">About this room</h2><p className="room-note">{room.description}</p></section>}
+        <div className="room-details-overview" id="overview">
+          <ListingFacts facts={facts} />
+          <section className="room-details-section">
+            <h2 className="ui-title-5"><DoorOpen aria-hidden="true" />About this room</h2>
+            {room.description && <p className="room-note">{room.description}</p>}
+            <div className="bed-availability">
+              <strong>{room.isOpen ? occupancy : 'The landlord has paused requests'}</strong>
+              {room.isOpen && room.capacity <= 12 && (
+                <div aria-hidden="true">{Array.from({ length: room.capacity }, (_, index) =>
+                  <BedDouble key={index} size={22} data-open={index < open} />)}</div>
+              )}
+            </div>
+            {room.availabilityConfirmedAt && <p className="ui-small tw:text-muted tw:mt-2"><CircleCheck size={16} aria-hidden="true" /> Availability checked {formatDateTime(room.availabilityConfirmedAt)}</p>}
+            {!room.photos?.length && (
+              <button type="button" className="ask-costs" onClick={() => onAsk(`Hi, could you share current photos of ${room.name} at ${listing.name}?`)}>
+                <CircleHelp size={17} aria-hidden="true" />Ask for room photos
+              </button>
+            )}
+            {listing.amenities.length > 0 && <><h3 className="ui-title-6 tw:mt-6 tw:mb-4">Property amenities</h3><FeatureList features={listing.amenities} className="ui-small" iconSize={18} /></>}
+          </section>
         </div>
         {children}
         <div className="room-details-sections">
-          <LivingHere listing={listing} title="Terms at this boarding house" plain />
-          {listing.amenities.length > 0 && <section className="room-details-section"><h2 className="h5">Property amenities</h2><FeatureList features={listing.amenities} className="small" iconSize={16} /></section>}
-          <section className="room-details-section">
-            <h2 className="h5">{listing.name}</h2>
-            <p className="small"><MapPin size={16} className="me-2" />{[listing.address, listing.area, listing.city].filter(Boolean).join(', ')}</p>
-            <div className="d-flex flex-wrap gap-2"><Link className="btn btn-outline-secondary btn-sm" to={`${path}#location`}>View map</Link>
-              <Link className="btn btn-outline-primary btn-sm" to={`${path}#rooms`}>See all rooms</Link></div>
+          <Costs listing={listing} room={room} onAsk={onAsk} />
+          <LivingHere listing={listing} title="Stay terms and house rules" id="stay-terms" showUtilities={false} plain />
+          <section className="room-details-section" id="property">
+            <h2 className="ui-title-5"><House aria-hidden="true" />{listing.name}</h2>
+            <p><MapPin size={17} aria-hidden="true" /> {[listing.address, listing.area, listing.city].filter(Boolean).join(', ')}</p>
+            <div className="tw:flex tw:flex-wrap tw:gap-2">
+              <Link state={state} className="ui-button ui-button-secondary ui-button-small" to={{ pathname: path, search: state?.houseSearch, hash: '#location' }}>View map</Link>
+              <Link viewTransition state={state} className="ui-button ui-button-outline ui-button-small" to={otherRooms}>See other rooms <ArrowRight size={16} /></Link>
+            </div>
           </section>
         </div>
       </div>

@@ -7,7 +7,7 @@ const THEMES = ['auto' => 'Match my device', 'light' => 'Light', 'dark' => 'Dark
 
 // name => [label, colour]. White text stays readable on every one of them.
 const ACCENTS = [
-  'green' => ['Green', '#3d9970'],
+  'green' => ['Green', '#237753'],
   'teal' => ['Teal', '#0f766e'],
   'blue' => ['Blue', '#2563eb'],
   'indigo' => ['Indigo', '#4f46e5'],

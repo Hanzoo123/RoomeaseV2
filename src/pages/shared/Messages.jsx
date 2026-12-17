@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, LoaderCircle, MessageCircle, Send } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Inbox, LoaderCircle, MessageCircle, Search, Send } from 'lucide-react'
 import { USE_API } from '../../config/api'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
@@ -8,7 +8,8 @@ import { useToast } from '../../context/ToastContext'
 import { formatDate, timeAgo } from '../../data/mockData'
 import { prefersReducedMotion } from '../../hooks/useMotion'
 import { PageHeader } from '../../components/ui'
-import { PageSkeleton } from '../../components/ui/feedback'
+import { Collection } from '../../components/dashboard/Collection'
+import './account.css'
 import Avatar from '../../components/ui/Avatar'
 import useChat from './useChat'
 
@@ -24,42 +25,64 @@ function dayLabel(iso) {
 }
 
 function ConversationList({ conversations, activeId, role }) {
+  const { state } = useLocation()
+  const [query, setQuery] = useState(state?.filter ?? '')
+  const returning = useRef(null)
+  useEffect(() => {
+    if (!activeId && returning.current) {
+      returning.current.focus({ preventScroll: true })
+      returning.current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeId])
+  const matches = conversations.filter((item) =>
+    [item.otherName, item.listing?.name, item.listingName].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+  )
   return (
-    <ul className="list-unstyled mb-0">
-      {conversations.map((item) => {
-        const last = item.lastMessage
-        return (
-          <li key={item.id}>
-            <Link to={`/${role}/messages/${item.id}`} className={`conversation-item d-flex gap-3 px-3 py-3 text-reset-link ${item.id === activeId ? 'active' : ''}`} aria-current={item.id === activeId ? 'page' : undefined}>
-              <Avatar className="avatar-soft" person={{ name: item.otherName, avatar: item.otherAvatar }} />
-              <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                <div className="d-flex align-items-baseline justify-content-between gap-2">
-                  <span className={`small text-truncate ${item.unread ? 'fw-bold' : 'fw-semibold'}`}>{item.otherName}</span>
-                  {last && <span className="text-2xs text-body-secondary flex-shrink-0">{timeAgo(last.date)}</span>}
+    <>
+      <div className="input-icon tw:m-4">
+        <Search className="lead-icon" size={16} aria-hidden="true" />
+        <input type="search" aria-label="Filter conversations by name or listing" placeholder="Name or listing"
+          className="ui-field" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </div>
+      {matches.length === 0 && <p className="tw:p-4 tw:text-muted ui-small">No matching conversations.</p>}
+      <ul className="tw:list-none tw:pl-0 tw:mb-0">
+        {matches.map((item) => {
+          const last = item.lastMessage
+          return (
+            <li key={item.id}>
+              <Link to={`/${role}/messages/${item.id}`} state={{ filter: query }}
+                ref={state?.returnTo === item.id ? returning : null}
+                className={`conversation-item tw:flex tw:gap-3 tw:px-4 tw:py-4 text-reset-link ${item.id === activeId ? 'active' : ''}`} aria-current={item.id === activeId ? 'page' : undefined}>
+                <Avatar className="avatar-soft" person={{ name: item.otherName, avatar: item.otherAvatar }} />
+                <div className="tw:grow" style={{ minWidth: 0 }}>
+                  <div className="tw:flex tw:items-baseline tw:justify-between tw:gap-2">
+                    <span className={`ui-small tw:truncate ${item.unread ? 'tw:font-bold' : 'tw:font-semibold'}`}>{item.otherName}</span>
+                    {last && <span className="text-2xs tw:text-muted tw:shrink-0">{timeAgo(last.date)}</span>}
+                  </div>
+                  <p className="text-xs tw:text-muted tw:truncate tw:mb-1">{item.listing?.name ?? item.listingName ?? 'Removed listing'}</p>
+                  <div className="tw:flex tw:items-center tw:gap-2">
+                    <p className={`text-xs tw:truncate tw:mb-0 tw:grow ${item.unread ? 'tw:text-ink tw:font-medium' : 'tw:text-muted'}`}>{last ? last.text : 'No messages yet'}</p>
+                    {item.unread > 0 && (
+                      <span className="count-badge">
+                        {item.unread}
+                        <span className="tw:sr-only"> unread</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <p className="text-xs text-body-secondary text-truncate mb-1">{item.listing?.name ?? item.listingName ?? 'Removed listing'}</p>
-                <div className="d-flex align-items-center gap-2">
-                  <p className={`text-xs text-truncate mb-0 flex-grow-1 ${item.unread ? 'text-body fw-medium' : 'text-body-secondary'}`}>{last ? last.text : 'No messages yet'}</p>
-                  {item.unread > 0 && (
-                    <span className="count-badge">
-                      {item.unread}
-                      <span className="visually-hidden"> unread</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Link>
-          </li>
-        )
-      })}
-    </ul>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }
 
 function Thread({ conversation, role }) {
   const { user } = useAuth()
   const { markConversationRead } = useData()
-  const { ready, error, messages, send: sendText } = useChat(conversation)
+  const { ready, error, retry, messages, send: sendText } = useChat(conversation)
   const toast = useToast()
   // A question picked on the room page ("Worth asking the landlord") arrives as a draft.
   const location = useLocation()
@@ -67,6 +90,30 @@ function Thread({ conversation, role }) {
   const [sending, setSending] = useState(false)
   const scrollRef = useRef(null)
   const messageCount = messages.length
+  const threadRef = useRef(null)
+
+  // The on-screen keyboard changes the visual viewport without resizing the page on iOS.
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+    const thread = threadRef.current
+    const fit = () => {
+      const keyboard = view.scale === 1 && view.height < document.documentElement.clientHeight - 80
+      const log = scrollRef.current
+      const atBottom = log && log.scrollTop + log.clientHeight >= log.scrollHeight - 1
+      thread.toggleAttribute('data-keyboard', keyboard && (thread.contains(document.activeElement) || thread.hasAttribute('data-keyboard')))
+      thread.style.setProperty('--chat-height', `${view.height}px`)
+      thread.style.setProperty('--chat-top', `${view.offsetTop}px`)
+      if (atBottom) log.scrollTop = log.scrollHeight
+    }
+    fit()
+    view.addEventListener('resize', fit)
+    view.addEventListener('scroll', fit)
+    return () => {
+      view.removeEventListener('resize', fit)
+      view.removeEventListener('scroll', fit)
+    }
+  }, [])
 
   // Marks the chat read when it opens and when a message arrives (not on every re-render).
   const markRead = useRef(markConversationRead)
@@ -107,33 +154,40 @@ function Thread({ conversation, role }) {
   const listingLink = conversation.listing && (role === 'boarder' ? `/boarder/rooms/${conversation.listing.id}` : `/landlord/listings/${conversation.listing.id}`)
 
   return (
-    <div className="d-flex flex-column h-100">
-      <div className="d-flex align-items-center gap-3 px-3 py-2 border-bottom">
-        <Link to={`/${role}/messages`} className="btn btn-link text-body p-1 d-md-none" aria-label="Back to conversations">
+    <div ref={threadRef} className="chat-thread tw:flex tw:flex-col">
+      <div className="tw:flex tw:items-center tw:gap-3 tw:px-3 tw:py-3 tw:border-b">
+        <Link to={`/${role}/messages`} state={{ returnTo: conversation.id, filter: location.state?.filter }} replace className="ui-button ui-button-link tw:text-ink tw:p-1 tw:md:hidden" aria-label="Back to conversations">
           <ArrowLeft size={20} />
         </Link>
         <Avatar className="avatar-soft" person={{ name: conversation.otherName, avatar: conversation.otherAvatar }} />
         <div style={{ minWidth: 0 }}>
-          <p className="fw-semibold small mb-0">{conversation.otherName}</p>
+          <p className="tw:font-semibold ui-small tw:mb-0 tw:truncate">{conversation.otherName}</p>
           {listingLink ? (
-            <Link to={listingLink} className="text-xs text-decoration-none text-truncate d-block">
+            <Link to={listingLink} className="text-xs tw:no-underline tw:truncate tw:block">
               {conversation.listing.name}
             </Link>
           ) : (
-            <span className="text-xs text-body-secondary">{conversation.listingName ?? 'Removed listing'}</span>
+            <span className="text-xs tw:text-muted tw:block tw:truncate">{conversation.listingName ?? 'Removed listing'}</span>
           )}
         </div>
+        {listingLink && (
+          <Link to={listingLink} className="ui-button ui-button-secondary tw:ms-auto tw:shrink-0" aria-label="View boarding house">
+            <span className="tw:hidden tw:xl:inline">View listing</span><ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
-      <div ref={scrollRef} className="flex-grow-1 overflow-y-auto px-3 py-3 bg-page" aria-live="polite">
+      <div ref={scrollRef} className="chat-log tw:grow tw:overflow-y-auto tw:px-4 tw:py-4" aria-live="polite">
         {!ready ? (
-          <div className="d-flex justify-content-center my-5 text-body-secondary" aria-busy="true">
+          <div className="tw:flex tw:justify-center tw:my-12 tw:text-muted" aria-busy="true">
             <LoaderCircle size={20} className="spin" aria-label="Loading messages" />
           </div>
         ) : error ? (
-          <p className="small text-body-secondary text-center my-5">{error}</p>
+          <div role="alert" className="ui-small tw:text-muted tw:text-center tw:my-12">
+            {error} <button type="button" onClick={retry} className="ui-button ui-button-link">Try again</button>
+          </div>
         ) : (
-          messageCount === 0 && <p className="small text-body-secondary text-center my-5">Say hello and ask anything about the room.</p>
+          messageCount === 0 && <p className="ui-small tw:text-muted tw:text-center tw:my-12">Say hello and ask anything about the room.</p>
         )}
         {messages.map((message, index) => {
           const mine = message.senderId === user.id
@@ -142,13 +196,13 @@ function Thread({ conversation, role }) {
           return (
             <div key={message.id}>
               {showDay && (
-                <p className="text-center my-3">
-                  <span className="badge rounded-pill bg-body text-body-secondary border fw-normal">{day}</span>
+                <p className="tw:text-center tw:my-4">
+                  <span className="ui-tag tw:rounded-full tw:bg-surface tw:text-muted tw:border tw:font-normal">{day}</span>
                 </p>
               )}
-              <div className={`d-flex mb-2 ${mine ? 'justify-content-end' : 'justify-content-start'}`}>
+              <div className={`tw:flex tw:mb-2 ${mine ? 'tw:justify-end' : 'tw:justify-start'}`}>
                 <div className={`bubble ${mine ? 'bubble-mine' : 'bubble-theirs'} ${opened?.has(message.id) === false ? 'bubble-in' : ''}`}>
-                  <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>
+                  <p className="tw:mb-1" style={{ whiteSpace: 'pre-wrap' }}>
                     {message.text}
                   </p>
                   <span className="bubble-time">{timeOnly.format(new Date(message.date))}</span>
@@ -159,24 +213,24 @@ function Thread({ conversation, role }) {
         })}
       </div>
 
-      <form onSubmit={send} className="d-flex align-items-end gap-2 p-2 border-top">
-        <label htmlFor="message-input" className="visually-hidden">
+      <form onSubmit={send} className="chat-composer tw:flex tw:items-end tw:gap-2 tw:border-t">
+        <label htmlFor="message-input" className="tw:sr-only">
           Message {conversation.otherName}
         </label>
         <textarea
           id="message-input"
-          className="form-control"
+          className="ui-field"
           rows={1}
           maxLength={1000}
           placeholder="Write a message…"
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) send(event)
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event)
           }}
-          style={{ resize: 'none', maxHeight: '8rem' }}
         />
-        <button type="submit" className="btn btn-primary" disabled={!text.trim() || sending} aria-label="Send message">
+        <button type="submit" className="ui-button ui-button-primary" disabled={!text.trim() || sending} aria-label="Send message"
+          onMouseDown={(event) => event.preventDefault()}>
           {sending ? <LoaderCircle size={16} className="spin" /> : <Send size={16} />}
         </button>
       </form>
@@ -186,50 +240,54 @@ function Thread({ conversation, role }) {
 
 export default function Messages({ role }) {
   const { conversationId } = useParams()
-  const { conversations, conversationsReady } = useData()
+  const { conversations, conversationsReady, conversationsError, reloadConversations, counts } = useData()
   // Links carry the id as text; conversations from MySQL have number ids.
   const active = conversations.find((item) => String(item.id) === conversationId)
 
-  if (!conversationsReady) return <PageSkeleton />
-
   return (
-    <div>
-      <PageHeader title="Messages" subtitle={role === 'boarder' ? 'Chat with landlords about their rooms.' : 'Answer boarders’ questions about your listings.'} />
-
-      <div className="card overflow-hidden messages-shell">
-        {conversations.length === 0 ? (
-          <div className="empty-state h-100 d-flex flex-column align-items-center justify-content-center text-center p-4">
-            <span className="icon-tile">
-              <MessageCircle size={24} aria-hidden="true" />
-            </span>
-            <p className="fw-semibold mt-3 mb-1">No messages yet</p>
-            <p className="small text-body-secondary mb-3" style={{ maxWidth: '22rem' }}>
-              {role === 'boarder' ? 'Open any room and tap “Message landlord” to ask a question.' : 'When a boarder messages you about a listing, it shows up here.'}
-            </p>
-            {role === 'boarder' && (
-              <Link to="/boarder/browse" className="btn btn-primary">
-                Browse rooms
-              </Link>
-            )}
-          </div>
-        ) : (
-          <div className="row g-0 h-100">
-            <div className={`col-md-4 border-end h-100 overflow-y-auto ${conversationId ? 'd-none d-md-block' : ''}`}>
-              <ConversationList conversations={conversations} activeId={active?.id} role={role} />
-            </div>
-            <div className={`col-md-8 h-100 ${conversationId ? '' : 'd-none d-md-block'}`}>
-              {active ? (
-                <Thread key={active.id} conversation={active} role={role} />
-              ) : (
-                <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center text-body-secondary p-4">
-                  <MessageCircle size={32} className="mb-2" aria-hidden="true" />
-                  <p className="small mb-0">{conversationId ? 'This conversation no longer exists.' : 'Choose a conversation to read it.'}</p>
-                </div>
+    <div className={`account-page chat-page${active ? ' chat-active' : ''}`}>
+      <PageHeader title="Messages" eyebrow="Inbox" icon={Inbox}
+        subtitle={role === 'boarder' ? 'Chat with landlords about their rooms.' : 'Answer boarders’ questions about your listings.'}
+        actions={counts.messages > 0 && <span className="account-count">{counts.messages} unread</span>}
+      />
+      <Collection label="your conversations" layout="rows" ready={conversationsReady} error={conversationsError} onRetry={reloadConversations}>
+        <div className="ui-panel tw:overflow-hidden messages-shell">
+          {conversations.length === 0 ? (
+            <div className="empty-state tw:h-full tw:flex tw:flex-col tw:items-center tw:justify-center tw:text-center tw:p-6">
+              <span className="icon-tile">
+                <MessageCircle size={24} aria-hidden="true" />
+              </span>
+              <p className="tw:font-semibold tw:mt-4 tw:mb-1">No messages yet</p>
+              <p className="ui-small tw:text-muted tw:mb-4" style={{ maxWidth: '22rem' }}>
+                {role === 'boarder' ? 'Open any room and tap “Message landlord” to ask a question.' : 'When a boarder messages you about a listing, it shows up here.'}
+              </p>
+              {role === 'boarder' && (
+                <Link to="/boarder/browse" className="ui-button ui-button-primary">
+                  Browse rooms
+                </Link>
               )}
             </div>
-          </div>
-        )}
-      </div>
+          ) : (
+            <div className="chat-layout">
+              <div className={`chat-list tw:h-full tw:overflow-y-auto ${conversationId ? 'tw:hidden tw:md:block' : ''}`}>
+                <ConversationList conversations={conversations} activeId={active?.id} role={role} />
+              </div>
+              <div className={`tw:min-w-0 tw:h-full ${conversationId ? '' : 'tw:hidden tw:md:block'}`}>
+                {active ? (
+                  <Thread key={active.id} conversation={active} role={role} />
+                ) : (
+                  <div className="tw:h-full tw:flex tw:flex-col tw:items-center tw:justify-center tw:text-center tw:text-muted tw:p-6">
+                    <span className="icon-tile"><MessageCircle size={24} aria-hidden="true" /></span>
+                    <h2 className="overview-title tw:mt-4 tw:text-ink">{conversationId ? 'Conversation unavailable' : 'Choose a conversation'}</h2>
+                    <p className="ui-small tw:mt-2 tw:mb-0">{conversationId ? 'This conversation no longer exists.' : 'Select a name to read messages and reply.'}</p>
+                    {conversationId && <Link to={`/${role}/messages`} className="ui-button ui-button-secondary tw:mt-4">Back to conversations</Link>}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </Collection>
     </div>
   )
 }

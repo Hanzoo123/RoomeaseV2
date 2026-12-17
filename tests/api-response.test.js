@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { normalizeApiResponse } from '../src/api/response.js'
+import { deletionConfirmed, normalizeApiResponse } from '../src/api/response.js'
 
 test('a hosting provider’s JSON error exposes only a text message to the app', () => {
   const response = normalizeApiResponse({ error: { code: 'NOT_FOUND', message: 'Resource not found' } }, 404)
@@ -26,4 +26,12 @@ test('valid API successes and field errors preserve their contract', () => {
     code: 'csrf',
     fields: { email: 'Required' },
   })
+})
+
+test('only a confirmed missing listing can make a failed deletion idempotent', () => {
+  for (const payload of [null, { error: { code: 'NOT_FOUND' } }, { ok: false, error: 'Not found.' }]) {
+    assert.equal(deletionConfirmed(normalizeApiResponse(payload, 404)), false)
+  }
+  assert.ok(deletionConfirmed(normalizeApiResponse({ ok: true, data: null }, 200)))
+  assert.ok(deletionConfirmed(normalizeApiResponse({ ok: false, error: 'Listing gone', code: 'listing_missing' }, 404)))
 })

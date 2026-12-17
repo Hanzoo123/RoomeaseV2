@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, ChevronRight, CookingPot, DoorClosed, Heart, Hourglass, LayoutGrid, MapPin, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
-import { useRoomPhotoTransition } from '../../hooks/useMotion'
+import { AirVent, Bath, Bed, BedDouble, BedSingle, BookOpen, Cctv, Check, ChevronRight, CookingPot, DoorClosed, Heart, Hourglass, MapPin, Navigation, SquareParking, Star, Users, Wallet, WashingMachine, Wifi } from 'lucide-react'
+import { prefersReducedMotion, useRoomPhotoTransition } from '../../hooks/useMotion'
 import { useData } from '../../context/DataContext'
+import useBrowseState from '../../hooks/useBrowseState'
 import { useRequireBoarder, useSitePaths } from '../../context/SitePaths'
 import { useToast } from '../../context/ToastContext'
-import { availabilityOf, formatDate, formatPeso, GENDER_POLICIES, rentLabel } from '../../data/mockData'
+import { availabilityOf, formatDate, formatPeso, GENDER_POLICIES } from '../../data/mockData'
 import { listingRoomPath, openBedsLabel } from '../../data/rooms'
-import { RatingBadge } from '../reviews/Stars'
 import { CompareButton } from './CompareControls'
 import { MoveInCost, RuleChips } from './RuleChips'
 import { ListingImage, Tag } from '../ui'
@@ -30,12 +30,12 @@ export const FEATURE_ICONS = {
 
 export function FeatureList({ features, className = 'text-xs', iconSize = 14 }) {
   return (
-    <ul className={`list-unstyled d-flex flex-wrap column-gap-3 row-gap-1 text-body-secondary mb-0 ${className}`}>
+    <ul className={`tw:list-none tw:pl-0 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-1 tw:text-muted tw:mb-0 ${className}`}>
       {features.map((feature) => {
         const Icon = FEATURE_ICONS[feature] ?? BedSingle
         return (
-          <li key={feature} className="d-flex align-items-center gap-1">
-            <Icon size={iconSize} className="text-body" aria-hidden="true" />
+          <li key={feature} className="tw:flex tw:items-center tw:gap-1">
+            <Icon size={iconSize} className="tw:text-ink" aria-hidden="true" />
             {feature}
           </li>
         )
@@ -47,23 +47,41 @@ export function FeatureList({ features, className = 'text-xs', iconSize = 14 }) 
 export function FavoriteButton({ listing, isFavorite, onToggle, className = '' }) {
   const toast = useToast()
   const requireBoarder = useRequireBoarder()
-  // Saving (not removing) plays a short pop; it is switched off again when the animation ends.
+  const { favoritesReady, favoritesError, isFavoritePending, reloadFavorites } = useData()
   const [pop, setPop] = useState(false)
+  const saving = isFavoritePending(listing.id)
+  const busy = saving || !favoritesReady
+  let label = isFavorite ? `Remove ${listing.name} from favorites` : `Save ${listing.name} to favorites`
+  if (!favoritesReady) label = 'Loading favorites'
+  else if (favoritesError) label = 'Retry loading favorites'
+  else if (saving) label = isFavorite ? `Removing ${listing.name} from favorites` : `Saving ${listing.name} to favorites`
+
+  async function handleClick() {
+    if (busy || !requireBoarder('save rooms to your favorites')) return
+    if (favoritesError) {
+      toast('Couldn’t load favorites. Checking again…', 'info')
+      return reloadFavorites()
+    }
+    setPop(false)
+    if (!(await onToggle(listing.id))) return
+    if (!isFavorite && !prefersReducedMotion()) setPop(true)
+    toast(isFavorite ? `${listing.name} removed from favorites.` : `${listing.name} saved to favorites.`, isFavorite ? 'info' : 'success')
+  }
+
   return (
     <button
       type="button"
-      onClick={() => {
-        if (!requireBoarder('save rooms to your favorites')) return
-        onToggle(listing.id)
-        if (!isFavorite) setPop(true)
-        toast(isFavorite ? `${listing.name} removed from favorites.` : `${listing.name} saved to favorites.`, isFavorite ? 'info' : 'success')
-      }}
+      onClick={handleClick}
       onAnimationEnd={(event) => event.animationName === 'heart-pop' && setPop(false)}
+      aria-disabled={busy || undefined}
+      aria-busy={busy || undefined}
       aria-pressed={isFavorite}
-      aria-label={isFavorite ? `Remove ${listing.name} from favorites` : `Save ${listing.name} to favorites`}
-      className={`fav-btn ${pop ? 'is-pop' : ''} ${className}`}
+      aria-label={label}
+      title={label}
+      className={`fav-btn ${pop && isFavorite ? 'is-pop' : ''} ${className}`}
     >
-      <Heart size={16} className={isFavorite ? 'text-danger' : 'text-body'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+      {busy ? <Hourglass size={16} aria-hidden="true" /> :
+        <Heart size={16} className={isFavorite ? 'tw:text-danger' : 'tw:text-ink'} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />}
     </button>
   )
 }
@@ -87,18 +105,54 @@ function Reasons({ reasons }) {
   )
 }
 
-function AvailabilityLabel({ listing }) {
+export function CardHeading({ children, rating }) {
+  return (
+    <div className="list-card-title">
+      <h3 className="ui-card-title">{children}</h3>
+      {rating.count > 0 ? (
+        <span className="card-rating">
+          <Star size={15} fill="currentColor" aria-hidden="true" />
+          <span className="tw:sr-only">Rated </span>{rating.average.toFixed(1)}
+          <span className="tw:sr-only"> out of 5 from </span>
+          <span>({rating.count}<span className="tw:sr-only"> reviews</span>)</span>
+        </span>
+      ) : <span className="ui-small tw:text-muted">No reviews</span>}
+    </div>
+  )
+}
+
+export function MonthlyRent({ room }) {
+  return (
+    <span className="list-card-rent">
+      {room?.rent > 0 ? <><strong className="ui-price list-card-price">{formatPeso(room.rent)}</strong> / month</> : 'Ask about rent'}
+    </span>
+  )
+}
+
+function CardPhoto({ listing, isFavorite, onToggleFavorite, to, state }) {
+  const paths = useSitePaths()
+  const transition = useRoomPhotoTransition(paths.room(listing.id))
   const room = listing.searchRoom
-  const position = 'position-absolute top-0 start-0 m-3 shadow-sm'
-  if (!room) return <Tag className={position}>{availabilityOf(listing)}</Tag>
-  const tone = room.freeSlots > 0 ? 'text-bg-success' : 'text-bg-secondary'
-  return <span className={`badge ${tone} ${position}`}>{openBedsLabel(room.freeSlots)}</span>
+  const position = 'tw:absolute tw:top-0 tw:start-0 tw:m-4 tw:shadow-sm'
+  const availability = room ? openBedsLabel(room.freeSlots) : availabilityOf(listing)
+  const tone = room?.freeSlots > 0 ? 'ui-solid-success' : 'ui-solid-secondary'
+  return (
+    <div className="list-card-photo">
+      <Link viewTransition={!prefersReducedMotion()} state={state} to={to} style={transition} aria-label={`Open ${[listing.name, room?.name, availability].filter(Boolean).join(', ')}`}>
+        <ListingImage listing={listing} kind="room" />
+        {room
+          ? <span className={`ui-tag ${tone} ${position}`}>{availability}</span>
+          : <Tag className={position}>{availability}</Tag>}
+      </Link>
+      <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="tw:absolute tw:top-0 tw:end-0 tw:m-4" />
+    </div>
+  )
 }
 
 function AvailabilityConfirmed({ room }) {
   if (!room?.availabilityConfirmedAt) return null
   return (
-    <p className="text-xs text-body-secondary mb-2">
+    <p className="text-xs tw:text-muted tw:mb-2">
       Availability confirmed <time dateTime={room.availabilityConfirmedAt}>{formatDate(room.availabilityConfirmedAt)}</time>
     </p>
   )
@@ -107,45 +161,38 @@ function AvailabilityConfirmed({ room }) {
 export default function RoomCard({ listing, isFavorite, onToggleFavorite, distance, reasons }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
-  const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const extra = listing.amenities.length - 2
   const room = listing.searchRoom
+  const browseState = useBrowseState()
   const roomPath = listingRoomPath(paths.room(listing.id), room)
   const features = [room?.type ?? listing.roomType, ...listing.amenities.slice(0, 2)]
   return (
-    <article className="boarding-house-card card h-100 overflow-hidden">
-      <div className="position-relative">
-        <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%', ...photoTransition }}>
-          <ListingImage listing={listing} kind="room" />
-        </div>
-        <AvailabilityLabel listing={listing} />
-        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
-      </div>
-      <div className="card-body d-flex flex-column">
-        <h3 className="fs-6 fw-semibold mb-1">{listing.name}</h3>
-        <p className="small text-body-secondary mb-1">
+    <article className="boarding-house-card ui-panel tw:h-full tw:overflow-hidden">
+      <CardPhoto listing={listing} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} state={browseState} to={roomPath} />
+      <div className="ui-panel-body tw:flex tw:flex-col">
+        <CardHeading rating={ratingOf(listing.id)}>{listing.name}</CardHeading>
+        <p className="ui-small tw:text-muted tw:mt-2 tw:mb-2">
           {listing.area}, {listing.city}
         </p>
         {distance && (
-          <p className="d-flex align-items-center gap-1 text-xs fw-medium text-primary mb-1">
+          <p className="tw:flex tw:items-center tw:gap-1 text-xs tw:font-medium tw:text-action tw:mb-1">
             <Navigation size={12} aria-hidden="true" />
             {distance}
           </p>
         )}
-        <RatingBadge rating={ratingOf(listing.id)} className="mb-2" />
-        <p className="small text-body-secondary mb-1">
-          <span className="fs-5 fw-bold text-body">{room ? formatPeso(room.rent) : rentLabel(listing)}</span> / month
-        </p>
-        {room && <MoveInCost room={room} className="mb-2" />}
         <AvailabilityConfirmed room={room} />
-        <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-2">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-1 tw:mb-2">
           <FeatureList features={features} />
-          {extra > 0 && <span className="text-xs text-body-secondary">+{extra} more</span>}
+          {extra > 0 && <span className="text-xs tw:text-muted">+{extra} more</span>}
         </div>
-        <RuleChips listing={listing} limit={4} className="mb-3" />
+        <RuleChips listing={listing} limit={4} className="tw:mb-4" />
         {reasons?.length > 0 && <Reasons reasons={reasons} />}
-        <div className="d-flex gap-2 mt-auto">
-          <Link viewTransition to={roomPath} className="btn btn-primary flex-grow-1">
+        <div className="tw:mt-auto tw:pt-3 tw:border-t">
+          <MonthlyRent room={room} />
+          {room && <MoveInCost room={room} />}
+        </div>
+        <div className="tw:flex tw:gap-2 tw:mt-3">
+          <Link viewTransition={!prefersReducedMotion()} state={browseState} to={roomPath} className="ui-button ui-button-primary tw:grow">
             View Details
           </Link>
           <CompareButton listing={listing} />
@@ -159,45 +206,36 @@ export default function RoomCard({ listing, isFavorite, onToggleFavorite, distan
 export function RoomListCard({ listing, isFavorite, onToggleFavorite, distance }) {
   const { ratingOf } = useData()
   const paths = useSitePaths()
-  const photoTransition = useRoomPhotoTransition(paths.room(listing.id))
   const rating = ratingOf(listing.id)
   const room = listing.searchRoom
+  const browseState = useBrowseState()
   const roomPath = listingRoomPath(paths.room(listing.id), room)
   const policy = listing.genderPolicy === 'any' ? 'All genders' : GENDER_POLICIES[listing.genderPolicy]
-  const rent = room?.rent ?? (listing.totalRooms > 0 ? listing.price : null)
   const area = [listing.area, listing.city].filter(Boolean).join(', ')
 
   return (
     <article className="boarding-house-card list-card">
-      <div className="list-card-photo" style={photoTransition}>
-        <ListingImage listing={listing} kind="room" />
-        <AvailabilityLabel listing={listing} />
-        <FavoriteButton listing={listing} isFavorite={isFavorite} onToggle={onToggleFavorite} className="position-absolute top-0 end-0 m-3" />
-      </div>
+      <CardPhoto listing={listing} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} state={browseState} to={roomPath} />
       <div className="list-card-summary">
-        <div className="list-card-title">
-          <h3><Link viewTransition to={roomPath} title={listing.name}>{listing.name}</Link></h3>
-          {rating.count > 0 && (
-            <span className="small text-nowrap" aria-label={`${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews`}>
-              <Star size={15} fill="currentColor" className="text-warning" aria-hidden="true" /> {rating.average.toFixed(1)} ({rating.count})
-            </span>
-          )}
-        </div>
-        {area && <p><MapPin size={16} aria-hidden="true" /> <span title={area}>{area}</span></p>}
-        {distance && <p><Navigation size={16} aria-hidden="true" /> <span title={distance}>{distance}</span></p>}
-        <div className="d-flex flex-wrap gap-2 my-2">
-          {policy && <span className="badge rounded-pill bg-success-subtle text-success-emphasis"><Users size={14} aria-hidden="true" /> {policy}</span>}
-          {(room?.type || listing.roomType) && <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis">{room?.type ?? listing.roomType}</span>}
-        </div>
-        <div className="mt-auto">
-          <strong className="fs-4 list-card-price">{rent == null ? 'Ask landlord' : formatPeso(rent)}</strong>
-          {rent != null && <> / month<small className="d-block text-body-secondary">Starting price</small></>}
+        <CardHeading rating={rating}>
+          <Link viewTransition={!prefersReducedMotion()} state={browseState} to={roomPath}>{listing.name}</Link>
+        </CardHeading>
+        <div className="list-card-facts">
+          {area && <p><MapPin size={16} aria-hidden="true" />{area}</p>}
+          {distance && <p><Navigation size={16} aria-hidden="true" />{distance}</p>}
+          <p><BedDouble size={16} aria-hidden="true" />{[room?.name, room?.type ?? listing.roomType].filter(Boolean).join(' · ')}</p>
+          <p>
+            <Users size={16} aria-hidden="true" />
+            {policy && `${policy} · `}{listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}
+          </p>
         </div>
       </div>
       <footer className="list-card-footer">
-        <span className="me-auto"><LayoutGrid size={16} aria-hidden="true" /> {listing.totalRooms} {listing.totalRooms === 1 ? 'room' : 'rooms'}</span>
-        <CompareButton listing={listing} />
-        <Link viewTransition to={roomPath} className="pill pill-primary pill-sm" aria-label={`View ${listing.name}`}>View <ChevronRight size={16} aria-hidden="true" /></Link>
+        <MonthlyRent room={room} />
+        <div className="tw:flex tw:gap-2">
+          <CompareButton listing={listing} />
+          <Link viewTransition={!prefersReducedMotion()} state={browseState} to={roomPath} className="pill pill-primary pill-sm" aria-label={`View ${listing.name}`}>View <ChevronRight size={16} aria-hidden="true" /></Link>
+        </div>
       </footer>
     </article>
   )

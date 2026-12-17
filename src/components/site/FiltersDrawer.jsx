@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, Navigation, Users, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { formatDistance } from '../../data/mockData'
 import { RentBox, SelectBox } from '../listings/FilterFields'
@@ -69,7 +69,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
         put('available', draft.available ? '1' : '')
         return next
       },
-      { replace: true },
+      { replace: true, state: { scrollToId: 'room-results' } },
     )
     onClose()
   }
@@ -87,7 +87,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
 
         <div className="filters-body">
           <label className={`drawer-switch ${draft.available ? 'is-on' : ''}`}>
-            <span className="d-flex align-items-center gap-2">
+            <span className="tw:flex tw:items-center tw:gap-2">
               <Check size={18} aria-hidden="true" />
               Only houses with rooms available
             </span>
@@ -96,16 +96,16 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
 
           <section>
             <h3>Rent per month</h3>
-            <div className="row g-3">
-              <div className="col-6">
+            <div className="ui-grid tw:gutter-4">
+              <div className="tw:w-1/2">
                 <RentBox label="Min rent" value={draft.min} onChange={set('min')} />
               </div>
-              <div className="col-6">
+              <div className="tw:w-1/2">
                 <RentBox label="Max rent" value={draft.max} onChange={set('max')} />
               </div>
             </div>
             {priceError && (
-              <p role="alert" className="small text-danger mt-2 mb-0">
+              <p role="alert" className="ui-small tw:text-danger tw:mt-2 tw:mb-0">
                 Min rent can’t be higher than max rent.
               </p>
             )}
@@ -113,8 +113,8 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
 
           <section>
             <h3>Distance</h3>
-            <div className="d-flex flex-column gap-3">
-              <SelectBox label="Distance" icon={Navigation} value={draft.within} onChange={set('within')}>
+            <div className="tw:flex tw:flex-col tw:gap-4">
+              <SelectBox label="Distance" value={draft.within} onChange={set('within')}>
                 <option value="">Any distance</option>
                 {WITHIN_OPTIONS.map((km) => (
                   <option key={km} value={km}>
@@ -122,7 +122,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
                   </option>
                 ))}
               </SelectBox>
-              <SelectBox label="Measured from" icon={Navigation} value={draft.from} onChange={set('from')}>
+              <SelectBox label="Measured from" value={draft.from} onChange={set('from')}>
                 <option value="">VSU campus</option>
                 <option value="center">Baybay town center</option>
                 {draft.from === 'me' && <option value="me">My location</option>}
@@ -132,7 +132,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
 
           <section>
             <h3>Who can stay</h3>
-            <SelectBox label="Who can stay" icon={Users} value={draft.stay} onChange={set('stay')}>
+            <SelectBox label="Who can stay" value={draft.stay} onChange={set('stay')}>
               <option value="">Any house</option>
               {Object.entries(STAY_OPTIONS).map(([value, option]) => (
                 <option key={value} value={value}>
@@ -144,11 +144,11 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
 
           <section>
             <h3>Amenities</h3>
-            <div className="d-flex flex-column gap-3">
+            <div className="tw:flex tw:flex-col tw:gap-4">
               {AMENITY_GROUPS.map(([group, amenities]) => (
                 <div key={group}>
                   <p className="group-label">{group}</p>
-                  <div className="d-flex flex-wrap gap-2">
+                  <div className="tw:flex tw:flex-wrap tw:gap-2">
                     {amenities.map((amenity) => {
                       const Icon = FEATURE_ICONS[amenity]
                       const active = draft.amenities.includes(amenity)
@@ -158,7 +158,7 @@ export default function FiltersDrawer({ params, onClose, leaving = false }) {
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleAmenity(amenity)}
-                          className={`btn btn-sm rounded-pill fw-medium ${active ? 'btn-primary' : 'btn-outline-secondary'}`}
+                          className={`ui-button ui-button-small tw:rounded-full tw:font-medium ${active ? 'ui-button-primary' : 'ui-button-secondary'}`}
                         >
                           <Icon size={14} aria-hidden="true" />
                           {amenity}

@@ -7,15 +7,18 @@ $stats = $pdo->query("SELECT
     (SELECT COUNT(*) FROM contact_messages WHERE is_read = 0) AS unread,
     (SELECT COUNT(*) FROM reservations WHERE status = 'pending') AS requests")->fetch();
 
-// Oldest first: the landlord who has waited longest is reviewed first.
+require_once __DIR__ . '/../includes/review_checks.php';
+// Keep the queue oldest first. Separate aggregates avoid multiplying rooms by photos and utilities.
 $queue = $pdo->query("SELECT b.boarding_house_id, b.name, b.area, b.submitted_at, b.created_at,
-    u.first_name, u.last_name, MIN(r.monthly_rent) AS rent
+    b.address, b.description, b.latitude, b.longitude, b.house_rules, u.first_name, u.last_name,
+    (SELECT MIN(monthly_rent) FROM rooms WHERE boarding_house_id = b.boarding_house_id) AS rent,
+    (SELECT MAX(monthly_rent) FROM rooms WHERE boarding_house_id = b.boarding_house_id) AS max_rent,
+    EXISTS(SELECT 1 FROM images WHERE boarding_house_id = b.boarding_house_id) AS has_photos,
+    EXISTS(SELECT 1 FROM boarding_house_utilities WHERE boarding_house_id = b.boarding_house_id) AS has_utilities
   FROM boarding_houses b
   JOIN users u ON u.user_id = b.landlord_id
-  LEFT JOIN rooms r ON r.boarding_house_id = b.boarding_house_id
   WHERE b.moderation_status = 'pending' AND b.deleted_at IS NULL
-  GROUP BY b.boarding_house_id
-  ORDER BY COALESCE(b.submitted_at, b.created_at)")->fetchAll();
+  ORDER BY COALESCE(b.submitted_at, b.created_at), b.boarding_house_id")->fetchAll();
 
 $messages = $pdo->query("SELECT contact_message_id, name, topic, message, created_at FROM contact_messages WHERE is_read = 0 ORDER BY created_at DESC LIMIT 4")->fetchAll();
 
@@ -29,15 +32,22 @@ $activity = is_super_admin()
   : [];
 require_once __DIR__ . '/../includes/activity_labels.php';
 
-// A listing that has waited longer than this is flagged, so nothing sits unnoticed in the queue.
-$overdueAfter = 2 * 86400;
-$waiting = function ($row) { return time() - strtotime($row['submitted_at'] ?? $row['created_at']); };
-$overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAfter) { return $waiting($row) > $overdueAfter; }));
+$cutoff = time() - 48 * 3600;
+$overdue = $flagged = 0;
+foreach ($queue as $index => $row) {
+  $checks = review_checks($row, $row['rent'], $row['max_rent'], $row['has_photos'], $row['has_utilities']);
+  $warnings = array_column(array_filter($checks, fn($check) => !$check[1]), 2);
+  $late = strtotime($row['submitted_at'] ?? $row['created_at']) < $cutoff;
+  $queue[$index]['warnings'] = $warnings;
+  $queue[$index]['late'] = $late;
+  if ($late) $overdue++;
+  if ($warnings) $flagged++;
+}
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Welcome, <?php echo e($_SESSION['firstname'] . ' ' . $_SESSION['lastname']); ?>!</h1>
         <p class="text-muted mb-0">
@@ -46,19 +56,19 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
         </p>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-3 col-6">
-            <div class="small-box bg-warning">
+            <div class="small-box text-bg-warning">
               <div class="inner">
                 <h3><?php echo (int) $stats['pending']; ?></h3>
                 <p>Listings in review</p>
               </div>
-              <div class="icon"><i class="fas fa-clipboard-check"></i></div>
+              <i class="small-box-icon fas fa-clipboard-check" aria-hidden="true"></i>
               <a href="dashboard.php?page=listings&status=review" class="small-box-footer">Review now <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
@@ -68,27 +78,27 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                 <h3><?php echo (int) $stats['live']; ?></h3>
                 <p>Live listings</p>
               </div>
-              <div class="icon"><i class="fas fa-home"></i></div>
-              <a href="dashboard.php?page=listings&status=live" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+              <i class="small-box-icon fas fa-home" aria-hidden="true"></i>
+              <a href="dashboard.php?page=listings&status=live" class="small-box-footer">View listings <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
           <div class="col-lg-3 col-6">
-            <div class="small-box bg-info">
+            <div class="small-box text-bg-info">
               <div class="inner">
                 <h3><?php echo (int) $stats['boarders'] + (int) $stats['landlords']; ?></h3>
                 <p><?php echo (int) $stats['boarders']; ?> boarders · <?php echo (int) $stats['landlords']; ?> landlords</p>
               </div>
-              <div class="icon"><i class="fas fa-user-friends"></i></div>
-              <a href="dashboard.php?page=accounts" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+              <i class="small-box-icon fas fa-user-friends" aria-hidden="true"></i>
+              <a href="dashboard.php?page=accounts" class="small-box-footer">View accounts <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
           <div class="col-lg-3 col-6">
-            <div class="small-box bg-danger">
+            <div class="small-box text-bg-danger">
               <div class="inner">
                 <h3><?php echo (int) $stats['unread']; ?></h3>
                 <p>Unread contact messages</p>
               </div>
-              <div class="icon"><i class="fas fa-inbox"></i></div>
+              <i class="small-box-icon fas fa-inbox" aria-hidden="true"></i>
               <a href="dashboard.php?page=inbox" class="small-box-footer">Open inbox <i class="fas fa-arrow-circle-right"></i></a>
             </div>
           </div>
@@ -97,43 +107,7 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
 
         <div class="row">
           <div class="col-lg-8">
-            <div class="card">
-              <div class="card-header bg-olive">
-                <h3 class="card-title">Waiting for review</h3>
-              </div>
-              <div class="card-body p-0">
-                <?php if ($queue): ?>
-                <div class="table-responsive">
-                <table class="table table-striped mb-0">
-                  <thead>
-                  <tr>
-                    <th>Boarding house</th>
-                    <th>Landlord</th>
-                    <th>Rent from</th>
-                    <th>Submitted</th>
-                    <th></th>
-                  </tr>
-                  </thead>
-                  <tbody>
-                  <?php foreach ($queue as $row): ?>
-                  <tr>
-                    <td><?php echo e($row['name']); ?><br><small class="text-muted"><?php echo e($row['area']); ?></small></td>
-                    <td><?php echo e(full_name($row)); ?></td>
-                    <td><?php echo $row['rent'] !== null ? peso($row['rent']) : '—'; ?></td>
-                    <td class="<?php echo $waiting($row) > $overdueAfter ? 'text-danger font-weight-bold' : ''; ?>"><?php echo e(time_ago($row['submitted_at'] ?? $row['created_at'])); ?></td>
-                    <td class="text-right">
-                      <a class="btn bg-olive btn-sm" href="dashboard.php?page=view_listing&id=<?php echo (int) $row['boarding_house_id']; ?>"><i class="fas fa-search"></i> Review</a>
-                    </td>
-                  </tr>
-                  <?php endforeach; ?>
-                  </tbody>
-                </table>
-                </div>
-                <?php else: ?>
-                <p class="text-muted p-3 mb-0"><i class="fas fa-check-circle text-success"></i> Nothing to review. New listings show up here as soon as a landlord submits them.</p>
-                <?php endif; ?>
-              </div>
-            </div>
+            <?php require __DIR__ . '/../includes/review_queue.php'; ?>
 
             <div class="card">
               <div class="card-header">
@@ -171,7 +145,7 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                   <?php foreach ($messages as $row): ?>
                   <li class="list-group-item">
                     <a href="dashboard.php?page=inbox&view=<?php echo (int) $row['contact_message_id']; ?>"><b><?php echo e($row['name']); ?></b></a>
-                    <small class="text-muted float-right"><?php echo e(time_ago($row['created_at'])); ?></small>
+                    <small class="text-muted float-end"><?php echo e(time_ago($row['created_at'])); ?></small>
                     <br><small class="text-muted"><?php echo e($row['topic']); ?></small>
                     <p class="mb-0 text-truncate"><?php echo e($row['message']); ?></p>
                   </li>
@@ -195,7 +169,7 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
                 <ul class="list-group list-group-flush">
                   <?php foreach ($activity as $row): $info = activity_info($row['action']); ?>
                   <li class="list-group-item">
-                    <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> mr-1"></i>
+                    <i class="<?php echo e($info['icon']); ?> text-<?php echo e($info['tone']); ?> me-1"></i>
                     <b><?php echo e($row['first_name'] ? full_name($row) : 'System'); ?></b> <?php echo e($info['text']); ?><?php if ($info['group'] !== 'signins'): ?>:
                     <?php echo activity_target_link($row); ?><?php endif; ?>
                     <br><small class="text-muted"><?php echo e(time_ago($row['created_at'])); ?></small>
@@ -220,4 +194,4 @@ $overdue = count(array_filter($queue, function ($row) use ($waiting, $overdueAft
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->

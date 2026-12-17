@@ -1,7 +1,6 @@
 <?php
-require_once 'includes/bootstrap.php';
-// Buffer the page so content pages can still redirect after a form is submitted.
-ob_start();
+const ADMIN_HTML_PAGE = true;
+require_once __DIR__ . '/includes/bootstrap.php';
 
 if (!isset($_SESSION['user_id'])) {
   header("Location: index.php");
@@ -48,16 +47,16 @@ $pages = [
   'update_user'  => ['content/update_user.php', 'super_admin'],
   'activity'     => ['content/activity.php', 'super_admin'],
   '404'          => ['content/404.php', 'admin'],
+  '403'          => ['content/403.php', 'admin'],
   'forbidden'    => ['content/403.php', 'admin'],
 ];
 
 $page = $_GET['page'] ?? '404';
-if (!isset($pages[$page])) {
+if (!is_string($page) || !isset($pages[$page])) {
   $page = '404';
 }
 if ($pages[$page][1] === 'super_admin' && !is_super_admin()) {
-  header("Location: dashboard.php?page=forbidden");
-  exit;
+  $page = 'forbidden';
 }
 // An admin given a temporary password sets their own before doing anything else.
 if ($_SESSION['must_change_password'] && $page !== 'profile') {
@@ -73,6 +72,9 @@ if ($page === 'inbox' && isset($_GET['view']) && $_SERVER['REQUEST_METHOD'] === 
 $toast_message = '';
 $toast_type = '';
 $page_script = '';
+// Detail tables need sorting, but only report and directory pages export files.
+$hasExports = in_array($page, ['listings', 'accounts', 'inbox', 'reports', 'view_users', 'activity'], true);
+$hasTables = $hasExports || in_array($page, ['view_listing', 'view_account'], true);
 $counts = sidebar_counts($pdo);
 
 // This admin's saved look (theme and colour), photo and notifications.
@@ -80,7 +82,6 @@ require_once 'includes/preferences.php';
 require_once 'includes/avatar.php';
 require_once 'includes/notifications.php';
 $prefs = admin_prefs($pdo);
-$isDark = $prefs['theme'] === 'dark';        // "auto" is settled in the browser (roomease-theme.js)
 $notifications = admin_notifications($pdo, $prefs['notif_seen']);
 $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name'], 'avatar_path' => $me['avatar_path']];
 ?>
@@ -88,9 +89,27 @@ $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name']
 <!DOCTYPE html>
 <html lang="en" data-theme="<?php echo e($prefs['theme']); ?>" data-accent="<?php echo e($prefs['accent']); ?>">
 <?php require_once 'includes/head.php';?>
-<body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed<?php echo $isDark ? ' dark-mode' : ''; ?>">
-<script>if (window.RoomEase) RoomEase.paint();</script>
-<div class="wrapper">
+<body class="layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary">
+<script>
+  // Restore the menu width before layout, including when switching between short and long pages.
+  const desktopMenu = window.matchMedia('(min-width: 992px)');
+  function restoreMenu() {
+    try {
+      const compact = sessionStorage.getItem('roomease.admin.compact') === '1';
+      document.body.classList.toggle('sidebar-collapse', !desktopMenu.matches || compact);
+      document.body.classList.remove('sidebar-open');
+    } catch { /* AdminLTE still handles the menu when storage is disabled. */ }
+  }
+  restoreMenu();
+  window.addEventListener('pagehide', () => {
+    if (!desktopMenu.matches) return;
+    try {
+      sessionStorage.setItem('roomease.admin.compact', document.body.classList.contains('sidebar-collapse') ? '1' : '0');
+    } catch { /* Storage is optional. */ }
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) restoreMenu(); });
+</script>
+<div class="app-wrapper">
 <?php
 require_once 'includes/navbar.php';
 require_once 'includes/sidebar.php';
@@ -98,7 +117,6 @@ require_once 'includes/sidebar.php';
 require_once $pages[$page][0];
 
 require_once 'includes/footer.php';
-require_once 'includes/appearance.php';
 
 // A toast set before a redirect (flash) is shown on the page the browser lands on.
 if (empty($toast_message) && ($flash = take_flash())) {
@@ -107,38 +125,43 @@ if (empty($toast_message) && ($flash = take_flash())) {
 }
 ?>
 </div>
-<!-- ./wrapper -->
-<script>if (window.RoomEase) RoomEase.paint();</script>
+<?php require_once 'includes/appearance.php'; ?>
 <!-- REQUIRED SCRIPTS -->
-<!-- jQuery -->
+<!-- jQuery remains for DataTables, Toastr and form handlers. -->
 <script src="plugins/jquery/jquery.min.js"></script>
-<!-- Bootstrap 4 -->
-<script src="plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-<!-- DataTables  & Plugins -->
-<script src="plugins/datatables/jquery.dataTables.min.js"></script>
-<script src="plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
-<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
-<script src="plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script src="plugins/datatables-buttons/js/dataTables.buttons.min.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.bootstrap4.min.js"></script>
+<!-- Bootstrap 5 -->
+<script src="plugins/bootstrap/js/bootstrap.bundle.min.js?v=5.3.8"></script>
+<?php if ($hasTables): ?>
+<script src="plugins/datatables/jquery.dataTables.min.js?v=5"></script>
+<script src="plugins/datatables-bs5/js/dataTables.bootstrap5.min.js?v=5"></script>
+<script src="plugins/datatables-responsive/js/dataTables.responsive.min.js?v=5"></script>
+<script src="plugins/datatables-responsive/js/responsive.bootstrap5.min.js?v=5"></script>
+<?php endif; ?>
+<?php if ($hasExports): ?>
+<script src="plugins/datatables-buttons/js/dataTables.buttons.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/buttons.bootstrap5.min.js?v=5"></script>
 <script src="plugins/jszip/jszip.min.js"></script>
 <script src="plugins/pdfmake/pdfmake.min.js"></script>
 <script src="plugins/pdfmake/vfs_fonts.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.html5.min.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.print.min.js"></script>
-<script src="plugins/datatables-buttons/js/buttons.colVis.min.js"></script>
+<script src="plugins/datatables-buttons/js/buttons.html5.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/buttons.print.min.js?v=5"></script>
+<script src="plugins/datatables-buttons/js/buttons.colVis.min.js?v=5"></script>
+<?php endif; ?>
 <?php if ($page === 'reports'): ?>
 <!-- ChartJS -->
 <script src="plugins/chart.js/Chart.min.js"></script>
 <?php endif; ?>
 <!-- AdminLTE App -->
-<script src="dist/js/adminlte.min.js"></script>
+<script src="dist/js/adminlte.min.js?v=4.10.5"></script>
 <!-- Toastr JS -->
 <script src="plugins/toastr/toastr.min.js"></script>
 <script>
   toastr.options.escapeHtml = true;
 
-  $(function () {
+  <?php if ($hasTables): ?>
+  // Initialize before the first dashboard snapshot to avoid a jump when controls appear.
+  (function () {
+    <?php if ($hasExports): ?>
     var exportColumns = ':not(.no-export)';
 
     function cellText(cell) {
@@ -167,17 +190,38 @@ if (empty($toast_message) && ($flash = take_flash())) {
       }
     };
 
-    $("#example1").DataTable({
-      "responsive": true, "lengthChange": false, "autoWidth": false, "order": [],
-      "buttons": [
-        { extend: "copy", exportOptions: textExportOptions },
-        { extend: "csv", exportOptions: textExportOptions },
-        { extend: "excel", exportOptions: textExportOptions },
-        { extend: "pdf", exportOptions: textExportOptions },
-        { extend: "print", exportOptions: printExportOptions },
-        "colvis"
+    <?php if ($page === 'inbox'): ?>
+    <?php require 'includes/inbox_script.php'; ?>
+    <?php else: ?>
+    const directory = $('#example1').DataTable({
+      responsive: true, autoWidth: false, order: [],
+      dom: '<"directory-tools"fB>t<"directory-footer"ip>',
+      language: {
+        search: '', searchPlaceholder: 'Search this list',
+        info: '_START_–_END_ of _TOTAL_', infoEmpty: '0 results',
+        infoFiltered: ' (from _MAX_)',
+        zeroRecords: 'No matches. Try a different search.',
+        emptyTable: 'No records in this view.'
+      },
+      buttons: [
+        {
+          extend: 'collection', text: '<i class="fas fa-download me-2"></i>Export',
+          autoClose: true, align: 'button-right',
+          buttons: ['copy', 'csv', 'excel', 'pdf', 'print'].map(extend => ({
+            extend, exportOptions: extend === 'print' ? printExportOptions : textExportOptions
+          }))
+        },
+        {
+          extend: 'colvis', text: '<i class="fas fa-columns me-2"></i>Columns',
+          align: 'button-right', columns: ':not(.no-export):not(:first-child)'
+        }
       ]
-    }).buttons().container().appendTo('#example1_wrapper .col-md-6:eq(0)');
+    })
+    const tools = directory.table().container().querySelector('.directory-tools')
+    tools.querySelector('input').setAttribute('aria-label', 'Search this list')
+    document.querySelector('.directory-tabs .active')?.setAttribute('aria-current', 'page')
+    <?php endif; ?>
+    <?php else: ?>
     $('#example2').DataTable({
       "paging": true,
       "lengthChange": false,
@@ -188,7 +232,9 @@ if (empty($toast_message) && ($flash = take_flash())) {
       "autoWidth": false,
       "responsive": true,
     });
-  });
+    <?php endif; ?>
+  })();
+  <?php endif; ?>
 </script>
 <script>
 $(document).ready(function() {
@@ -199,6 +245,11 @@ $(document).ready(function() {
         $(this).find('input[name="id"]').val(button.attr('data-id'));
         $(this).find('.target-name').text(button.attr('data-name'));
         $(this).find('textarea').val('');
+    });
+    $('[data-review-draft]').on('click', function () {
+        const reason = $(this).closest('.modal').find('textarea');
+        if (reason.val().trim() && !confirm('Replace your current reason with the checklist draft?')) return;
+        reason.val(this.dataset.reviewDraft).attr('rows', 6).focus();
     });
     $('.quick-reason').on('click', function () {
         $(this).closest('.modal').find('textarea').val($(this).text().trim()).focus();

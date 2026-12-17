@@ -1,15 +1,17 @@
+import PropertySelect from './PropertySelect'
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
 import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
+import { Collection } from '../../components/dashboard/Collection'
 import { EmptyState, PageHeader, Tabs } from '../../components/ui'
 
 const STATUSES = ['Pending', 'Approved', 'Declined', 'Cancelled']
 
 export default function ReservationRequests() {
-  const { myListings, incomingReservations, incomingReservationsReady, listingById, setReservationStatus } = useData()
+  const { myListings, incomingReservations, incomingReservationsReady, incomingReservationsError, reloadIncomingReservations, listingById, setReservationStatus } = useData()
   const [tab, setTab] = useState('Pending')
   const [listingFilter, setListingFilter] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -27,39 +29,27 @@ export default function ReservationRequests() {
   const listingName = (id, reservation) => listingById(id)?.name ?? reservation?.listingName ?? 'Removed listing'
 
   return (
-    <div>
-      <PageHeader title="Reservation Requests" subtitle="Review boarders’ requests and approve or decline them." />
+    <div className="request-page">
+      <PageHeader title="Reservation Requests" eyebrow="Bookings" icon={CalendarDays} subtitle="Review boarders’ requests and approve or decline them." />
 
-      <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-        <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter requests by status" />
-        <label className="d-flex align-items-center gap-2 small">
-          <span className="text-body-secondary text-nowrap">Property</span>
-          <select value={listingFilter} onChange={(event) => setListingFilter(event.target.value)} className="form-select fw-medium">
-            <option value="">All properties</option>
-            {myListings.map((listing) => (
-              <option key={listing.id} value={listing.id}>
-                {listing.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <Collection ready={incomingReservationsReady} error={incomingReservationsError} onRetry={reloadIncomingReservations} layout="rows" label="reservation requests">
+        <div className="request-filters">
+          <Tabs tabs={tabs} value={tab} onChange={setTab} label="Filter requests by status" />
+          <PropertySelect listings={myListings} value={listingFilter} onChange={setListingFilter} />
+        </div>
 
-      <div className="mt-4">
-        {!incomingReservationsReady ? (
-          <div className="placeholder-glow" aria-busy="true" aria-label="Loading requests">
-            <span className="placeholder rounded-4 w-100" style={{ height: '12rem' }} />
-          </div>
-        ) : visible.length > 0 ? (
-          <ReservationsTable reservations={visible} listingName={listingName} onView={setSelectedId} />
-        ) : (
-          <EmptyState
-            icon={CalendarDays}
-            title={tab === 'All' ? 'No reservation requests yet' : `No ${tab.toLowerCase()} requests`}
-            body={tab === 'Pending' ? 'You’re all caught up.' : 'Requests from boarders will show up here.'}
-          />
-        )}
-      </div>
+        <div className="request-records">
+          {visible.length > 0 ? (
+            <ReservationsTable reservations={visible} listingName={listingName} onView={setSelectedId} />
+          ) : (
+            <EmptyState
+              icon={CalendarDays}
+              title={tab === 'All' ? 'No reservation requests yet' : `No ${tab.toLowerCase()} requests`}
+              body={tab === 'Pending' ? 'You’re all caught up.' : 'Requests from boarders will show up here.'}
+            />
+          )}
+        </div>
+      </Collection>
 
       {dialog && (
         <ReservationDialog

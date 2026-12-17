@@ -1,160 +1,134 @@
+import PropertySelect from './PropertySelect'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChartColumn, DoorOpen, Eye, Star, ThumbsUp } from 'lucide-react'
+import { ChartColumn, Eye, Star, ThumbsUp, Wallet } from 'lucide-react'
 import { useData } from '../../context/DataContext'
-import { landlordAnalytics } from '../../components/charts/analytics'
-import { ListingBarChart, RequestsByMonthChart, StatusBreakdownChart } from '../../components/charts/Charts'
-import { Stars } from '../../components/reviews/Stars'
+import { landlordAnalytics, requestSeries, STATUS_ORDER } from '../../components/charts/analytics'
+import { ListingBarChart, RequestsChart, StatusBreakdownChart } from '../../components/charts/Charts'
+import { PeriodPicker, RequestExport } from '../../components/charts/ReportControls'
+import { Collection } from '../../components/dashboard/Collection'
+import { Metric } from '../../components/dashboard/Overview'
 import { EmptyState, PageHeader } from '../../components/ui'
-import { PageSkeleton } from '../../components/ui/feedback'
+import { formatMoveInAmount } from '../../data/moveInCosts'
+import { trackedRent } from './landlordOverview'
+import './analytics.css'
 
-function Kpi({ icon: Icon, label, value, detail, children }) {
+const percent = (value) => value == null ? '—' : value + '%'
+
+function Performance({ rows, statusTotals }) {
   return (
-    <div className="card h-100">
-      <div className="card-body p-4">
-        <div className="d-flex align-items-center gap-2 text-body-secondary small mb-2">
-          <Icon size={16} className="text-primary" aria-hidden="true" />
-          {label}
-        </div>
-        <p className="fs-2 fw-bold tracking-tight lh-1 mb-1">{value}</p>
-        {detail && <p className="text-xs text-body-secondary mb-0">{detail}</p>}
-        {children}
+    <section className="overview-panel report-performance">
+      <h2 className="overview-title">Listing performance</h2>
+      <p>All-time activity and current room availability. Approval rate includes answered requests only.</p>
+      <table className="ui-table">
+        <thead>
+          <tr>
+            <th scope="col">Property</th>
+            <th scope="col">Views</th>
+            <th scope="col">Requests</th>
+            <th scope="col">Approval rate</th>
+            <th scope="col">Rating</th>
+            <th scope="col">Rooms unavailable</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ listing, views, requests, approvalRate, rating, reviewCount }) => (
+            <tr key={listing.id}>
+              <th scope="row">
+                <Link to={`/landlord/listings/${listing.id}`} className="text-reset-link">{listing.name}</Link>
+              </th>
+              <td data-label="Views">{views.toLocaleString('en-PH')}</td>
+              <td data-label="Requests">{requests}</td>
+              <td data-label="Approval rate">{percent(approvalRate)}</td>
+              <td data-label="Rating">
+                {rating === null ? 'No reviews' : <span><Star size={13} fill="currentColor" aria-hidden="true" /> {rating.toFixed(1)} ({reviewCount})</span>}
+              </td>
+              <td data-label="Rooms unavailable">{listing.totalRooms - listing.availableRooms} of {listing.totalRooms}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="report-summary">
+        <b>All-time requests</b>
+        {STATUS_ORDER.map((status) => <span key={status}>{status} <b>{statusTotals[status]}</b></span>)}
       </div>
+    </section>
+  )
+}
+
+function RequestReport({ requests }) {
+  const [range, setRange] = useState('6M')
+  const series = requestSeries(requests, range)
+  const label = (point) => point.label + ' ' + point.key.slice(0, 4)
+  return (
+    <section className="report-period" aria-label="Request report">
+      <div className="report-toolbar">
+        <PeriodPicker range={range} onChange={setRange} />
+        <span aria-live="polite">{label(series[0])} – {label(series.at(-1))}</span>
+        <RequestExport series={series} byStatus />
+      </div>
+      <div className="overview-split">
+        <RequestsChart series={series} daily={range === '30D'} />
+        <StatusBreakdownChart series={series} />
+      </div>
+    </section>
+  )
+}
+
+function PropertyReport({ listings, reservations, reviews }) {
+  const { statusTotals, perListing, kpis } = landlordAnalytics({ listings, reservations, reviews })
+  const stays = trackedRent(reservations)
+  const estimate = stays.reduce((sum, stay) => sum + stay.rent, 0)
+  const decided = statusTotals.Approved + statusTotals.Declined
+  const rooms = kpis.totalRooms ? `${kpis.unavailableRooms} of ${kpis.totalRooms} rooms (${kpis.unavailablePercent}%)` : 'No rooms'
+  return (
+    <div className="overview">
+      <div className="overview-metrics">
+        <Metric icon={Eye} label="Listing views" value={kpis.totalViews.toLocaleString('en-PH')} hint={`${kpis.totalRequests} requests all time`} />
+        <Metric icon={ThumbsUp} label="Approval rate" value={decided ? percent(kpis.approvalRate) : '—'}
+          hint={decided ? `${statusTotals.Approved} approved · ${statusTotals.Declined} declined` : 'No decisions yet'} />
+        <Metric icon={Star} label="Average rating" value={kpis.reviewCount ? kpis.averageRating.toFixed(1) : '—'}
+          hint={`${kpis.reviewCount} ${kpis.reviewCount === 1 ? 'review' : 'reviews'} all time`} />
+        <Metric icon={Wallet} label="Est. monthly rent" value={stays.length ? formatMoveInAmount(estimate) : '—'}
+          hint={stays.length ? `${stays.length} ${stays.length === 1 ? 'stay' : 'stays'} with known rent` : 'No tracked rent yet'} />
+      </div>
+      <p className="report-note">Estimated rent includes reserved and moved-in stays with an agreed rent. RoomEase does not record payments.</p>
+      <RequestReport requests={reservations} />
+      <div className="report-pair">
+        <ListingBarChart title="Rooms unavailable" subtitle={rooms + ' · Includes full and closed rooms.'}
+          valueLabel="Unavailable" max={100} format={percent}
+          rows={perListing.map(({ listing, unavailablePercent }) => ({
+            id: listing.id, label: listing.name, value: listing.totalRooms ? unavailablePercent : null,
+          }))} />
+        <ListingBarChart title="Views by property" subtitle="All-time views relative to the most viewed listing" valueLabel="Views"
+          rows={perListing.map(({ listing, views }) => ({ id: listing.id, label: listing.name, value: views }))} />
+      </div>
+      <Performance rows={perListing} statusTotals={statusTotals} />
     </div>
   )
 }
 
 export default function Analytics() {
-  const { myListings, myListingsReady, incomingReservations, incomingReservationsReady, reviews } = useData()
-
-  if (!myListingsReady || !incomingReservationsReady) return <PageSkeleton />
-  if (myListings.length === 0) {
-    return (
-      <div>
-        <PageHeader title="Analytics" subtitle="How your boarding houses are doing." />
-        <EmptyState
-          icon={ChartColumn}
-          title="No data yet"
-          body="Add a listing to start seeing views, requests and occupancy."
-          action={
-            <Link to="/landlord/add-listing" className="btn btn-primary">
-              Add New Listing
-            </Link>
-          }
-        />
-      </div>
-    )
-  }
-
-  const { months, perMonth, statusTotals, perListing, kpis } = landlordAnalytics({ listings: myListings, reservations: incomingReservations, reviews })
-
+  const { myListings, myListingsReady, myListingsError, reloadMyListings, incomingReservations,
+    incomingReservationsReady, incomingReservationsError, reloadIncomingReservations, reviews } = useData()
+  const [filter, setFilter] = useState('')
+  const selected = myListings.find((listing) => listing.id === filter)
   return (
-    <div className="d-flex flex-column gap-4">
-      <PageHeader title="Analytics" subtitle="How your boarding houses are doing. Updated as boarders view, request and review your listings." />
-
-      <div className="row g-3 stagger">
-        <div className="col-6 col-xl-3">
-          <Kpi icon={DoorOpen} label="Occupancy" value={`${kpis.occupancy}%`} detail={`${kpis.occupiedRooms} of ${kpis.totalRooms} rooms filled`}>
-            <div className="progress mt-2" role="progressbar" aria-label="Occupancy" aria-valuenow={kpis.occupancy} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-bar" style={{ width: `${kpis.occupancy}%` }} />
-            </div>
-          </Kpi>
-        </div>
-        <div className="col-6 col-xl-3">
-          <Kpi icon={ThumbsUp} label="Approval rate" value={`${kpis.approvalRate}%`} detail={`${statusTotals.Approved} approved · ${statusTotals.Declined} declined`} />
-        </div>
-        <div className="col-6 col-xl-3">
-          <Kpi icon={Star} label="Average rating" value={kpis.reviewCount ? kpis.averageRating.toFixed(1) : '–'} detail={`${kpis.reviewCount} reviews`}>
-            {kpis.reviewCount > 0 && <Stars value={kpis.averageRating} className="mt-1" />}
-          </Kpi>
-        </div>
-        <div className="col-6 col-xl-3">
-          <Kpi icon={Eye} label="Listing views" value={kpis.totalViews.toLocaleString('en-PH')} detail={`${kpis.totalRequests} reservation requests`} />
-        </div>
-      </div>
-
-      <div className="row g-3">
-        <div className="col-lg-8">
-          <RequestsByMonthChart months={months} perMonth={perMonth} />
-        </div>
-        <div className="col-lg-4">
-          <StatusBreakdownChart totals={statusTotals} />
-        </div>
-      </div>
-
-      <div className="row g-3">
-        <div className="col-lg-6">
-          <ListingBarChart
-            title="Occupancy by property"
-            subtitle="Share of rooms currently filled"
-            valueLabel="Occupancy"
-            max={100}
-            format={(value) => `${value}%`}
-            rows={perListing.map((item) => ({ label: item.listing.name, value: item.occupancy }))}
-          />
-        </div>
-        <div className="col-lg-6">
-          <ListingBarChart
-            title="Views by property"
-            subtitle="Times boarders opened each listing"
-            valueLabel="Views"
-            rows={perListing.map((item) => ({ label: item.listing.name, value: item.views }))}
-          />
-        </div>
-      </div>
-
-      <section className="card overflow-hidden">
-        <div className="card-body p-4 pb-2">
-          <h2 className="fs-6 fw-semibold mb-0">Listing performance</h2>
-        </div>
-        <div className="table-responsive">
-          <table className="table align-middle mb-0 table-min small">
-            <thead>
-              <tr>
-                <th scope="col" className="px-4">Property</th>
-                <th scope="col" className="text-end">Views</th>
-                <th scope="col" className="text-end">Requests</th>
-                <th scope="col" className="text-end">Approval rate</th>
-                <th scope="col">Rating</th>
-                <th scope="col" className="px-4" style={{ width: '22%' }}>Occupancy</th>
-              </tr>
-            </thead>
-            <tbody>
-              {perListing.map((item) => (
-                <tr key={item.listing.id}>
-                  <th scope="row" className="px-4 fw-medium">
-                    <Link to={`/landlord/listings/${item.listing.id}`} className="text-reset-link">
-                      {item.listing.name}
-                    </Link>
-                  </th>
-                  <td className="text-end">{item.views.toLocaleString('en-PH')}</td>
-                  <td className="text-end">{item.requests}</td>
-                  <td className="text-end">{item.approvalRate === null ? '–' : `${item.approvalRate}%`}</td>
-                  <td>
-                    {item.rating === null ? (
-                      <span className="text-body-secondary">No reviews</span>
-                    ) : (
-                      <span className="d-inline-flex align-items-center gap-1">
-                        <Star size={13} className="text-warning" fill="currentColor" aria-hidden="true" />
-                        {item.rating.toFixed(1)} <span className="text-body-secondary">({item.reviewCount})</span>
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4">
-                    <div className="d-flex align-items-center gap-2">
-                      <div className="progress flex-grow-1" role="progressbar" aria-label={`${item.listing.name} occupancy`} aria-valuenow={item.occupancy} aria-valuemin={0} aria-valuemax={100}>
-                        <div className="progress-bar" style={{ width: `${item.occupancy}%` }} />
-                      </div>
-                      <span className="text-nowrap" style={{ width: '2.75rem' }}>
-                        {item.occupancy}%
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div className="workspace-reports">
+      <PageHeader title="Analytics" eyebrow="Property reports" icon={ChartColumn}
+        subtitle={selected ? selected.name : 'Across all your properties, including unpublished listings.'}
+        actions={myListings.length > 1 && (
+          <PropertySelect listings={myListings} value={selected?.id ?? ''} onChange={setFilter} label="Filter analytics by property" />
+        )} />
+      <Collection ready={myListingsReady && incomingReservationsReady} error={myListingsError || incomingReservationsError}
+        onRetry={() => Promise.all([reloadMyListings(), reloadIncomingReservations()])} label="your reports" layout="cards">
+        {myListings.length ? (
+          <PropertyReport listings={selected ? [selected] : myListings} reviews={reviews}
+            reservations={selected ? incomingReservations.filter((request) => request.listingId === selected.id) : incomingReservations} />
+        ) : (
+          <EmptyState icon={ChartColumn} title="No data yet" body="Choose Add listing above to start tracking views, requests and room availability." />
+        )}
+      </Collection>
     </div>
   )
 }

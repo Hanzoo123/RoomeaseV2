@@ -8,11 +8,25 @@ import { MOVE_IN_COST_FIELDS } from './moveInCosts.js'
 
 export const freeSlotsOf = (room) => (room.isOpen ? Math.max(0, room.capacity - room.slotsTaken) : 0)
 
+// Only tracked approved stays reserve inventory. Older approvals have no bed hold.
+export function heldBeds(reservations, listingId, roomId) {
+  return reservations.filter((item) =>
+    item.listingId === listingId && item.roomId === roomId && item.status === 'Approved' &&
+    (item.stayStatus === 'reserved' || item.stayStatus === 'moved_in'),
+  ).length
+}
+
 export function lowestAvailableRoom(rooms) {
   return rooms.reduce((lowest, room) => {
     const beds = room.freeSlots ?? freeSlotsOf(room)
     return beds > 0 && (!lowest || room.rent < lowest.rent) ? room : lowest
   }, null)
+}
+
+// Never substitute a different room for one selected in a link or by the boarder.
+export function reservationRoom(rooms, requestedId) {
+  if (!requestedId) return lowestAvailableRoom(rooms)
+  return rooms.find((room) => String(room.id) === String(requestedId) && (room.freeSlots ?? freeSlotsOf(room)) > 0) ?? null
 }
 
 // A result is pinned to one room: price, type and availability must agree on that room.
@@ -30,10 +44,14 @@ export function matchListingRooms(listing, { min, max, roomType, availableOnly }
   const filtered = Boolean(min || max || roomType || availableOnly)
   if (filtered && !matching.length) return null
 
-  // Browsing without room filters puts a bookable room first, when there is one.
-  const candidates = !filtered && open.length ? open : matching
+  // Prefer a bookable match even when an unavailable room is cheaper.
+  const candidates = open.length ? open : matching
   const searchRoom = candidates.toSorted((a, b) => a.rent - b.rent || b.freeSlots - a.freeSlots)[0] ?? null
   return { ...listing, searchRoom, matchingOpenRooms: open.length }
+}
+
+export function previewRent(listing) {
+  return listing.searchRoom?.rent ?? (listing.totalRooms ? listing.price : null)
 }
 
 export function roomProfilePath(listingPath, roomId) {
@@ -41,7 +59,8 @@ export function roomProfilePath(listingPath, roomId) {
 }
 
 export function listingRoomPath(path, room) {
-  return room?.freeSlots > 0 ? `${path}?room=${encodeURIComponent(room.id)}` : path
+  // Full matches must also open the advertised room, never a different open one.
+  return room?.id != null ? `${path}?room=${encodeURIComponent(room.id)}` : path
 }
 
 export function openBedsLabel(freeSlots) {
@@ -121,25 +140,34 @@ const moveInAmount = (room, key) => {
   return /^\d{1,6}(?:\.\d{0,2})?$/.test(value) ? Number(value) : NaN
 }
 
+// The API stores whole pesos. Check the entire input before removing currency
+// formatting, so a pasted decimal or a second number cannot change the rent.
+function monthlyRent(value) {
+  const match = /^(?:₱\s*)?(\d+|\d{1,3}(?:,\d{3})+)(?:\.0{1,2})?$/.exec(String(value).trim())
+  return match ? Number(match[1].replaceAll(',', '')) : NaN
+}
+
+const bedCount = (value) => /^\d+$/.test(String(value).trim()) ? Number(value) : NaN
+
 export const roomValues = (room) => ({
   id: room.id,
   photos: room.photos,
   name: room.name.trim(),
   description: room.description?.trim() ?? '',
   type: room.type,
-  rent: Number(room.rent),
+  rent: monthlyRent(room.rent),
   moveInCosts: Object.fromEntries(MOVE_IN_COST_FIELDS.map(({ key }) => [key, moveInAmount(room, key)])),
-  capacity: Number(room.capacity),
-  slotsTaken: Number(room.slotsTaken || 0),
+  capacity: bedCount(room.capacity),
+  slotsTaken: bedCount(room.slotsTaken || 0),
   isOpen: room.isOpen,
 })
 
 // The same checks as the API, keyed like its answer: "rooms.2.rent".
-export function roomErrors(rooms) {
+export function roomErrors(rooms, otherRooms = []) {
   const errors = {}
   if (rooms.length === 0) errors.rooms = 'Add at least one room.'
-  if (rooms.length > MAX_ROOMS) errors.rooms = `A listing can have up to ${MAX_ROOMS} rooms.`
-  const names = new Set()
+  if (rooms.length + otherRooms.length > MAX_ROOMS) errors.rooms = `A listing can have up to ${MAX_ROOMS} rooms.`
+  const names = new Set(otherRooms.map((room) => room.name.trim().toLowerCase()))
   rooms.forEach((room, index) => {
     const key = (field) => `rooms.${index}.${field}`
     const name = room.name.trim().toLowerCase()
@@ -147,14 +175,14 @@ export function roomErrors(rooms) {
     else if (name.length > 60) errors[key('name')] = 'Keep it under 60 characters.'
     else if (names.has(name)) errors[key('name')] = 'Two rooms can’t have the same name.'
     names.add(name)
-    const rent = Number(room.rent)
-    if (!(rent >= 100 && rent <= 100000)) errors[key('rent')] = 'Enter ₱100 to ₱100,000.'
+    const { rent, capacity, slotsTaken, moveInCosts } = roomValues(room)
+    if (!(rent >= 100 && rent <= 100000)) errors[key('rent')] = 'Enter one amount in whole pesos, from ₱100 to ₱100,000.'
     for (const { key: cost } of MOVE_IN_COST_FIELDS) {
-      if (Number.isNaN(moveInAmount(room, cost))) errors[key(`moveInCosts.${cost}`)] = 'Enter ₱0 to ₱999,999.99, or leave blank if unknown.'
+      if (Number.isNaN(moveInCosts[cost])) errors[key(`moveInCosts.${cost}`)] = 'Enter ₱0 to ₱999,999.99, or leave blank if unknown.'
     }
-    const capacity = Number(room.capacity)
-    if (!(capacity >= 1 && capacity <= 100)) errors[key('capacity')] = 'Enter 1 to 100.'
-    else if (Number(room.slotsTaken || 0) > capacity) errors[key('slotsTaken')] = 'More than the beds.'
+    if (!(capacity >= 1 && capacity <= 100)) errors[key('capacity')] = 'Enter a whole number from 1 to 100.'
+    if (!Number.isInteger(slotsTaken)) errors[key('slotsTaken')] = 'Enter a whole number of beds taken.'
+    else if (slotsTaken > capacity) errors[key('slotsTaken')] = 'More than the beds.'
   })
   return errors
 }

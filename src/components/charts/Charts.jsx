@@ -1,242 +1,189 @@
 import { useState } from 'react'
-import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from 'chart.js'
+import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, LinearScale, Tooltip } from 'chart.js'
 import { Bar, Doughnut } from 'react-chartjs-2'
-import { Table2 } from 'lucide-react'
+import { ChartColumn, Table2 } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
-import { prefersReducedMotion, useInView } from '../../hooks/useMotion'
+import { prefersReducedMotion } from '../../hooks/useMotion'
 import { STATUS_COLORS, STATUS_ORDER } from './analytics'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
+ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip)
 ChartJS.defaults.font.family = '"Inter Variable", system-ui, sans-serif'
 
-// Chart chrome per theme: recessive hairline grid, secondary-ink text, card surface for gaps.
 const THEMES = {
-  light: { text: '#78716c', grid: '#e7e5e4', surface: '#ffffff', accent: '#0284c7', tooltipBg: '#1c1917' },
-  dark: { text: '#a8a29e', grid: '#292524', surface: '#1c1917', accent: '#38bdf8', tooltipBg: '#0c0a09' },
+  light: { text: '#626874', grid: '#e7e4dc', surface: '#fffefa' },
+  dark: { text: '#b4bbca', grid: '#343d4e', surface: '#191f2c' },
 }
 
-function useChartTheme() {
-  const { theme } = useTheme()
-  return { mode: theme, ...THEMES[theme] }
-}
-
-function baseOptions(colors) {
+function baseOptions() {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    // Each chart draws itself once, when it scrolls into view (see ChartCard).
-    animation: prefersReducedMotion() ? false : { duration: 800, easing: 'easeOutQuart' },
+    animation: prefersReducedMotion() ? false : { duration: 420, easing: 'easeOutQuart' },
     plugins: {
       legend: { display: false },
-      tooltip: {
-        backgroundColor: colors.tooltipBg,
-        padding: 10,
-        cornerRadius: 8,
-        titleFont: { weight: '600' },
-        boxPadding: 4,
-      },
+      tooltip: { backgroundColor: '#101520', padding: 12, cornerRadius: 10, boxPadding: 6, usePointStyle: true },
     },
   }
 }
 
-const axisText = (colors) => ({ color: colors.text, font: { size: 11 } })
-
-// Card wrapper with a "Show table" toggle so every chart has a text alternative.
-// The chart itself is only mounted once the card is on screen, so its drawing animation plays where
-// it can be seen instead of out of sight below the fold. The box keeps its height meanwhile.
-export function ChartCard({ title, subtitle, table, height = 260, children, footer }) {
+function ChartCard({ title, subtitle, table, children, footer, dark = false }) {
   const [showTable, setShowTable] = useState(false)
-  const [watch, seen] = useInView()
+  const Icon = showTable ? ChartColumn : Table2
   return (
-    <section className="card h-100">
-      <div className="card-body p-4 d-flex flex-column">
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
-          <div>
-            <h2 className="fs-6 fw-semibold mb-0">{title}</h2>
-            {subtitle && <p className="text-xs text-body-secondary mb-0">{subtitle}</p>}
-          </div>
-          {table && (
-            <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-nowrap" onClick={() => setShowTable((value) => !value)} aria-pressed={showTable}>
-              <Table2 size={14} aria-hidden="true" />
-              {showTable ? 'Show chart' : 'Show table'}
-            </button>
-          )}
+    <section className={`report-card ${dark ? 'overview-dark' : 'overview-panel'}`} aria-label={title}>
+      <div className="report-heading">
+        <div>
+          <h2 className="overview-title">{title}</h2>
+          <p>{subtitle}</p>
         </div>
-        {showTable ? (
-          <div className="table-responsive">{table}</div>
-        ) : (
-          <div ref={watch} className="position-relative flex-grow-1" style={{ height, minHeight: height }}>
-            {seen && children}
-          </div>
-        )}
-        {footer}
+        <button type="button" onClick={() => setShowTable(!showTable)} aria-pressed={showTable}>
+          <Icon size={15} aria-hidden="true" />
+          {showTable ? 'Show chart' : 'Show table'}
+        </button>
       </div>
+      {showTable ? (
+        <div className="ui-table-scroll" tabIndex={0} role="region" aria-label={title + ' data'}>{table}</div>
+      ) : (
+        <>{children}{footer}</>
+      )}
     </section>
   )
 }
 
 function StatusLegend({ colors, totals }) {
   return (
-    <ul className="list-unstyled d-flex flex-wrap column-gap-3 row-gap-1 small mb-0 mt-3">
+    <ul className="report-legend">
       {STATUS_ORDER.map((status) => (
-        <li key={status} className="d-flex align-items-center gap-2">
-          <span className="rounded-1" style={{ width: 10, height: 10, backgroundColor: colors[status] }} aria-hidden="true" />
-          <span className="text-body-secondary">{status}</span>
-          {totals && <strong>{totals[status]}</strong>}
+        <li key={status}>
+          <span style={{ backgroundColor: colors[status] }} aria-hidden="true" />
+          {status}
+          {totals && <b>{totals[status]}</b>}
         </li>
       ))}
     </ul>
   )
 }
 
-export function RequestsByMonthChart({ months, perMonth }) {
-  const colors = useChartTheme()
-  const statusColors = STATUS_COLORS[colors.mode]
+export function RequestsChart({ series, daily }) {
+  const { theme } = useTheme()
+  const colors = THEMES[theme]
+  const statusColors = STATUS_COLORS[theme]
   const data = {
-    labels: months.map((month) => month.label),
+    labels: series.map((point) => point.label),
     datasets: STATUS_ORDER.map((status) => ({
       label: status,
-      data: perMonth[status],
+      data: series.map(({ statuses }) => statuses[status]),
       backgroundColor: statusColors[status],
       borderColor: colors.surface,
       borderWidth: { top: 2 },
       borderSkipped: 'start',
-      borderRadius: 3,
-      maxBarThickness: 24,
+      borderRadius: 5,
+      maxBarThickness: 34,
       stack: 'requests',
     })),
   }
   const options = {
-    ...baseOptions(colors),
+    ...baseOptions(),
     interaction: { mode: 'index', intersect: false },
     scales: {
-      x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: axisText(colors) },
-      y: { stacked: true, beginAtZero: true, ticks: { ...axisText(colors), precision: 0 }, grid: { color: colors.grid, lineWidth: 1 }, border: { display: false } },
+      x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { color: colors.text, maxRotation: 0, maxTicksLimit: daily ? 7 : 12 } },
+      y: { stacked: true, beginAtZero: true, ticks: { color: colors.text, precision: 0 }, grid: { color: colors.grid }, border: { display: false } },
     },
   }
   const table = (
-    <table className="table table-sm small mb-0">
+    <table className="ui-table ui-table-compact">
       <thead>
         <tr>
-          <th scope="col">Month</th>
-          {STATUS_ORDER.map((status) => (
-            <th key={status} scope="col" className="text-end">
-              {status}
-            </th>
-          ))}
+          <th scope="col">{daily ? 'Date' : 'Month'}</th>
+          {STATUS_ORDER.map((status) => <th key={status} scope="col">{status}</th>)}
         </tr>
       </thead>
       <tbody>
-        {months.map((month, index) => (
-          <tr key={month.key}>
-            <th scope="row" className="fw-normal">
-              {month.label}
-            </th>
-            {STATUS_ORDER.map((status) => (
-              <td key={status} className="text-end">
-                {perMonth[status][index]}
-              </td>
-            ))}
+        {series.map(({ key, statuses }) => (
+          <tr key={key}>
+            <th scope="row">{key}</th>
+            {STATUS_ORDER.map((status) => <td key={status}>{statuses[status]}</td>)}
           </tr>
         ))}
       </tbody>
     </table>
   )
   return (
-    <ChartCard title="Reservation requests per month" subtitle="Last 6 months, by status" table={table} footer={<StatusLegend colors={statusColors} />}>
-      <Bar data={data} options={options} aria-label="Stacked column chart of reservation requests per month by status" role="img" />
-    </ChartCard>
-  )
-}
-
-export function StatusBreakdownChart({ totals }) {
-  const colors = useChartTheme()
-  const statusColors = STATUS_COLORS[colors.mode]
-  const total = STATUS_ORDER.reduce((sum, status) => sum + totals[status], 0)
-  const data = {
-    labels: STATUS_ORDER,
-    datasets: [
-      {
-        data: STATUS_ORDER.map((status) => totals[status]),
-        backgroundColor: STATUS_ORDER.map((status) => statusColors[status]),
-        borderColor: colors.surface,
-        borderWidth: 2,
-        hoverOffset: 4,
-      },
-    ],
-  }
-  const options = { ...baseOptions(colors), cutout: '68%' }
-  const table = (
-    <table className="table table-sm small mb-0">
-      <tbody>
-        {STATUS_ORDER.map((status) => (
-          <tr key={status}>
-            <th scope="row" className="fw-normal">
-              {status}
-            </th>
-            <td className="text-end">{totals[status]}</td>
-            <td className="text-end text-body-secondary">{total ? Math.round((totals[status] / total) * 100) : 0}%</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-  return (
-    <ChartCard title="Request status" subtitle="All requests so far" table={table} height={200} footer={<StatusLegend colors={statusColors} totals={totals} />}>
-      <Doughnut data={data} options={options} aria-label="Doughnut chart of reservation requests by status" role="img" />
-      <div className="position-absolute top-50 start-50 translate-middle text-center pe-none">
-        <p className="fs-3 fw-bold lh-1 mb-0">{total}</p>
-        <p className="text-xs text-body-secondary mb-0">requests</p>
+    <ChartCard title="Reservation requests" subtitle={daily ? 'Daily submissions by current status' : 'Monthly submissions by current status'}
+      table={table} footer={<StatusLegend colors={statusColors} />}>
+      <div className="report-canvas">
+        <Bar data={data} options={options} aria-label="Reservation requests by period and status" role="img" />
       </div>
     </ChartCard>
   )
 }
 
-// One measure per chart, as horizontal bars (names are long, so they read better on the y-axis).
-export function ListingBarChart({ title, subtitle, rows, valueLabel, max, format = (value) => value }) {
-  const colors = useChartTheme()
+export function StatusBreakdownChart({ series }) {
+  const totals = Object.fromEntries(STATUS_ORDER.map((status) => [
+    status, series.reduce((sum, point) => sum + point.statuses[status], 0),
+  ]))
+  const total = series.reduce((sum, row) => row.count + sum, 0)
   const data = {
-    labels: rows.map((row) => row.label),
-    datasets: [
-      {
-        label: valueLabel,
-        data: rows.map((row) => row.value),
-        backgroundColor: colors.accent,
-        borderRadius: 4,
-        borderSkipped: 'start',
-        maxBarThickness: 22,
-      },
-    ],
-  }
-  const options = {
-    ...baseOptions(colors),
-    indexAxis: 'y',
-    plugins: {
-      ...baseOptions(colors).plugins,
-      tooltip: { ...baseOptions(colors).plugins.tooltip, callbacks: { label: (item) => ` ${valueLabel}: ${format(item.raw)}` } },
-    },
-    scales: {
-      x: { beginAtZero: true, max, ticks: { ...axisText(colors), precision: 0, maxTicksLimit: 6, maxRotation: 0, callback: (value) => format(value) }, grid: { color: colors.grid, lineWidth: 1 }, border: { display: false } },
-      y: { grid: { display: false }, border: { display: false }, ticks: { ...axisText(colors), color: colors.text, autoSkip: false } },
-    },
+    labels: STATUS_ORDER,
+    datasets: [{
+      data: STATUS_ORDER.map((status) => totals[status]),
+      backgroundColor: STATUS_ORDER.map((status) => STATUS_COLORS.dark[status]),
+      borderColor: '#1c2333',
+      borderWidth: 3,
+      hoverOffset: 4,
+    }],
   }
   const table = (
-    <table className="table table-sm small mb-0">
+    <table className="ui-table ui-table-compact">
+      <thead><tr><th scope="col">Status</th><th scope="col">Count</th><th scope="col">Share</th></tr></thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={row.label}>
-            <th scope="row" className="fw-normal">
-              {row.label}
-            </th>
-            <td className="text-end">{format(row.value)}</td>
+        {STATUS_ORDER.map((status) => (
+          <tr key={status}>
+            <th scope="row">{status}</th>
+            <td>{totals[status]}</td>
+            <td>{total ? Math.round((totals[status] / total) * 100) + '%' : '—'}</td>
           </tr>
         ))}
       </tbody>
     </table>
   )
   return (
-    <ChartCard title={title} subtitle={subtitle} table={table} height={Math.max(160, rows.length * 44)}>
-      <Bar data={data} options={options} aria-label={`Bar chart: ${title}`} role="img" />
+    <ChartCard title="Request status" subtitle="Selected period" table={table} dark
+      footer={<StatusLegend colors={STATUS_COLORS.dark} totals={totals} />}>
+      {total ? (
+        <div className="report-canvas">
+          <Doughnut data={data} options={{ ...baseOptions(), cutout: '78%' }} aria-label="Share of requests by status" role="img" />
+          <div className="report-total"><strong>{total}</strong>{total === 1 ? 'request' : 'requests'}</div>
+        </div>
+      ) : <p role="status" className="tw:my-auto tw:text-center">No requests in this period.</p>}
+    </ChartCard>
+  )
+}
+
+// A shared scale below each property name leaves the full width for long labels.
+export function ListingBarChart({ title, subtitle, rows, valueLabel, max, format = (value) => value.toLocaleString('en-PH') }) {
+  const peak = max ?? Math.max(1, ...rows.map((row) => row.value))
+  const table = (
+    <table className="ui-table ui-table-compact">
+      <thead><tr><th scope="col">Property</th><th scope="col">{valueLabel}</th></tr></thead>
+      <tbody>
+        {rows.map(({ id, label, value }) => (
+          <tr key={id}><th scope="row">{label}</th><td>{format(value)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  )
+  return (
+    <ChartCard title={title} subtitle={subtitle} table={table}>
+      <ul className="report-bars">
+        {rows.map(({ id, label, value }) => (
+          <li key={id}>
+            <span>{label}</span>
+            <b>{format(value)}</b>
+            <div aria-hidden="true"><span style={{ width: (100 * value / peak) + '%' }} /></div>
+          </li>
+        ))}
+      </ul>
     </ChartCard>
   )
 }

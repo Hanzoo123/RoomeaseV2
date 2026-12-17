@@ -1,3 +1,5 @@
+import { deletionConfirmed } from '../api/response'
+import { reservationTerms } from '../data/moveInCosts'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ACTIVITY,
@@ -27,8 +29,8 @@ import {
   readNotification,
   sendContact,
 } from '../api/messages'
-import { roomsFromTotals, summarizeRooms } from '../data/rooms'
-import { activeReservationFor, reservationLink } from '../data/reservations'
+import { heldBeds, roomsFromTotals, summarizeRooms } from '../data/rooms'
+import { activeReservationFor, hasStayed, reservationLink } from '../data/reservations'
 import { USE_API } from '../config/api'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
@@ -75,6 +77,9 @@ function seedState() {
 
 // Fills in fields added after a listing was saved, so older saved data keeps working.
 function normalizeListing(listing) {
+  // Seed totals can overstate beds in single rooms. Use the same inventory as approvals.
+  const rooms = listing.rooms ?? roomsFromTotals(listing)
+  const { availableRooms, availableSlots, totalRooms } = summarizeRooms(rooms)
   return {
     ...listing,
     photos: listing.photos ?? (listing.photo ? [listing.photo] : []),
@@ -93,14 +98,22 @@ function normalizeListing(listing) {
     petsAllowed: listing.petsAllowed ?? null,
     cookingAllowed: listing.cookingAllowed ?? null,
     roomTypes: listing.roomTypes ?? [listing.roomType],
-    rooms: listing.rooms ?? roomsFromTotals(listing),
+    rooms, availableRooms, availableSlots, totalRooms,
   }
 }
 
 function hydrate(saved) {
   const state = { ...seedState(), ...saved }
-  return { ...state, listings: state.listings.map(normalizeListing) }
+  // Upgrade only known demo records. Never guess a replacement for a missing room.
+  const reservations = state.reservations.map((item) => {
+    if (item.roomId || item.stayStatus) return item
+    const seed = RESERVATIONS.find((r) => r.id === item.id && r.status === item.status && r.listingId === item.listingId)
+    return seed && (seed.roomId || seed.stayStatus) ? { ...seed, ...item } : item
+  })
+  return { ...state, listings: state.listings.map(normalizeListing), reservations }
 }
+
+const heldConflict = { ok: false, error: 'The bed count must include reserved and moved-in boarders.' }
 
 function withRoomChange(listing, roomId, changes) {
   const rooms = listing.rooms.map((room) => (room.id === roomId ? { ...room, ...changes } : room))
@@ -141,13 +154,11 @@ function lastMessageDate(conversation) {
 export function DataProvider({ children }) {
   const { user, findAccount, updatePreferences } = useAuth()
   const [state, setState] = useState(() => hydrate(loadJSON(DATA_KEY, {})))
-  const fromOtherTab = useRef(false)
+  const persistedState = useRef(null)
 
   useEffect(() => {
-    if (fromOtherTab.current) {
-      fromOtherTab.current = false
-      return
-    }
+    if (persistedState.current === state) return
+    persistedState.current = null
     if (!saveJSON(DATA_KEY, state)) window.dispatchEvent(new Event('roomease:storage-full'))
   }, [state])
 
@@ -155,10 +166,10 @@ export function DataProvider({ children }) {
     const onStorage = (event) => {
       if (event.key !== DATA_KEY || !event.newValue) return
       try {
-        fromOtherTab.current = true
-        setState(hydrate(JSON.parse(event.newValue)))
+        persistedState.current = hydrate(JSON.parse(event.newValue))
+        setState(persistedState.current)
       } catch {
-        fromOtherTab.current = false
+        persistedState.current = null
       }
     }
     window.addEventListener('storage', onStorage)
@@ -175,15 +186,19 @@ export function DataProvider({ children }) {
     [],
   )
 
-  const toggleFavorite = useCallback(
-    (userId, listingId) =>
-      update(({ favorites }) => {
-        const mine = favorites[userId] ?? []
-        const next = mine.includes(listingId) ? mine.filter((id) => id !== listingId) : [...mine, listingId]
-        return { favorites: { ...favorites, [userId]: next } }
-      }),
-    [update],
-  )
+  // Confirm the demo write before the heart changes or a success toast appears.
+  const toggleFavorite = useCallback((userId, listingId) => {
+    const mine = state.favorites[userId] ?? []
+    const next = mine.includes(listingId) ? mine.filter((id) => id !== listingId) : [...mine, listingId]
+    const updated = { ...state, favorites: { ...state.favorites, [userId]: next } }
+    if (!saveJSON(DATA_KEY, updated)) {
+      window.dispatchEvent(new Event('roomease:storage-full'))
+      return false
+    }
+    persistedState.current = updated
+    setState(updated)
+    return true
+  }, [state])
 
   // Counts a view only when the boarder opens a different listing than last time.
   const recordView = useCallback(
@@ -200,12 +215,13 @@ export function DataProvider({ children }) {
   )
 
   const toggleCompare = useCallback(
-    (userId, listingId) =>
+    (userId, listingId, roomId) =>
       update(({ compare }) => {
         const mine = compare[userId] ?? []
-        if (mine.includes(listingId)) return { compare: { ...compare, [userId]: mine.filter((id) => id !== listingId) } }
+        const remaining = mine.filter((entry) => (entry.listingId ?? entry) !== listingId)
+        if (remaining.length !== mine.length) return { compare: { ...compare, [userId]: remaining } }
         if (mine.length >= MAX_COMPARE) return {}
-        return { compare: { ...compare, [userId]: [...mine, listingId] } }
+        return { compare: { ...compare, [userId]: [...mine, { listingId, roomId }] } }
       }),
     [update],
   )
@@ -224,6 +240,9 @@ export function DataProvider({ children }) {
           listingId: listing.id,
           roomId: room?.id ?? null,
           roomName: room?.name ?? null,
+          rent: room.rent,
+          moveInCosts: reservationTerms(room).expectedMoveInCosts,
+          hasSnapshot: true,
           roomType,
           moveIn,
           message,
@@ -245,7 +264,7 @@ export function DataProvider({ children }) {
     (actor, reservationId, status, note = '') =>
       update(({ reservations, notifications, listings, activity }) => {
         const reservation = reservations.find((item) => item.id === reservationId)
-        if (!reservation) return {}
+        if (reservation?.status !== 'Pending') return {}
         const listing = listings.find((item) => item.id === reservation.listingId)
         const listingName = listing?.name ?? 'the boarding house'
         const message =
@@ -260,6 +279,7 @@ export function DataProvider({ children }) {
                 reservationLink(reservationId),
               )
         const approvedRoom = status === 'Approved' && listing?.rooms.find((r) => r.id === reservation.roomId)
+        if (status === 'Approved' && (!approvedRoom?.isOpen || approvedRoom.slotsTaken >= approvedRoom.capacity)) return {}
         return {
           listings: approvedRoom ? listings.map((l) => l.id === listing.id ? withRoomChange(l, approvedRoom.id, { slotsTaken: approvedRoom.slotsTaken + 1 }) : l) : listings,
           reservations: reservations.map((item) =>
@@ -356,7 +376,8 @@ export function DataProvider({ children }) {
   // One review per boarder per listing; saving again edits it.
   const saveReview = useCallback(
     (author, listing, { rating, comment }) =>
-      update(({ reviews, notifications }) => {
+      update(({ reviews, notifications, reservations }) => {
+        if (!hasStayed(reservations, author.id, listing.id)) return {}
         const existing = reviews.find((item) => item.listingId === listing.id && item.userId === author.id)
         if (existing) {
           return { reviews: reviews.map((item) => (item.id === existing.id ? { ...item, rating, comment, date: now() } : item)) }
@@ -489,9 +510,15 @@ export function DataProvider({ children }) {
           const live = new Map(current.map((room) => [room.id, room]))
           const conflict = { ok: false, error: 'Room inventory changed. Reload the listing before editing bed counts.' }
           if (original.size !== live.size || current.some((room) => !original.has(room.id))) return conflict
+          for (const room of current) {
+            const before = original.get(room.id)
+            const changed = ['name', 'type', 'capacity', 'description'].some((key) => (room[key] ?? '') !== (before[key] ?? ''))
+            const chargesChanged = ['advance', 'deposit', 'fees'].some((key) => (room.moveInCosts?.[key] ?? null) !== (before.moveInCosts?.[key] ?? null))
+            if (changed || chargesChanged) return { ok: false, error: 'Room details changed. Reload the listing before saving.' }
+          }
           const kept = new Set(fields.rooms.map((room) => room.id))
-          if (state.reservations.some((r) => r.listingId === existing.id && live.has(r.roomId) && !kept.has(r.roomId) && ['Pending', 'Approved'].includes(r.status))) {
-            return { ok: false, error: 'A room you removed has a reservation. Reload the listing and close the room instead.' }
+          if (state.reservations.some((r) => r.listingId === existing.id && live.has(r.roomId) && !kept.has(r.roomId))) {
+            return { ok: false, error: 'A room you removed has reservation history. Reload the listing and turn off Taking boarders instead.' }
           }
           rooms = []
           for (const room of fields.rooms) {
@@ -502,12 +529,13 @@ export function DataProvider({ children }) {
               continue
             }
             const taken = room.slotsTaken === before.slotsTaken ? latest.slotsTaken : room.slotsTaken
+            if (taken < heldBeds(state.reservations, existing.id, room.id)) return heldConflict
             if (taken > room.capacity || (before.slotsTaken !== latest.slotsTaken && taken !== latest.slotsTaken)) return conflict
             const rent = room.rent === before.rent ? latest.rent : room.rent
             if (before.rent !== latest.rent && rent !== latest.rent) {
               return { ok: false, error: 'Room rent changed. Reload the listing before editing the price.' }
             }
-            rooms.push({ ...room, slotsTaken: taken, rent, isOpen: room.isOpen === before.isOpen ? latest.isOpen : room.isOpen })
+            rooms.push({ ...room, photos: latest.photos, slotsTaken: taken, rent, isOpen: room.isOpen === before.isOpen ? latest.isOpen : room.isOpen })
           }
         }
         return { ok: true, id: saveListing(actor, { ...fields, rooms }, existing?.id), resubmitted: existing?.approval === 'Rejected' }
@@ -530,6 +558,13 @@ export function DataProvider({ children }) {
       }
       return result
     }
+    const current = state.listings.find((item) => item.id === listing.id)
+    const latest = existing && current?.rooms.find((item) => item.id === existing.id)
+    // The single-room editor retains its opening snapshot while other tabs can approve a stay.
+    if (!current || (existing && JSON.stringify(existing) !== JSON.stringify(latest))) {
+      return { ok: false, error: 'Room details changed. Reload the room before saving.' }
+    }
+    if (existing && fields.slotsTaken < heldBeds(state.reservations, listing.id, existing.id)) return heldConflict
     const room = { ...fields, id: existing?.id ?? newId('r'), photos: photos.map((photo) => photo.src) }
     update(({ listings }) => ({ listings: listings.map((item) => {
       if (item.id !== listing.id) return item
@@ -537,7 +572,7 @@ export function DataProvider({ children }) {
       return { ...item, rooms, ...summarizeRooms(rooms) }
     }) }))
     return { ok: true, roomId: room.id }
-  }, [putMine, reloadPublic, update])
+  }, [putMine, reloadPublic, update, state.listings, state.reservations])
 
   const deleteOwnListing = useCallback(
     async (actor, listing) => {
@@ -550,7 +585,7 @@ export function DataProvider({ children }) {
         return { ok: true }
       }
       const result = await deleteMyListing(listing)
-      if (result.ok || result.status === 404) {
+      if (deletionConfirmed(result)) {
         mutateMine((listings) => listings.filter((item) => item.dbId !== listing.dbId))
         reloadPublic()
         return { ok: true }
@@ -566,6 +601,7 @@ export function DataProvider({ children }) {
   const updateOwnRoom = useCallback(
     async (listing, roomId, changes) => {
       if (!USE_API) {
+        if (changes.slotsTaken < heldBeds(state.reservations, listing.id, roomId)) return heldConflict
         if (changes.coverPhoto) {
           const room = listing.rooms.find((item) => item.id === roomId)
           updateRoom(listing.id, roomId, { photos: [changes.coverPhoto, ...(room?.photos ?? []).slice(1)] })
@@ -587,7 +623,7 @@ export function DataProvider({ children }) {
       }
       return result
     },
-    [updateRoom, mutateMine, putMine, reloadPublic, reloadMine],
+    [updateRoom, mutateMine, putMine, reloadPublic, reloadMine, state.reservations],
   )
 
   const confirmAvailability = useCallback(
@@ -622,7 +658,7 @@ export function DataProvider({ children }) {
         createReservation({ boarder, listing, room, moveIn, message })
         return { ok: true }
       }
-      const result = await requestRoom({ roomId: room.id, moveIn, message })
+      const result = await requestRoom({ roomId: room.id, moveIn, message, ...reservationTerms(room) })
       if (result.ok) putReservation(mutateRequests)(result.reservation)
       else if (result.status === 409) reloadRequests()
       return result
@@ -635,9 +671,12 @@ export function DataProvider({ children }) {
   const changeReservation = useCallback(
     async (actor, reservation, status, note = '') => {
       if (!USE_API) {
+        const current = state.reservations.find((item) => item.id === reservation.id)
+        if (current?.status !== 'Pending') return { ok: false, error: 'This request is no longer pending.' }
         if (status === 'Approved') {
-          const room = state.listings.find((l) => l.id === reservation.listingId)?.rooms.find((r) => r.id === reservation.roomId)
-          if (room && (!room.isOpen || room.slotsTaken >= room.capacity)) return { ok: false, error: 'This room has no free bed.' }
+          const room = state.listings.find((l) => l.id === current.listingId)?.rooms.find((r) => r.id === current.roomId)
+          if (!room) return { ok: false, error: 'The requested room is unavailable. Decline this request and ask for a new one.' }
+          if (!room.isOpen || room.slotsTaken >= room.capacity) return { ok: false, error: 'This room has no free bed.' }
         }
         setReservationStatus(actor, reservation.id, status, note)
         return { ok: true }
@@ -661,7 +700,7 @@ export function DataProvider({ children }) {
       }
       return result
     },
-    [state.listings, setReservationStatus, mutateRequests, mutateIncoming, reloadRequests, reloadMine, reloadPublic, reloadIncoming],
+    [state.listings, state.reservations, setReservationStatus, mutateRequests, mutateIncoming, reloadRequests, reloadMine, reloadPublic, reloadIncoming],
   )
 
   // Saved listings are kept by MySQL id; the heart changes at once and is put back if the
@@ -678,10 +717,15 @@ export function DataProvider({ children }) {
       if (current?.status !== 'Approved' || ['moved_in', 'moved_out'].includes(current.stayStatus)) {
         return { ok: false, error: 'Only an approved reservation awaiting move-in can be cancelled as a no-show.' }
       }
-      update(({ listings, reservations }) => {
+      update(({ listings, reservations, notifications, preferences }) => {
         const r = reservations.find((item) => item.id === current.id)
-        if (r.status !== 'Approved' || ['moved_in', 'moved_out'].includes(r.stayStatus)) return {}
+        if (r?.status !== 'Approved' || ['moved_in', 'moved_out'].includes(r.stayStatus)) return {}
+        const property = listings.find((l) => l.id === r.listingId)?.name ?? 'the boarding house'
         return {
+          notifications: preferences[r.boarderId]?.reservationAlerts === false ? notifications : [
+            notification(r.boarderId, 'Reservation cancelled', `The landlord cancelled your reservation at ${property} before move-in (no-show). Your bed is no longer reserved.`, reservationLink(r.id)),
+            ...notifications,
+          ],
           reservations: reservations.map((item) => item.id !== r.id ? item : { ...item, status: 'Cancelled', stayStatus: null, landlordNote: 'Cancelled by the landlord before move-in (no-show).' }),
           listings: listings.map((l) => {
             const room = l.id === r.listingId && l.rooms.find((item) => item.id === r.roomId)
@@ -695,7 +739,7 @@ export function DataProvider({ children }) {
     const listing = state.listings.find((l) => l.id === reservation.listingId)
     const room = listing?.rooms.find((r) => r.id === reservation.roomId)
     if (!room) return { ok: false, error: 'Room unavailable.' }
-    const held = state.reservations.filter((r) => r.listingId === listing.id && r.roomId === room.id && (r.stayStatus === 'reserved' || r.stayStatus === 'moved_in')).length
+    const held = heldBeds(state.reservations, listing.id, room.id)
     const active = state.reservations.filter((r) => r.stayStatus === 'moved_in')
     if (status === 'moved_in' && (active.some((r) => r.boarderId === reservation.boarderId) ||
         (reservation.stayStatus !== 'reserved' && held >= room.capacity))) return { ok: false, error: 'Check the existing assignments and room capacity.' }
@@ -709,17 +753,47 @@ export function DataProvider({ children }) {
   }, [mutateIncoming, reloadMine, reloadPublic, reloadIncoming, state, update])
 
   const toast = useToast()
+  // The same listing can appear in several places. Lock it before the next
+  // render and share the pending state with every copy of its heart button.
+  const favoriteActions = useRef(new Set())
+  const [pendingFavorites, setPendingFavorites] = useState([])
+  const favoriteOwner = useRef(user?.id)
+  useEffect(() => {
+    favoriteOwner.current = user?.id
+  }, [user?.id])
+
+  const runFavoriteAction = useCallback(async (key, action) => {
+    const pending = favoriteActions.current
+    if (pending.has(key)) return false
+    pending.add(key)
+    setPendingFavorites([...pending])
+    try {
+      return await action()
+    } catch {
+      if (user?.id === favoriteOwner.current) toast('Couldn’t update favorites. Please try again.', 'error')
+      return false
+    } finally {
+      pending.delete(key)
+      setPendingFavorites([...pending])
+    }
+  }, [toast, user])
+
   const toggleSaved = useCallback(
     async (listing, saved) => {
-      mutateFavorites((ids) => (saved ? [listing.dbId, ...ids.filter((id) => id !== listing.dbId)] : ids.filter((id) => id !== listing.dbId)))
       const result = await saveFavorite(listing.dbId, saved)
-      if (result.ok) mutateFavorites(() => result.data)
-      else {
-        reloadFavorites()
-        toast(result.error, 'error')
+      if (user?.id !== favoriteOwner.current) return false // account changed
+      if (!result.ok || !Array.isArray(result.data) || result.data.includes(listing.dbId) !== saved) {
+        toast(result.error || 'Couldn’t update favorites. Please try again.', 'error')
+        return false
       }
+      // Different listings can finish in either order. Only apply this write.
+      mutateFavorites((ids) => {
+        const others = ids.filter((id) => id !== listing.dbId)
+        return saved ? [listing.dbId, ...others] : others
+      })
+      return true
     },
-    [mutateFavorites, reloadFavorites, toast],
+    [mutateFavorites, toast, user],
   )
 
   // Opens the chat about a listing, starting it if needed. Resolves to { ok, id }.
@@ -766,10 +840,12 @@ export function DataProvider({ children }) {
     [sendContactMessage],
   )
 
-  const resetDemoData = useCallback(() => setState(seedState()), [])
+  const resetDemoData = useCallback(() => setState(hydrate({})), [])
 
   const value = useMemo(() => {
-    const { listings, reservations, notifications, reviews, conversations, favorites, recentlyViewed, compare, preferences, activity, contactMessages } = state
+    const { listings, reservations, notifications, conversations, favorites, recentlyViewed, compare, preferences, activity, contactMessages } = state
+    const reviews = USE_API ? [] : state.reviews.filter((review) =>
+      REVIEWS.some((seed) => seed.id === review.id) || hasStayed(reservations, review.userId, review.listingId))
     const userId = user?.id
     // Personal notifications plus ones sent to the whole role (e.g. every admin).
     const myNotificationIds = user ? [user.id, `role:${user.role}`] : []
@@ -789,7 +865,7 @@ export function DataProvider({ children }) {
 
     // With the API each listing carries its rating; the demo counts its own reviews.
     const ratingTotals = {}
-    for (const item of USE_API ? [] : reviews) {
+    for (const item of reviews) {
       const total = (ratingTotals[item.listingId] ??= { sum: 0, count: 0 })
       total.sum += item.rating
       total.count += 1
@@ -808,6 +884,8 @@ export function DataProvider({ children }) {
     const incomingReservations = USE_API ? (incomingApi.data ?? []) : reservations.filter((item) => myListingIds.has(item.listingId))
     // Saved listings: MySQL ids from the API, shown for the listings that are still public.
     const appIdOf = new Map(publicListings.map((listing) => [listing.dbId, listing.id]))
+    const reloadKey = `reload/${userId}`
+    const favoriteKey = (listingId) => `${userId}/${listingId}`
     const myFavorites = USE_API ? (favoritesApi.data ?? []).map((id) => appIdOf.get(id)).filter(Boolean) : (favorites[userId] ?? [])
 
     // Each with its other person, its listing (if still shown), last message and unread count.
@@ -830,13 +908,16 @@ export function DataProvider({ children }) {
 
     // Guests can compare rooms too; their picks are kept under "guest".
     const compareKey = userId ?? 'guest'
-    const myCompare = (compare[compareKey] ?? []).filter((id) => publicListings.some((item) => item.id === id))
+    // Older saved comparisons contain only listing IDs.
+    const myCompare = (compare[compareKey] ?? [])
+      .map((entry) => entry.listingId == null ? { listingId: entry } : entry)
+      .filter(({ listingId }) => publicListings.some((item) => item.id === listingId))
 
     return {
       listings,
       reservations,
       // The demo's reviews (with the API, reviews load per listing: see useListingReviews).
-      reviews: USE_API ? [] : reviews,
+      reviews,
       publicListings,
       // False while the public listings are loading from the API; error if they couldn't.
       listingsReady: publicApi.ready,
@@ -856,21 +937,30 @@ export function DataProvider({ children }) {
       incomingReservations,
       incomingReservationsReady: incomingApi.ready,
       incomingReservationsError: incomingApi.error,
+      reloadIncomingReservations: incomingApi.reload,
       notifications: myNotifications,
       notificationsReady: notificationsApi.ready,
       conversations: myConversations,
       conversationsReady: conversationsApi.ready,
+      conversationsError: conversationsApi.error,
+      reloadConversations: conversationsApi.reload,
+      notificationsError: notificationsApi.error,
+      reloadNotifications: notificationsApi.reload,
       favorites: myFavorites,
+      favoritesReady: favoritesApi.ready && !pendingFavorites.includes(reloadKey),
+      favoritesError: favoritesApi.error,
+      reloadFavorites: () => runFavoriteAction(reloadKey, reloadFavorites),
+      isFavoritePending: (listingId) => pendingFavorites.includes(favoriteKey(listingId)),
       recentlyViewed: recentlyViewed[userId] ?? [],
-      compare: myCompare,
+      compare: myCompare.map((entry) => entry.listingId),
+      comparedRoomIds: Object.fromEntries(myCompare.map(({ listingId, roomId }) => [listingId, roomId])),
       // With the API they're on the account (so emails and notifications can follow them).
       preferences: { ...DEFAULT_PREFERENCES, ...(USE_API ? user?.preferences : preferences[userId]) },
       listingById,
       ownerOf,
       ratingOf,
       reviewsFor: (listingId) => reviews.filter((item) => item.listingId === listingId).sort((a, b) => b.date.localeCompare(a.date)),
-      // Only boarders who stayed (an approved reservation) can review a listing.
-      canReview: (listingId) => reservations.some((item) => item.boarderId === userId && item.listingId === listingId && item.status === 'Approved'),
+      canReview: (listingId) => hasStayed(reservations, userId, listingId),
       counts: {
         notifications: USE_API ? (notificationsApi.data?.unread ?? 0) : myNotifications.filter((item) => !item.read).length,
         pendingReservations: incomingReservations.filter((item) => item.status === 'Pending').length,
@@ -879,14 +969,14 @@ export function DataProvider({ children }) {
       toggleFavorite: (listingId) => {
         if (!USE_API) return toggleFavorite(userId, listingId)
         const listing = publicListings.find((item) => item.id === listingId)
-        if (listing) toggleSaved(listing, !myFavorites.includes(listingId))
+        return listing && runFavoriteAction(favoriteKey(listingId), () => toggleSaved(listing, !myFavorites.includes(listingId)))
       },
       recordView: (listingId) => {
         recordView(compareKey, listingId)
         const listing = USE_API && publicListings.find((item) => item.id === listingId)
         if (listing) countListingView(listing.dbId)
       },
-      toggleCompare: (listingId) => toggleCompare(compareKey, listingId),
+      toggleCompare: (listingId, roomId) => toggleCompare(compareKey, listingId, roomId),
       clearCompare: () => clearCompare(compareKey),
       // { listing, room, moveIn, message }. Resolves to { ok } or { ok: false, error, fields }.
       createReservation: (details) => requestReservation(user, details),
@@ -934,6 +1024,9 @@ export function DataProvider({ children }) {
     incomingApi,
     requestsApi,
     favoritesApi,
+    pendingFavorites,
+    runFavoriteAction,
+    reloadFavorites,
     conversationsApi,
     notificationsApi,
     user,

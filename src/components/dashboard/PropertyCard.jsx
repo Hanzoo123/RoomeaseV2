@@ -14,34 +14,34 @@ export function PropertyCard({ listing, requests, peers }) {
   const live = listing.approval === 'Approved' && !listing.removed
 
   return (
-    <article className="card property-card">
-      <div className="card-body p-3 d-flex flex-column flex-sm-row gap-3">
-        <div className="thumb thumb-lg flex-shrink-0">
-          <div className="ratio" style={{ '--bs-aspect-ratio': '62.5%' }}>
+    <article className="ui-panel property-card tw:wrap-anywhere">
+      <div className="ui-panel-body tw:p-4 tw:flex tw:flex-col tw:sm:flex-row tw:gap-4">
+        <div className="thumb thumb-lg tw:shrink-0">
+          <div className="ui-media">
             <ListingImage listing={listing} kind="house" />
           </div>
         </div>
 
-        <div className="flex-grow-1" style={{ minWidth: 0 }}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <h3 className="fs-6 fw-semibold mb-0">{listing.name}</h3>
+        <div className="tw:grow" style={{ minWidth: 0 }}>
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2">
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+              <h3 className="tw:text-[1rem] tw:font-semibold tw:mb-0">{listing.name}</h3>
               <ListingStatus listing={listing} />
             </div>
-            <p className="small text-body-secondary mb-0">
-              <span className="fw-bold text-body">{rentLabel(listing)}</span> / month · {listing.area}
+            <p className="ui-small tw:text-muted tw:mb-0">
+              <span className="tw:font-bold tw:text-ink">{rentLabel(listing)}</span> / month · {listing.area}
             </p>
           </div>
 
           {live && listing.totalRooms > 0 && (
-            <div className="mt-3">
-              <div className="d-flex justify-content-between small mb-1">
+            <div className="tw:mt-4">
+              <div className="tw:flex tw:flex-wrap tw:gap-1 tw:justify-between ui-small tw:mb-1">
                 <span>
-                  <strong>{taken}</strong> of {listing.totalRooms} rooms taken
+                  <strong>{taken}</strong> of {listing.totalRooms} rooms with no open beds
                 </span>
-                <span className="text-body-secondary">{listing.availableSlots} {listing.availableSlots === 1 ? 'bed' : 'beds'} free</span>
+                <span className="tw:text-muted">{listing.availableSlots} {listing.availableSlots === 1 ? 'bed' : 'beds'} free</span>
               </div>
-              <div className="occupancy-bar" role="progressbar" aria-label={`${listing.name} occupancy`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+              <div className="occupancy-bar" role="progressbar" aria-label={`${listing.name} with no open beds`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                 <span style={{ width: `${percent}%` }} />
               </div>
             </div>
@@ -56,7 +56,7 @@ export function PropertyCard({ listing, requests, peers }) {
                 <strong>{requests.length}</strong> {requests.length === 1 ? 'request' : 'requests'}
               </span>
               {waiting > 0 && (
-                <Link to="/landlord/reservations" className="fw-medium">
+                <Link to="/landlord/reservations" className="tw:font-medium">
                   {waiting} waiting on you
                 </Link>
               )}
@@ -67,7 +67,7 @@ export function PropertyCard({ listing, requests, peers }) {
             <p className="property-check" data-tone={check.tone}>
               <span>{check.text}</span>
               {check.action && (
-                <Link to={check.action.to} className="fw-medium">
+                <Link to={check.action.to} className="tw:font-medium">
                   {check.action.label}
                 </Link>
               )}
@@ -75,14 +75,14 @@ export function PropertyCard({ listing, requests, peers }) {
           )}
         </div>
 
-        <div className="d-flex flex-sm-column justify-content-end gap-3 small fw-medium flex-shrink-0">
+        <div className="tw:flex tw:sm:flex-col tw:justify-end tw:gap-4 ui-small tw:font-medium tw:shrink-0">
           {!listing.removed && (
-            <Link to={`/landlord/listings/${listing.id}/edit`} className="d-inline-flex align-items-center gap-1 text-reset-link">
+            <Link to={`/landlord/listings/${listing.id}/edit`} className="tw:inline-flex tw:items-center tw:gap-1 text-reset-link">
               <SquarePen size={16} aria-hidden="true" />
               Edit
             </Link>
           )}
-          <Link to={`/landlord/listings/${listing.id}`} className="d-inline-flex align-items-center gap-1 text-reset-link">
+          <Link to={`/landlord/listings/${listing.id}`} className="tw:inline-flex tw:items-center tw:gap-1 text-reset-link">
             <Eye size={16} aria-hidden="true" />
             View
           </Link>

@@ -34,31 +34,29 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
   ORDER BY COALESCE(b.submitted_at, b.created_at) $order")->fetchAll();
 ?>
   <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper">
+  <div class="app-main directory">
     <!-- Content Header (Page header) -->
-    <div class="content-header">
+    <div class="app-content-header">
       <div class="container-fluid">
         <h1 class="m-0">Listings</h1>
+        <p class="text-muted mb-0 mt-1">Review submissions and manage published boarding houses.</p>
       </div><!-- /.container-fluid -->
     </div>
-    <!-- /.content-header -->
+    <!-- /.app-content-header -->
 
     <!-- Main content -->
-    <div class="content">
+    <div class="app-content">
       <div class="container-fluid">
         <div class="row">
           <div class="col-lg-12">
 
-            <div class="card">
-              <div class="card-header bg-olive">
-                <h3 class="card-title"><?php echo e($filters[$status][0]); ?> listings</h3>
-              </div>
-              <div class="card-header p-2">
-                <ul class="nav nav-pills">
+            <div class="card directory-card">
+              <div class="card-header directory-tabs">
+                <ul class="nav">
                   <?php foreach ($filters as $key => [$label]): ?>
                   <li class="nav-item">
-                    <a class="nav-link <?php echo $key === $status ? 'active bg-olive' : ''; ?>" href="dashboard.php?page=listings&status=<?php echo $key; ?>">
-                      <?php echo e($label); ?> <span class="badge badge-light"><?php echo (int) $tabCounts[$key]; ?></span>
+                    <a class="nav-link <?php echo $key === $status ? 'active' : ''; ?>" href="dashboard.php?page=listings&status=<?php echo $key; ?>">
+                      <?php echo e($label); ?> <span class="badge text-bg-light"><?php echo (int) $tabCounts[$key]; ?></span>
                     </a>
                   </li>
                   <?php endforeach; ?>
@@ -66,23 +64,23 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
               </div>
               <!-- /.card-header -->
               <div class="card-body">
-                <table id="example1" class="table table-bordered table-striped">
+                <table id="example1" class="table table-hover">
                   <thead>
                   <tr>
                     <th data-priority="1">Boarding house</th>
                     <th>Landlord</th>
                     <th>Area</th>
-                    <th>Monthly rent</th>
-                    <th>Rooms open</th>
+                    <th data-priority="4">Monthly rent</th>
+                    <th data-priority="5">Rooms open</th>
                     <th>Submitted</th>
-                    <th>Status</th>
+                    <th data-priority="3">Status</th>
                     <th class="no-export" data-priority="2">Action</th>
                   </tr>
                   </thead>
                   <tbody>
                     <?php foreach ($listings as $b): $state = listing_status($b); ?>
                   <tr>
-                    <td><a href="dashboard.php?page=view_listing&id=<?php echo (int) $b['boarding_house_id']; ?>"><?php echo e($b['name']); ?></a></td>
+                    <td><a class="directory-house" href="dashboard.php?page=view_listing&id=<?php echo (int) $b['boarding_house_id']; ?>"><?php echo e($b['name']); ?></a></td>
                     <td><?php echo e(full_name($b)); ?></td>
                     <td><?php echo e($b['area']); ?></td>
                     <td data-order="<?php echo (float) $b['rent_min']; ?>">
@@ -98,9 +96,14 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
                         <br><small class="text-muted"><?php echo e($b['removal_reason']); ?></small>
                       <?php endif; ?>
                     </td>
-                    <td class="text-nowrap">
-                      <a class="btn bg-olive btn-sm mb-1" href="dashboard.php?page=view_listing&id=<?php echo (int) $b['boarding_house_id']; ?>"><i class="fas fa-eye"></i> View</a>
-                      <?php echo listing_buttons($b); ?>
+                    <td>
+                      <div class="directory-actions dropdown">
+                        <a class="btn directory-view" href="dashboard.php?page=view_listing&amp;id=<?php echo (int) $b['boarding_house_id']; ?>" aria-label="View <?php echo e($b['name']); ?>">View</a>
+                        <button class="btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($b['name']); ?>"><i class="fas fa-ellipsis-h"></i></button>
+                        <div class="dropdown-menu dropdown-menu-end">
+                          <?php echo listing_buttons($b); ?>
+                        </div>
+                      </div>
                     </td>
                   </tr>
                   <?php endforeach;?>
@@ -118,5 +121,5 @@ $listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
     </div>
     <!-- /.content -->
   </div>
-  <!-- /.content-wrapper -->
+  <!-- /.app-main -->
 <?php listing_reason_modals(); ?>

@@ -1,0 +1,86 @@
+/* Only the React bundle uses this entry. The PHP admin serves separate assets. */
+@layer theme, base, vendor, components, app, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) source(none) prefix(tw);
+@import "./styles/base.css" layer(base);
+@import "./styles/controls.css" layer(components);
+@import "./styles/widgets.css" layer(components);
+@import "./styles/surfaces.css";
+@import "./index.css" layer(app);
+@import "./styles/site.css" layer(app);
+@import "./styles/site-pages.css" layer(app);
+@import "./styles/app.css" layer(app);
+@import "./styles/workspace.css" layer(app);
+@import "./styles/appearance.css" layer(app);
+@source "./**/*.{js,jsx}";
+@source "../index.html";
+
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 576px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 992px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1400px;
+  --shadow-sm: 0 2px 4px #0001;
+  --shadow: 0 8px 16px #0002;
+  --shadow-lg: 0 16px 48px #0003;
+}
+
+/* Resolve colors on the element so nested role and dark themes still inherit. */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-action: var(--ui-link-color);
+  --color-line: var(--line);
+  --color-page: var(--page);
+  --color-surface: var(--ui-body-bg);
+  --color-success: var(--ui-success-text-emphasis);
+  --color-danger: var(--ui-form-invalid-border-color);
+  --color-warning: var(--rating-ink);
+}
+
+@utility gutter-* {
+  --gutter: --spacing(--value(integer));
+}
+
+@layer components {
+  .ui-wrap, .ui-fluid { @apply tw:w-full tw:mx-auto tw:px-3; }
+  .ui-wrap { @apply tw:sm:max-w-[540px] tw:md:max-w-[720px] tw:lg:max-w-[960px] tw:xl:max-w-[1140px] tw:2xl:max-w-[1320px]; }
+
+  /* Flexible columns use responsive width utilities. Keep gutters inside the
+     columns so percentages add up to a full row, even when the row wraps. */
+  .ui-grid {
+    @apply tw:flex tw:flex-wrap;
+    --gutter: initial;
+    --gx: var(--gutter, 1.5rem);
+    --gy: var(--gutter, 0px);
+    margin-inline: calc(-.5 * var(--gx));
+    margin-top: calc(-1 * var(--gy));
+  }
+  .ui-grid > * {
+    @apply tw:w-full tw:max-w-full tw:shrink-0;
+    padding-inline: calc(.5 * var(--gx));
+    margin-top: var(--gy);
+  }
+
+  .ui-page-title { font-size: var(--ui-page-size); letter-spacing: -.025em; }
+  .ui-card-title { font-size: var(--ui-card-size); font-weight: 650; line-height: 1.3; }
+  .ui-price {
+    font-size: var(--ui-price-size);
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-media { @apply tw:relative tw:w-full tw:aspect-[8/5]; }
+  .ui-wide { @apply tw:aspect-video; }
+  .ui-media > * { @apply tw:absolute tw:inset-0 tw:size-full; }
+  .ui-media > img { @apply tw:object-cover; }
+  .ui-skip:not(:focus):not(:focus-within) { @apply tw:sr-only; }
+  .ui-link-muted { @apply tw:text-muted tw:hover:text-ink; }
+  .ui-link-danger { @apply tw:text-danger; }
+}

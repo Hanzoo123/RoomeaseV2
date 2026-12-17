@@ -69,8 +69,8 @@ export default function Login() {
 
   return (
     <AuthShell role={role}>
-      <h2 className="h3 fw-bold tracking-tight mb-1">Welcome back</h2>
-      <p className="small text-body-secondary mb-4">Sign in to your RoomEase account.</p>
+      <h2 className="ui-title-3 tw:font-bold tracking-tight tw:mb-1">Welcome back</h2>
+      <p className="ui-small tw:text-muted tw:mb-6">Sign in to your RoomEase account.</p>
 
       <RoleTabs
         role={role}
@@ -80,7 +80,7 @@ export default function Login() {
         }}
       />
 
-      <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3 mt-4">
+      <form onSubmit={handleSubmit} noValidate className="tw:flex tw:flex-col tw:gap-4 tw:mt-6">
         <IconField
           id="email"
           label="Email address"
@@ -103,61 +103,61 @@ export default function Login() {
           trailing={passwordToggle}
         />
 
-        <div className="d-flex align-items-center justify-content-between small">
-          <div className="form-check mb-0">
-            <input id="remember" type="checkbox" className="form-check-input" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-            <label htmlFor="remember" className="form-check-label">
+        <div className="tw:flex tw:items-center tw:justify-between ui-small">
+          <div className="ui-check tw:mb-0">
+            <input id="remember" type="checkbox" className="ui-checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+            <label htmlFor="remember" className="ui-check-label">
               Remember me
             </label>
           </div>
-          <Link to="/forgot-password" state={{ role, email: email.trim() }} className="small fw-medium text-decoration-none">
+          <Link to="/forgot-password" state={{ role, email: email.trim() }} className="ui-small tw:font-medium tw:no-underline">
             Forgot password?
           </Link>
         </div>
 
         {error && (
-          <div role="alert" className="alert alert-danger d-flex align-items-start gap-2 small py-2 px-3 mb-0">
-            <CircleAlert size={16} className="flex-shrink-0 mt-1" aria-hidden="true" />
+          <div role="alert" className="ui-notice ui-notice-danger tw:flex tw:items-start tw:gap-2 ui-small tw:py-2 tw:px-4 tw:mb-0">
+            <CircleAlert size={16} className="tw:shrink-0 tw:mt-1" aria-hidden="true" />
             {error}
           </div>
         )}
 
-        <button type="submit" className="btn btn-primary w-100" style={{ height: '2.75rem' }} disabled={busy}>
+        <button type="submit" className="ui-button ui-button-primary tw:w-full" style={{ height: '2.75rem' }} disabled={busy}>
           Sign in as {ROLE_META[role].label}
         </button>
       </form>
 
       <GoogleButton role={role} remember={remember} next={location.state?.from} />
 
-      <p className="small text-body-secondary text-center mt-4 mb-0">
+      <p className="ui-small tw:text-muted tw:text-center tw:mt-6 tw:mb-0">
         New to RoomEase?{' '}
-        <Link to="/signup" state={{ role, from: location.state?.from }} className="fw-semibold text-decoration-none">
+        <Link to="/signup" state={{ role, from: location.state?.from }} className="tw:font-semibold tw:no-underline">
           Create an account
         </Link>
       </p>
-      <p className="small text-center mt-2 mb-0">
-        <a href={ADMIN_PANEL_URL} className="link-secondary">
+      <p className="ui-small tw:text-center tw:mt-2 tw:mb-0">
+        <a href={ADMIN_PANEL_URL} className="ui-link-muted">
           Admin or super admin? Sign in to the admin panel
         </a>
       </p>
 
       {import.meta.env.DEV && (
-        <div className="dashed-box bg-body rounded-3 p-3 mt-4">
-          <p className="text-xs fw-semibold text-uppercase text-body-secondary mb-3" style={{ letterSpacing: '0.05em' }}>
+        <div className="dashed-box tw:bg-surface tw:rounded-xl tw:p-4 tw:mt-6">
+          <p className="text-xs tw:font-semibold tw:uppercase tw:text-muted tw:mb-4" style={{ letterSpacing: '0.05em' }}>
             Demo accounts
           </p>
-          <ul className="list-unstyled d-flex flex-column gap-3 mb-0">
+          <ul className="tw:list-none tw:pl-0 tw:flex tw:flex-col tw:gap-4 tw:mb-0">
             {DEMO_USERS.filter((account) => account.demo).map((account) => (
-              <li key={account.id} className="d-flex align-items-center justify-content-between gap-3 small">
+              <li key={account.id} className="tw:flex tw:items-center tw:justify-between tw:gap-4 ui-small">
                 <div style={{ minWidth: 0 }}>
-                  <p className="fw-medium mb-0">
-                    {account.name} <span className="text-body-secondary">· {ROLE_META[account.role].label}</span>
+                  <p className="tw:font-medium tw:mb-0">
+                    {account.name} <span className="tw:text-muted">· {ROLE_META[account.role].label}</span>
                   </p>
-                  <p className="text-xs text-body-secondary text-truncate mb-0">
+                  <p className="text-xs tw:text-muted tw:truncate tw:mb-0">
                     {account.email} / {demoPassword(account)}
                   </p>
                 </div>
-                <button type="button" onClick={() => fillDemo(account)} className="btn btn-sm btn-outline-secondary flex-shrink-0">
+                <button type="button" onClick={() => fillDemo(account)} className="ui-button ui-button-small ui-button-secondary tw:shrink-0">
                   Use
                 </button>
               </li>

@@ -10,7 +10,8 @@ try {
   $pdo->exec("SET time_zone = '+08:00'");
 } catch (PDOException $e) {
   error_log('RoomEase API: ' . $e->getMessage());
-  fail(503, 'The database is not reachable. Is WAMP running, and was database/roomease.sql imported?');
+  header('Retry-After: 300');
+  fail(503, 'RoomEase is temporarily unavailable. Please try again in a few minutes.');
 }
 
 function db()
@@ -41,8 +42,7 @@ function audit($action, $targetType, $targetId, $targetLabel, $detail = null, $a
 }
 
 // A notification about reservations (a new request, an answer, a cancellation): only for
-// people with Settings > Notifications > "Reservation updates" on. Call it outside a
-// transaction (reading the settings can create their table, which ends a transaction).
+// people with Settings > Notifications > "Reservation updates" on.
 function notify_about_reservation($userId, $title, $body, $link)
 {
   if (user_preferences(db(), $userId)['reservation_alerts']) notify($userId, $title, $body, $link);

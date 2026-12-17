@@ -35,24 +35,24 @@ export function RuleChips({ listing, limit = 4, className = '' }) {
 export function MoveInCost({ room, detailed = false, showRoomName = false, className = '' }) {
   const total = formatMoveInAmount(moveInTotal(room))
   const heading = (
-    <span className="move-in d-flex align-items-center gap-2">
+    <span className="move-in tw:flex tw:items-center tw:gap-2">
       <Wallet size={detailed ? 15 : 13} aria-hidden="true" />
       <span>
         Due at move-in <strong>{total}</strong>
       </span>
     </span>
   )
-  if (!detailed || !room) return <p className={`mb-0 ${className}`}>{heading}</p>
+  if (!detailed || !room) return <p className={`tw:mb-0 ${className}`}>{heading}</p>
 
   return (
-    <div className={`border rounded-3 px-3 py-2 small ${className}`}>
-      {showRoomName && <p className="fw-semibold mb-1">{room.name}</p>}
+    <div className={`tw:border tw:rounded-xl tw:px-4 tw:py-2 ui-small ${className}`}>
+      {showRoomName && <p className="tw:font-semibold tw:mb-1">{room.name}</p>}
       {heading}
-      <dl className="d-grid gap-1 mt-2 mb-0 text-body-secondary">
+      <dl className="tw:grid tw:gap-1 tw:mt-2 tw:mb-0 tw:text-muted">
         {MOVE_IN_COST_FIELDS.map(({ key, label }) => (
-          <div className="d-flex justify-content-between flex-wrap gap-1" key={key}>
-            <dt className="fw-normal">{label}</dt>
-            <dd className="mb-0 fw-medium">{formatMoveInAmount(room.moveInCosts?.[key])}</dd>
+          <div className="tw:flex tw:justify-between tw:flex-wrap tw:gap-1" key={key}>
+            <dt className="tw:font-normal">{label}</dt>
+            <dd className="tw:mb-0 tw:font-medium">{formatMoveInAmount(room.moveInCosts?.[key])}</dd>
           </div>
         ))}
       </dl>

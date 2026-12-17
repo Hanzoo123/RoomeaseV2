@@ -67,18 +67,18 @@ export default function Signup() {
 
   return (
     <AuthShell role={role}>
-      <h2 className="h3 fw-bold tracking-tight mb-1">Create your account</h2>
-      <p className="small text-body-secondary mb-4">It takes less than a minute.</p>
+      <h2 className="ui-title-3 tw:font-bold tracking-tight tw:mb-1">Create your account</h2>
+      <p className="ui-small tw:text-muted tw:mb-6">Choose how you’ll use RoomEase.</p>
 
       <RoleTabs role={role} onChange={setRole} label="I am a" />
-      <p className="text-xs text-body-secondary mt-2 mb-0">{role === 'boarder' ? 'Looking for a room to rent.' : 'Renting out rooms in a boarding house.'}</p>
+      <p className="text-xs tw:text-muted tw:mt-2 tw:mb-0">{role === 'boarder' ? 'Looking for a room to rent.' : 'Renting out rooms in a boarding house.'}</p>
 
-      <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3 mt-3">
+      <form onSubmit={handleSubmit} noValidate className="tw:flex tw:flex-col tw:gap-4 tw:mt-4">
         <IconField id="name" label="Full name" icon={User} autoComplete="name" placeholder="Juan Dela Cruz" value={form.name} onChange={set('name')} error={errors.name} />
         <IconField id="email" label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={set('email')} error={errors.email} />
         <IconField id="phone" label="Mobile number" icon={Phone} type="tel" autoComplete="tel" placeholder="0917 123 4567" value={form.phone} onChange={set('phone')} error={errors.phone} />
-        <div className="row g-3">
-          <div className="col-sm-6">
+        <div className="ui-grid tw:gutter-4">
+          <div className="tw:sm:w-1/2">
             <IconField
               id="password"
               label="Password"
@@ -93,15 +93,15 @@ export default function Signup() {
               trailing={passwordToggle}
             />
           </div>
-          <div className="col-sm-6">
+          <div className="tw:sm:w-1/2">
             <IconField id="confirm" label="Confirm password" icon={Lock} type={passwordType} autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
           </div>
         </div>
         <PasswordChecklist password={form.password} id="password-rules" />
 
-        <div className="form-check small mb-0">
-          <input id="agree" type="checkbox" className="form-check-input" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-          <label htmlFor="agree" className="form-check-label">
+        <div className="ui-check ui-small tw:mb-0">
+          <input id="agree" type="checkbox" className="ui-checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+          <label htmlFor="agree" className="ui-check-label">
             I agree to the RoomEase{' '}
             <Link to="/terms" target="_blank" rel="noopener">
               Terms & Conditions
@@ -116,16 +116,16 @@ export default function Signup() {
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        <button type="submit" className="btn btn-primary w-100" style={{ height: '2.75rem' }} disabled={busy}>
+        <button type="submit" className="ui-button ui-button-primary tw:w-full" style={{ height: '2.75rem' }} disabled={busy}>
           Create {ROLE_META[role].label} account
         </button>
       </form>
 
       <GoogleButton role={role} next={location.state?.from} />
 
-      <p className="small text-body-secondary text-center mt-4 mb-0">
+      <p className="ui-small tw:text-muted tw:text-center tw:mt-6 tw:mb-0">
         Already have an account?{' '}
-        <Link to="/login" state={{ role, from: location.state?.from }} className="fw-semibold text-decoration-none">
+        <Link to="/login" state={{ role, from: location.state?.from }} className="tw:font-semibold tw:no-underline">
           Sign in
         </Link>
       </p>

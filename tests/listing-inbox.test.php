@@ -16,6 +16,7 @@ $room = $listing['rooms'][0]['id'];
 $pdo->prepare("UPDATE boarding_houses SET moderation_status = 'approved' WHERE boarding_house_id = ?")->execute([$id]);
 $form['originalRents'] = [$room => 3500];
 $form['originalOccupancy'] = [$room => 0];
+$form['originalRoomDetails'] = [$room => $listing['rooms'][0]['detailsRevision']];
 $form['rooms'][0]['id'] = $room;
 $owner->request('PATCH', "/landlord/rooms/$room", ['isOpen' => false]);
 $form['description'] = 'Updated description';
@@ -23,7 +24,8 @@ $owner->request('PUT', "/landlord/listings/$id", $form, 409); // Older bundle wi
 $form['originalOpen'] = [$room => true];
 $saved = $owner->request('PUT', "/landlord/listings/$id", $form)['listing'];
 check(!$saved['rooms'][0]['isOpen'] && $saved['description'] === $form['description'], 'Unrelated edit reopened a closed room');
-$request = ['roomId' => $room, 'moveIn' => (new DateTimeImmutable('tomorrow', new DateTimeZone('Asia/Manila')))->format('Y-m-d')];
+$request = ['roomId' => $room, 'moveIn' => (new DateTimeImmutable('tomorrow', new DateTimeZone('Asia/Manila')))->format('Y-m-d'),
+  'expectedRent' => 3500, 'expectedMoveInCosts' => $listing['rooms'][0]['moveInCosts']];
 $guest->request('POST', '/reservations', $request, 409);
 $form['originalOpen'][$room] = false;
 $owner->request('PUT', "/landlord/listings/$id", $form);

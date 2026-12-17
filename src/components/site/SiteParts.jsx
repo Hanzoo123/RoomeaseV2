@@ -6,16 +6,6 @@ import { useBannerParallax } from '../../hooks/useMotion'
 // A photo from public/images, e.g. photo('pages/about-header') or photo('room-types/single-room').
 export const photo = (name) => publicUrl(`images/${name}.webp`)
 
-// The faint grid of dots the template scatters behind headings and photos.
-export function Dots({ className = '', style }) {
-  return <span className={`dots ${className}`} style={style} aria-hidden="true" />
-}
-
-export function Eyebrow({ children, className = '' }) {
-  return <span className={`eyebrow ${className}`}>{children}</span>
-}
-
-// Small spaced capitals with an arrow ("See all rooms →").
 export function ArrowLink({ to, state, children, className = '', ...rest }) {
   return (
     <Link viewTransition to={to} state={state} className={`arrow-link ${className}`} {...rest}>
@@ -49,15 +39,15 @@ export function BannerPhoto({ image, dayNight = false }) {
   )
 }
 
-// Photo banner at the top of an inner page: breadcrumb, serif title with one accent word, lede.
+// Photo banner at the top of an inner page: breadcrumb, title with italic emphasis, lede.
 export function PageBanner({ current, title, accent, lede, image, dayNight = false, children }) {
   const banner = useBannerParallax()
   return (
     <header ref={banner} className="site-banner">
       <BannerPhoto image={image} dayNight={dayNight} />
-      <div className="container body">
+      <div className="ui-wrap body">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <Link viewTransition to="/">Homepage</Link>
+          <Link viewTransition to="/">Home</Link>
           <ChevronRight size={14} aria-hidden="true" />
           <span className="current" aria-current="page">
             {current}
@@ -65,7 +55,7 @@ export function PageBanner({ current, title, accent, lede, image, dayNight = fal
         </nav>
         <h1>
           {title}
-          {accent && <> <span>{accent}</span></>}
+          {accent && <> <em>{accent}</em></>}
         </h1>
         {lede && <p className="lede">{lede}</p>}
         {children}
@@ -73,5 +63,3 @@ export function PageBanner({ current, title, accent, lede, image, dayNight = fal
     </header>
   )
 }
-
-export { CountUp } from '../ui/CountUp'

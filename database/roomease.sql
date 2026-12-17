@@ -26,6 +26,7 @@ USE roomease;
 -- Foreign key checks off, so the tables can be dropped in any order.
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS user_appearance;
 DROP TABLE IF EXISTS user_preferences;
 DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS notifications;
@@ -40,6 +41,7 @@ DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS remember_tokens;
 DROP TABLE IF EXISTS password_resets;
 DROP TABLE IF EXISTS room_stays;
+DROP TABLE IF EXISTS reservation_terms;
 DROP TABLE IF EXISTS reservations;
 DROP TABLE IF EXISTS favorites;
 DROP TABLE IF EXISTS images;
@@ -388,6 +390,17 @@ CREATE TABLE reservations (
 
 
 -- =========================================================
+-- Request-time quotes. Existing installations can run just this CREATE statement.
+-- No row means the original quote was never recorded.
+CREATE TABLE IF NOT EXISTS reservation_terms (
+    reservation_id INT PRIMARY KEY,
+    monthly_rent DECIMAL(10,2) NOT NULL,
+    move_in_advance DECIMAL(8,2) DEFAULT NULL,
+    move_in_deposit DECIMAL(8,2) DEFAULT NULL,
+    move_in_fees DECIMAL(8,2) DEFAULT NULL,
+    FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Bed holds and confirmed arrivals/departures
 CREATE TABLE room_stays (
     reservation_id INT PRIMARY KEY,
@@ -626,6 +639,17 @@ CREATE TABLE user_preferences (
     updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_prefs_user FOREIGN KEY (user_id)
         REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE user_appearance (
+    user_id INT NOT NULL PRIMARY KEY,
+    themeMode VARCHAR(16) NOT NULL DEFAULT 'system',
+    colorTheme VARCHAR(16) NOT NULL DEFAULT 'blue',
+    fontSize VARCHAR(16) NOT NULL DEFAULT 'default',
+    density VARCHAR(16) NOT NULL DEFAULT 'comfortable',
+    sidebar VARCHAR(16) NOT NULL DEFAULT 'expanded',
+    motion VARCHAR(16) NOT NULL DEFAULT 'on',
+    CONSTRAINT fk_appearance_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE contact_messages (

@@ -19,31 +19,31 @@ function initials(name) {
 function Summary({ reviews, rating }) {
   const counts = [5, 4, 3, 2, 1].map((star) => ({ star, count: reviews.filter((item) => item.rating === star).length }))
   return (
-    <div className="row g-4 align-items-center">
-      <div className="col-sm-4 text-center text-sm-start">
-        <p className="display-5 fw-bold mb-0 lh-1">{rating.count ? rating.average.toFixed(1) : '–'}</p>
-        <Stars value={rating.average} size={18} className="my-2" />
-        <p className="small text-body-secondary mb-0">
+    <div className="ui-grid tw:gutter-6 tw:items-center">
+      <div className="tw:sm:w-1/3 tw:text-center tw:sm:text-start">
+        <p className="ui-display tw:font-bold tw:mb-0 tw:leading-none">{rating.count ? rating.average.toFixed(1) : '–'}</p>
+        <Stars value={rating.average} size={18} className="tw:my-2" />
+        <p className="ui-small tw:text-muted tw:mb-0">
           {rating.count} {rating.count === 1 ? 'review' : 'reviews'}
         </p>
       </div>
-      <div className="col-sm-8">
+      <div className="tw:sm:w-2/3">
         {counts.map(({ star, count }) => (
-          <div key={star} className="d-flex align-items-center gap-2 small mb-1">
-            <span className="text-body-secondary" style={{ width: '1.75rem' }}>
+          <div key={star} className="tw:flex tw:items-center tw:gap-2 ui-small tw:mb-1">
+            <span className="tw:text-muted" style={{ width: '1.75rem' }}>
               {star}★
             </span>
             <div
-              className="progress rating-bar flex-grow-1"
+              className="ui-meter rating-bar tw:grow"
               role="progressbar"
               aria-label={`${star} star reviews`}
               aria-valuenow={count}
               aria-valuemin={0}
               aria-valuemax={rating.count}
             >
-              <div className="progress-bar" style={{ width: `${rating.count ? (count / rating.count) * 100 : 0}%` }} />
+              <div className="ui-meter-fill" style={{ width: `${rating.count ? (count / rating.count) * 100 : 0}%` }} />
             </div>
-            <span className="text-body-secondary text-end" style={{ width: '1.5rem' }}>
+            <span className="tw:text-muted tw:text-end" style={{ width: '1.5rem' }}>
               {count}
             </span>
           </div>
@@ -74,8 +74,8 @@ function ReviewForm({ listing, existing, onSave, onDone }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="border rounded-4 p-3 p-sm-4 d-flex flex-column gap-3">
-      <p className="fw-semibold mb-0">{existing ? 'Edit your review' : 'Rate your stay'}</p>
+    <form onSubmit={handleSubmit} noValidate className="tw:border tw:rounded-2xl tw:p-4 tw:sm:p-6 tw:flex tw:flex-col tw:gap-4">
+      <p className="tw:font-semibold tw:mb-0">{existing ? 'Edit your review' : 'Rate your stay'}</p>
       <StarInput value={rating} onChange={setRating} name={`rating-${listing.id}`} />
       <TextArea
         id={`review-${listing.id}`}
@@ -86,13 +86,13 @@ function ReviewForm({ listing, existing, onSave, onDone }) {
         onChange={(event) => setComment(event.target.value)}
       />
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="d-flex gap-2 justify-content-end">
+      <div className="tw:flex tw:gap-2 tw:justify-end">
         {onDone && existing && (
-          <button type="button" className="btn btn-outline-secondary" onClick={onDone}>
+          <button type="button" className="ui-button ui-button-secondary" onClick={onDone}>
             Cancel
           </button>
         )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="ui-button ui-button-primary" disabled={busy}>
           {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Star size={16} aria-hidden="true" />}
           {existing ? 'Save review' : 'Post review'}
         </button>
@@ -108,7 +108,7 @@ function ReplyForm({ review, onReply, onDone }) {
 
   return (
     <form
-      className="mt-2 d-flex flex-column gap-2"
+      className="tw:mt-2 tw:flex tw:flex-col tw:gap-2"
       onSubmit={async (event) => {
         event.preventDefault()
         setBusy(true)
@@ -119,23 +119,23 @@ function ReplyForm({ review, onReply, onDone }) {
         onDone()
       }}
     >
-      <label htmlFor={`reply-${review.id}`} className="visually-hidden">
+      <label htmlFor={`reply-${review.id}`} className="tw:sr-only">
         Reply to {review.name}
       </label>
       <textarea
         id={`reply-${review.id}`}
-        className="form-control"
+        className="ui-field"
         rows={2}
         maxLength={400}
         placeholder="Thank the boarder or respond to their feedback"
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      <div className="d-flex gap-2 justify-content-end">
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onDone}>
+      <div className="tw:flex tw:gap-2 tw:justify-end">
+        <button type="button" className="ui-button ui-button-small ui-button-secondary" onClick={onDone}>
           Cancel
         </button>
-        <button type="submit" className="btn btn-sm btn-primary" disabled={busy}>
+        <button type="submit" className="ui-button ui-button-small ui-button-primary" disabled={busy}>
           {busy && <LoaderCircle size={14} className="spin" aria-hidden="true" />}
           Save reply
         </button>
@@ -150,44 +150,44 @@ function ReviewItem({ review, landlordMode, ownerName, onEdit, onDelete, onReply
   const isMine = review.mine
 
   return (
-    <li className="py-3 border-top">
-      <div className="d-flex gap-3">
+    <li className="tw:py-4 tw:border-t">
+      <div className="tw:flex tw:gap-4">
         <span className="avatar avatar-soft">{initials(review.name)}</span>
-        <div className="flex-grow-1" style={{ minWidth: 0 }}>
-          <div className="d-flex flex-wrap align-items-center column-gap-2">
-            <span className="fw-semibold small">{review.name}</span>
-            {isMine && <span className="badge bg-primary-subtle text-primary-emphasis">You</span>}
-            <span className="text-xs text-body-secondary">· {timeAgo(review.date)}</span>
+        <div className="tw:grow" style={{ minWidth: 0 }}>
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2">
+            <span className="tw:font-semibold ui-small">{review.name}</span>
+            {isMine && <span className="ui-tag ui-tint-primary ui-ink-primary">You</span>}
+            <span className="text-xs tw:text-muted">· {timeAgo(review.date)}</span>
           </div>
-          <Stars value={review.rating} size={13} className="mt-1" />
-          <p className="small mt-2 mb-0" style={{ lineHeight: 1.65 }}>
+          <Stars value={review.rating} size={13} className="tw:mt-1" />
+          <p className="ui-small tw:mt-2 tw:mb-0" style={{ lineHeight: 1.65 }}>
             {review.comment}
           </p>
 
           {review.reply && !replying && (
-            <div className="review-reply rounded-3 px-3 py-2 mt-2 small">
-              <span className="fw-semibold">{ownerName}</span> <span className="text-xs text-body-secondary">· Landlord reply</span>
-              <p className="mb-0 mt-1">{review.reply.text}</p>
+            <div className="review-reply tw:rounded-xl tw:px-4 tw:py-2 tw:mt-2 ui-small">
+              <span className="tw:font-semibold">{ownerName}</span> <span className="text-xs tw:text-muted">· Landlord reply</span>
+              <p className="tw:mb-0 tw:mt-1">{review.reply.text}</p>
             </div>
           )}
           {replying && <ReplyForm review={review} onReply={onReply} onDone={() => setReplying(false)} />}
 
-          <div className="d-flex gap-3 mt-2">
+          <div className="tw:flex tw:gap-4 tw:mt-2">
             {landlordMode && !replying && (
-              <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => setReplying(true)}>
+              <button type="button" className="ui-button ui-button-link ui-button-small tw:p-0 tw:no-underline" onClick={() => setReplying(true)}>
                 <MessageSquareReply size={14} aria-hidden="true" />
                 {review.reply ? 'Edit reply' : 'Reply'}
               </button>
             )}
             {isMine && (
               <>
-                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={onEdit}>
+                {onEdit && <button type="button" className="ui-button ui-button-link ui-button-small tw:p-0 tw:no-underline" onClick={onEdit}>
                   <Pencil size={14} aria-hidden="true" />
                   Edit
-                </button>
+                </button>}
                 <button
                   type="button"
-                  className="btn btn-link btn-sm p-0 link-danger text-decoration-none"
+                  className="ui-button ui-button-link ui-button-small tw:p-0 ui-link-danger tw:no-underline"
                   onClick={async () => {
                     const result = await onDelete(review)
                     toast(result.ok ? 'Your review was deleted.' : result.error, result.ok ? 'info' : 'error')
@@ -218,38 +218,38 @@ export default function ReviewsSection({ listing, landlordMode = false }) {
   const ownerName = ownerOf(listing).name
 
   return (
-    <section className="card" id="reviews">
-      <div className="card-body p-4">
-        <h2 className="h5 fw-semibold mb-4">Ratings & reviews</h2>
+    <section className="ui-panel" id="reviews">
+      <div className="ui-panel-body tw:p-6">
+        <h2 className="ui-title-5 tw:font-semibold tw:mb-6"><Star aria-hidden="true" /> Ratings & reviews</h2>
         {loading ? (
-          <div className="placeholder-glow" aria-busy="true" aria-label="Loading reviews">
-            <span className="placeholder col-12 rounded-3" style={{ height: '7rem' }} />
+          <div className="ui-skeleton-group" aria-busy="true" aria-label="Loading reviews">
+            <span className="ui-skeleton tw:w-full tw:rounded-xl" style={{ height: '7rem' }} />
           </div>
         ) : error ? (
-          <p className="small text-body-secondary mb-0">{error}</p>
+          <p className="ui-small tw:text-muted tw:mb-0">{error}</p>
         ) : (
           <>
             <Summary reviews={reviews} rating={rating} />
 
             {!landlordMode && (
-              <div className="mt-4">
+              <div className="tw:mt-6">
                 {eligible && (!mine || editing) && <ReviewForm key={mine?.id ?? 'new'} listing={listing} existing={mine} onSave={save} onDone={mine ? () => setEditing(false) : undefined} />}
-                {!eligible && <p className="small text-body-secondary bg-page rounded-3 px-3 py-2 mb-0">Only boarders who have stayed here (an approved reservation) can leave a review.</p>}
+                {!eligible && <p className="ui-small tw:text-muted bg-page tw:rounded-xl tw:px-4 tw:py-2 tw:mb-0">Boarders can review this place once the landlord records their move-in.</p>}
               </div>
             )}
 
             {reviews.length > 0 ? (
-              <ul className="list-unstyled mt-4 mb-0">
+              <ul className="tw:list-none tw:pl-0 tw:mt-6 tw:mb-0">
                 {visible.map((review) => (
-                  <ReviewItem key={review.id} review={review} landlordMode={landlordMode} ownerName={ownerName} onEdit={() => setEditing(true)} onDelete={remove} onReply={reply} />
+                  <ReviewItem key={review.id} review={review} landlordMode={landlordMode} ownerName={ownerName} onEdit={eligible ? () => setEditing(true) : undefined} onDelete={remove} onReply={reply} />
                 ))}
               </ul>
             ) : (
-              <p className="small text-body-secondary mt-4 mb-0">No reviews yet.</p>
+              <p className="ui-small tw:text-muted tw:mt-6 tw:mb-0">No reviews yet.</p>
             )}
 
             {reviews.length > 4 && (
-              <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={() => setShowAll((value) => !value)}>
+              <button type="button" className="ui-button ui-button-secondary tw:w-full tw:mt-2" onClick={() => setShowAll((value) => !value)}>
                 {showAll ? 'Show fewer reviews' : `Show all ${reviews.length} reviews`}
               </button>
             )}

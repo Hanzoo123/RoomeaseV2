@@ -1,0 +1,2 @@
+/* Keep Leaflet lazy-loaded and allow RoomEase map themes to override it. */
+@import "leaflet/dist/leaflet.css" layer(vendor);

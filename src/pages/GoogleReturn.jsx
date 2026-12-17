@@ -15,7 +15,7 @@ const safeNext = (path) => (path && path.startsWith('/') && !path.startsWith('//
 
 function Finishing() {
   return (
-    <div className="d-flex align-items-center justify-content-center gap-2 text-body-secondary py-5" aria-busy="true">
+    <div className="tw:flex tw:items-center tw:justify-center tw:gap-2 tw:text-muted tw:py-12" aria-busy="true">
       <LoaderCircle size={20} className="spin" aria-hidden="true" />
       Signing you in…
     </div>
@@ -89,11 +89,11 @@ function OneMoreStep({ initialRole, next }) {
 
   return (
     <AuthShell role={role}>
-      <h2 className="h3 fw-bold tracking-tight mb-1">One more step</h2>
+      <h2 className="ui-title-3 tw:font-bold tracking-tight tw:mb-1">One more step</h2>
       {expired ? (
         <>
-          <p className="small text-body-secondary mb-4">{expired}</p>
-          <Link to="/login" className="btn btn-primary w-100">
+          <p className="ui-small tw:text-muted tw:mb-6">{expired}</p>
+          <Link to="/login" className="ui-button ui-button-primary tw:w-full">
             Back to sign in
           </Link>
         </>
@@ -101,12 +101,12 @@ function OneMoreStep({ initialRole, next }) {
         <Finishing />
       ) : (
         <>
-          <p className="small text-body-secondary mb-4">
-            You’re signing up with Google as <strong className="text-body">{pending.name}</strong> ({pending.email}).
+          <p className="ui-small tw:text-muted tw:mb-6">
+            You’re signing up with Google as <strong className="tw:text-ink">{pending.name}</strong> ({pending.email}).
           </p>
           <RoleTabs role={role} onChange={setRole} label="I am a" />
-          <p className="text-xs text-body-secondary mt-2 mb-0">{role === 'boarder' ? 'Looking for a room to rent.' : 'Renting out rooms in a boarding house.'}</p>
-          <form onSubmit={handleSubmit} noValidate className="d-flex flex-column gap-3 mt-3">
+          <p className="text-xs tw:text-muted tw:mt-2 tw:mb-0">{role === 'boarder' ? 'Looking for a room to rent.' : 'Renting out rooms in a boarding house.'}</p>
+          <form onSubmit={handleSubmit} noValidate className="tw:flex tw:flex-col tw:gap-4 tw:mt-4">
             <IconField
               id="phone"
               label="Mobile number"
@@ -121,9 +121,9 @@ function OneMoreStep({ initialRole, next }) {
               }}
               error={errors.phone}
             />
-            <div className="form-check small mb-0">
-              <input id="agree" type="checkbox" className="form-check-input" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-              <label htmlFor="agree" className="form-check-label">
+            <div className="ui-check ui-small tw:mb-0">
+              <input id="agree" type="checkbox" className="ui-checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+              <label htmlFor="agree" className="ui-check-label">
                 I agree to the RoomEase{' '}
                 <Link to="/terms" target="_blank" rel="noopener">
                   Terms & Conditions
@@ -136,7 +136,7 @@ function OneMoreStep({ initialRole, next }) {
               </label>
             </div>
             {error && <Notice tone="error">{error}</Notice>}
-            <button type="submit" className="btn btn-primary w-100" style={{ height: '2.75rem' }} disabled={busy}>
+            <button type="submit" className="ui-button ui-button-primary tw:w-full" style={{ height: '2.75rem' }} disabled={busy}>
               {busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
               Create {ROLE_META[role].label} account
             </button>

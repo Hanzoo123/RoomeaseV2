@@ -1,0 +1,285 @@
+@layer app {
+/* Shared by the house and its individual room pages. */
+.detail-actions, .detail-actions > div, .detail-meta, .detail-meta > *,
+.room-details-back, .room-details-nav a, .room-details h2, .room-status,
+.room-tools, .room-tools label, .picked-rooms, .directory-description > div,
+.directory-meta, .directory-meta button, .bed-availability, .ask-costs {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.detail-actions, .directory-meta, .bed-availability { justify-content: space-between; }
+.detail-actions { margin-bottom: 1.1rem; }
+.detail-actions > div, .room-details svg { flex-shrink: 0; }
+.detail-actions button { min-height: 40px; }
+.detail-actions .fav-btn { width: 40px; }
+.room-details-back {
+  min-width: 0;
+  font-weight: 600;
+  font-size: .9rem;
+  color: var(--ui-secondary-color);
+  text-decoration: none;
+}
+.room-details-back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-details-back:hover { color: var(--listing-link); }
+.room-details .room-details-title {
+  font: 750 clamp(1.8rem, 3.5vw, 2.75rem)/1.15 var(--f-body);
+  letter-spacing: -.045em;
+  color: var(--ink);
+  margin-bottom: .85rem;
+}
+.detail-meta {
+  flex-wrap: wrap;
+  gap: .65rem 1.35rem;
+  color: var(--ui-secondary-color);
+  font-size: .9rem;
+}
+.detail-meta a { color: inherit; text-decoration: none; }
+.detail-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.detail-meta > :not(.room-status) > svg,
+.room-details :is(h2, dt) > svg, .ask-costs { color: var(--listing-link); }
+.room-status {
+  width: fit-content;
+  background: var(--ui-secondary-bg);
+  color: var(--ui-secondary-color);
+  padding: .28rem .65rem;
+  font-size: .8rem;
+  border-radius: 2rem;
+  font-weight: 600;
+  gap: .3rem;
+}
+.room-status[data-open="true"] {
+  color: var(--ui-success-text-emphasis);
+  background: var(--ui-success-bg-subtle);
+}
+.room-details-nav a {
+  position: relative;
+  min-height: 48px;
+  border: 0;
+  padding: .75rem 0;
+}
+.room-details-nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--listing-link);
+  transform: scaleX(0);
+}
+.room-details-nav a:is(:hover, [aria-current])::after { transform: scaleX(1); }
+.room-details-stat dt { font-size: .825rem; font-weight: 500; color: var(--ui-secondary-color); }
+.room-details-stat dt svg { display: block; margin-bottom: .65rem; }
+.room-details-stat-value { margin-bottom: 0; font-weight: 700; letter-spacing: -.025em; }
+.room-details h2 > svg { width: 1.25rem; }
+.room-details .room-details-section p { line-height: 1.7; }
+.listing-site .room-details .room-details-booking-card { box-shadow: 0 8px 32px rgb(17 48 97 / 7%); }
+.room-details-booking-card h2:focus:not(:focus-visible) { outline: none; }
+.room-details .ui-button { white-space: normal; }
+.room-details-booking, .room-details-booking-card form > div { min-width: 0; }
+.booking-quote {
+  background: var(--listing-tint);
+  border-radius: .875rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+}
+.booking-quote .ui-price { font-size: 1.5rem; }
+.booking-quote .cost-lines { margin: .5rem 0; }
+.booking-quote .cost-lines > div { padding: .25rem 0; font-size: .875rem; }
+.booking-quote .cost-lines > div:last-child { margin-top: .5rem; padding-top: .75rem; }
+.booking-quote .cost-lines > div:last-child dd { font-size: 1rem; }
+.booking-quote > a { font-weight: 600; text-underline-offset: 3px; }
+.mobile-reservation-bar .ui-price { font-size: 1rem; }
+.mobile-reservation-bar p { min-width: 0; overflow-wrap: anywhere; }
+.mobile-reservation-bar p > span:last-child {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-details-utilities li > span { line-height: 1.65; }
+
+/* Directory filters and room list */
+.room-tools {
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-bottom: 1rem;
+  font-size: .875rem;
+}
+.room-tools label { position: relative; min-height: 44px; max-width: 100%; cursor: pointer; }
+.room-tools input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+.room-tools label:last-child { margin-left: auto; }
+.directory-row {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--site-surface);
+  padding: 0 1rem;
+}
+.directory-row[data-selected="true"] { background: var(--listing-tint); border-color: var(--listing-link); }
+.directory-main {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: .85rem;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 1rem 0;
+}
+.directory-main > img, .directory-icon {
+  width: clamp(4rem, 6vw, 5rem);
+  aspect-ratio: 1;
+  border-radius: .85rem;
+  object-fit: cover;
+}
+.directory-icon { display: grid; place-items: center; background: rgb(var(--listing-link-rgb) / 9%); color: var(--listing-link); }
+.directory-description { overflow-wrap: anywhere; }
+.directory-description > div { flex-wrap: wrap; margin-bottom: .25rem; }
+.directory-description small, .directory-rent, .directory-meta {
+  font-size: .85rem;
+  color: var(--ui-secondary-color);
+}
+.directory-description small span { margin-inline: .2rem; }
+.directory-rent { text-align: right; }
+.directory-rent strong { display: block; font-size: 1.125rem; letter-spacing: -.025em; color: var(--ink); }
+.directory-main > svg { color: var(--listing-link); }
+.directory-meta { border-top: 1px solid var(--line); min-height: 48px; }
+.directory-meta button, .ask-costs {
+  padding: .4rem 0;
+  min-height: 44px;
+  font-size: .875rem;
+  color: var(--listing-link);
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+}
+.directory-meta button:disabled { opacity: .5; }
+.directory-meta button:enabled:hover, .ask-costs:hover { text-decoration: underline; }
+.picked-rooms {
+  position: sticky;
+  z-index: 3;
+  top: var(--listing-sticky-offset);
+  margin-bottom: 1rem;
+  font-size: .875rem;
+  font-weight: 600;
+  padding: .6rem .5rem .6rem .875rem;
+  background: var(--listing-tint);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+}
+.picked-rooms span { margin-right: auto; }
+.picked-rooms .ui-button { min-height: 40px; }
+body:has(.room-comparison[open]) { overflow: hidden; }
+.room-comparison {
+  width: min(95vw, 49rem);
+  max-width: none;
+  max-height: 90dvh;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  padding: 0;
+  color: var(--ink);
+  background: var(--site-surface);
+  box-shadow: 0 24px 72px rgb(9 22 48 / 24%);
+}
+.room-comparison::backdrop { background: rgb(9 22 48 / 55%); }
+.room-comparison header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+}
+.room-comparison h2 { font-size: 1.3rem; margin: 0; }
+.room-comparison .icon-btn { width: 42px; height: 42px; color: inherit; background: var(--listing-tint); border-radius: 50%; border: 0; }
+.comparison-scroll { overflow: auto; max-height: 60dvh; overscroll-behavior: contain; }
+.room-comparison table { width: 100%; font-size: .875rem; }
+.room-comparison :is(th, td) {
+  min-width: 9.5rem;
+  padding: .85rem 1rem;
+  border-block: 1px solid var(--line);
+  background: var(--site-surface);
+  overflow-wrap: anywhere;
+}
+.room-comparison th:first-child { position: sticky; left: 0; min-width: 7rem; font-weight: 600; }
+.room-comparison thead th { position: sticky; top: 0; z-index: 1; background: var(--listing-tint); }
+.room-comparison thead th:first-child { z-index: 2; }
+.room-comparison a { font-weight: 600; }
+.room-comparison p { color: var(--ui-secondary-color); font-size: .825rem; padding: 1.25rem; margin: 0; }
+
+.cost-lines { margin: 1rem 0 .5rem; font-variant-numeric: tabular-nums; }
+.cost-lines > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .65rem 0;
+  font-size: .925rem;
+}
+.cost-lines dt { color: var(--ui-secondary-color); font-weight: 500; }
+.cost-lines dd { margin-bottom: 0; }
+.cost-lines > div:last-child { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: 1rem; font-size: 1rem; }
+.cost-lines > div:last-child > * { font-weight: 700; color: var(--ink); }
+.bed-availability { flex-wrap: wrap; font-size: .925rem; margin: 1rem 0 .25rem; }
+.bed-availability svg { margin-left: .4rem; color: var(--ui-secondary-color); }
+.bed-availability svg[data-open="true"] { color: var(--ui-success-text-emphasis); }
+
+@media (hover: hover) {
+  .directory-row:has(.directory-main:hover) { border-color: var(--listing-link); box-shadow: 0 6px 20px rgb(17 48 97 / 9%); }
+  .directory-main:hover > svg { transform: translateX(3px); }
+}
+@media (max-width: 991.98px) {
+  .room-details-booking { order: 1; }
+  .room-details-booking-card { scroll-margin-bottom: 5rem; }
+  .room-details-booking-card :is(input, textarea, select, button, a) {
+    scroll-margin-block: calc(var(--listing-sticky-offset) + 1rem) 5rem;
+  }
+  .listing-site .mobile-reservation-bar .ui-button-primary { max-width: 56%; white-space: normal; }
+}
+@media (max-width: 575.98px) {
+  .room-details-back, .detail-meta { font-size: .8rem; }
+  .detail-actions .ui-button-small { padding-inline: .625rem; font-size: .8rem; }
+  .detail-meta { gap: .5rem .875rem; }
+  .room-details-nav { justify-content: space-between; gap: .125rem; }
+  .room-details-nav a { flex-direction: column; gap: .25rem; font-size: clamp(.7rem, 3.1vw, .8rem); }
+  .room-details-facts { gap: .5rem; }
+  .room-details-stat dt svg { display: inline; margin: 0 .3rem 0 0; width: 17px; }
+  .room-tools { gap: .5rem; }
+  .room-tools label:has(select) { flex: 1 1 10.5rem; }
+  .room-tools label:last-child { margin-left: 0; }
+  .directory-row { padding-inline: .75rem; }
+  .directory-main { grid-template-columns: auto minmax(0, 1fr) auto; gap: .3rem .65rem; }
+  .directory-main > :first-child { grid-row: span 2; }
+  .directory-main > svg { grid-column: 3; grid-row: 1 / 3; }
+  .directory-description > div { gap: .3rem; }
+  .directory-rent { text-align: left; }
+  .directory-rent strong { display: inline; font-size: 1rem; }
+  .directory-meta, .directory-meta button { font-size: .78rem; }
+  .picked-rooms, .picked-rooms .ui-button { font-size: .8rem; gap: .25rem; padding: .4rem; }
+  .room-comparison :is(th, td) { padding: .75rem .5rem; min-width: 7.5rem; }
+  .room-comparison th:first-child { min-width: 5.5rem; }
+  .room-comparison table { font-size: .79rem; }
+  .room-comparison .room-status { font-size: .74rem; padding: .2rem .35rem; }
+}
+@media (max-width: 359.98px) {
+  .listing-site .mobile-reservation-bar .ui-button-primary { font-size: .85rem; padding-inline: .625rem; }
+  .mobile-reservation-bar .ui-button svg { display: none; }
+  .detail-actions .ui-button-small svg { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-details-nav a::after, .directory-main > svg { transition: transform .24s ease; }
+  .directory-row { transition: border-color .2s, background-color .2s, box-shadow .2s; }
+  .room-details-header, .picked-rooms, .directory-row,
+  .room-comparison[open] { animation: details-enter .32s cubic-bezier(.2,.75,.2,1) backwards; }
+  .directory-row:nth-child(2) { animation-delay: 40ms; }
+  .directory-row:nth-child(3) { animation-delay: 80ms; }
+  .room-comparison::backdrop { animation: comparison-fade .22s ease; }
+  .listing-gallery .gallery-opener.ui-media > :is(img, svg) { animation: photo-arrive .35s ease-out; }
+}
+@keyframes details-enter { from { transform: translateY(9px); opacity: .25; } }
+@keyframes comparison-fade { from { opacity: 0; } }
+@keyframes photo-arrive { from { scale: 1.025; opacity: .65; } }
+}

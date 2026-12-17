@@ -5,8 +5,8 @@ export const STATUS_ORDER = ['Approved', 'Pending', 'Declined', 'Cancelled']
 
 // Fixed status colors (never reused for other series). Always shown with labels.
 export const STATUS_COLORS = {
-  light: { Approved: '#0284c7', Pending: '#7dd3fc', Declined: '#075985', Cancelled: '#a8a29e' },
-  dark: { Approved: '#38bdf8', Pending: '#7dd3fc', Declined: '#0369a1', Cancelled: '#a8a29e' },
+  light: { Approved: '#5266d8', Pending: '#e89641', Declined: '#ba546b', Cancelled: '#949aab' },
+  dark: { Approved: '#92a6ff', Pending: '#ffb961', Declined: '#ee8ca2', Cancelled: '#a8b1c1' },
 }
 
 const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'short' })
@@ -19,18 +19,36 @@ export function lastMonths(count = 6) {
   })
 }
 
-export function landlordAnalytics({ listings, reservations, reviews }) {
-  const months = lastMonths(6)
-  const perMonth = Object.fromEntries(STATUS_ORDER.map((status) => [status, months.map(() => 0)]))
-  for (const reservation of reservations) {
-    const index = months.findIndex((month) => reservation.date.startsWith(month.key))
-    if (index >= 0) perMonth[reservation.status][index] += 1
-  }
+function lastDays(count) {
+  const today = new Date()
+  return Array.from({ length: count }, (_, i) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - count + 1 + i)
+    return { key: date.toLocaleDateString('en-CA'), label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
+  })
+}
 
+export function requestSeries(requests, range) {
+  const daily = range === '30D'
+  const periods = daily ? lastDays(30) : lastMonths(range === '6M' ? 6 : 12)
+  const series = periods.map((period) => ({
+    ...period, count: 0, statuses: Object.fromEntries(STATUS_ORDER.map((status) => [status, 0])),
+  }))
+  const byPeriod = new Map(series.map((point) => [point.key, point]))
+  for (const request of requests) {
+    const point = byPeriod.get(request.date.slice(0, daily ? 10 : 7))
+    if (!point) continue
+    point.count += 1
+    if (STATUS_ORDER.includes(request.status)) point.statuses[request.status] += 1
+  }
+  return series
+}
+
+export function landlordAnalytics({ listings, reservations, reviews }) {
   const statusTotals = Object.fromEntries(STATUS_ORDER.map((status) => [status, reservations.filter((item) => item.status === status).length]))
   const decided = statusTotals.Approved + statusTotals.Declined
   const totalRooms = listings.reduce((sum, listing) => sum + listing.totalRooms, 0)
-  const occupiedRooms = listings.reduce((sum, listing) => sum + (listing.totalRooms - listing.availableRooms), 0)
+  // A room with no open beds may be full or closed. It need not have an occupant.
+  const unavailableRooms = listings.reduce((sum, listing) => sum + (listing.totalRooms - listing.availableRooms), 0)
   const listingIds = new Set(listings.map((listing) => listing.id))
   const myReviews = reviews.filter((item) => listingIds.has(item.listingId))
   // With the API each listing carries its rating ({ average, count }); the demo counts reviews.
@@ -49,7 +67,7 @@ export function landlordAnalytics({ listings, reservations, reviews }) {
     const declined = requests.filter((item) => item.status === 'Declined').length
     return {
       listing,
-      occupancy: listing.totalRooms ? Math.round(((listing.totalRooms - listing.availableRooms) / listing.totalRooms) * 100) : 0,
+      unavailablePercent: listing.totalRooms ? Math.round(((listing.totalRooms - listing.availableRooms) / listing.totalRooms) * 100) : 0,
       views: listing.views,
       requests: requests.length,
       approvalRate: approved + declined ? Math.round((approved / (approved + declined)) * 100) : null,
@@ -59,13 +77,11 @@ export function landlordAnalytics({ listings, reservations, reviews }) {
   })
 
   return {
-    months,
-    perMonth,
     statusTotals,
     perListing,
     kpis: {
-      occupancy: totalRooms ? Math.round((occupiedRooms / totalRooms) * 100) : 0,
-      occupiedRooms,
+      unavailablePercent: totalRooms ? Math.round((unavailableRooms / totalRooms) * 100) : 0,
+      unavailableRooms,
       totalRooms,
       approvalRate: decided ? Math.round((statusTotals.Approved / decided) * 100) : 0,
       averageRating: reviewCount ? ratings.reduce((sum, rating) => sum + rating.average * rating.count, 0) / reviewCount : 0,

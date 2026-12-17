@@ -141,14 +141,14 @@ $signins->execute([current_admin_id()]);
 $signins = $signins->fetchAll();
 ?>
 <!-- Content Wrapper. Contains page content -->
-<div class="content-wrapper">
-  <div class="content-header">
+<div class="app-main">
+  <div class="app-content-header">
     <div class="container-fluid">
       <h1 class="m-0">My Profile</h1>
     </div>
   </div>
   <!-- Main content -->
-  <div class="content">
+  <div class="app-content">
     <div class="container-fluid">
       <?php if ($_SESSION['must_change_password']): ?>
       <div class="callout callout-warning">
@@ -163,14 +163,14 @@ $signins = $signins->fetchAll();
               <h3 class="card-title">Profile Photo</h3>
             </div>
             <div class="card-body d-flex align-items-center flex-wrap">
-              <span id="avatar-preview" class="mr-4 mb-2"><?php echo avatar_html($me, 'avatar-xl'); ?></span>
+              <span id="avatar-preview" class="me-4 mb-2"><?php echo avatar_html($me, 'avatar-xl'); ?></span>
               <div class="mb-2">
                 <form action="" method="post" id="avatar-form" class="mb-2">
                   <?php echo csrf_field(); ?>
                   <input type="hidden" name="form" value="avatar">
                   <input type="hidden" name="photo" id="avatar-data" value="">
                   <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" class="d-none">
-                  <button type="button" class="btn btn-default btn-sm" id="avatar-pick"><i class="fas fa-camera"></i> Choose a photo</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="avatar-pick"><i class="fas fa-camera"></i> Choose a photo</button>
                   <button type="submit" class="btn bg-olive btn-sm" id="avatar-save" disabled>Save photo</button>
                 </form>
                 <?php if (avatar_url($me['avatar_path'])): ?>
@@ -193,34 +193,34 @@ $signins = $signins->fetchAll();
               <input type="hidden" name="form" value="details">
               <div class="card-body">
                 <div class="row">
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label>Username</label>
                     <input type="text" class="form-control form-control-sm" value="<?php echo e($me['username']); ?>" disabled>
                   </div>
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label>Role</label>
                     <input type="text" class="form-control form-control-sm" value="<?php echo e(role_label($me['role'])); ?>" disabled>
                   </div>
                 </div>
                 <div class="row">
-                  <div class="col-md-4 form-group">
+                  <div class="col-md-4 mb-3">
                     <label for="firstname">First Name <span class="text-danger">*</span></label>
                     <input type="text" class="form-control form-control-sm" id="firstname" name="firstname" value="<?php echo e($f['first_name']); ?>" required maxlength="100">
                   </div>
-                  <div class="col-md-4 form-group">
+                  <div class="col-md-4 mb-3">
                     <label for="middlename">Middle Name</label>
                     <input type="text" class="form-control form-control-sm" id="middlename" name="middlename" value="<?php echo e($f['middle_name']); ?>" maxlength="100">
                   </div>
-                  <div class="col-md-4 form-group">
+                  <div class="col-md-4 mb-3">
                     <label for="lastname">Last Name <span class="text-danger">*</span></label>
                     <input type="text" class="form-control form-control-sm" id="lastname" name="lastname" value="<?php echo e($f['last_name']); ?>" required maxlength="100">
                   </div>
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                   <label for="profile-email">Email address <span class="text-danger">*</span></label>
                   <input type="email" class="form-control form-control-sm" id="profile-email" name="email" value="<?php echo e($f['email']); ?>" required maxlength="150">
                 </div>
-                <div class="form-group mb-0">
+                <div class="mb-0">
                   <label for="phone">Mobile number</label>
                   <input type="tel" class="form-control form-control-sm" id="phone" name="phone" value="<?php echo e($f['phone_number']); ?>" placeholder="09171234567">
                 </div>
@@ -240,16 +240,16 @@ $signins = $signins->fetchAll();
               <?php echo csrf_field(); ?>
               <input type="hidden" name="form" value="password">
               <div class="card-body">
-                <div class="form-group">
+                <div class="mb-3">
                   <label for="current_password">Current Password <span class="text-danger">*</span></label>
                   <input type="password" class="form-control form-control-sm" id="current_password" name="current_password" required autocomplete="current-password">
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                   <label for="new_password">New Password <span class="text-danger">*</span></label>
                   <input type="password" class="form-control form-control-sm" id="new_password" name="new_password" required minlength="8" autocomplete="new-password">
                   <small class="text-muted">8 or more characters with an uppercase letter, a lowercase letter, a number and a symbol.</small>
                 </div>
-                <div class="form-group mb-0">
+                <div class="mb-0">
                   <label for="confirm_password">Confirm New Password <span class="text-danger">*</span></label>
                   <input type="password" class="form-control form-control-sm" id="confirm_password" name="confirm_password" required autocomplete="new-password">
                 </div>
@@ -272,7 +272,7 @@ $signins = $signins->fetchAll();
               <ul class="list-group list-group-flush">
                 <?php foreach ($signins as $row): ?>
                 <li class="list-group-item">
-                  <i class="fas fa-sign-in-alt text-muted mr-1"></i>
+                  <i class="fas fa-sign-in-alt text-muted me-1"></i>
                   <b><?php echo e(nice_date($row['created_at'], true)); ?></b>
                   <small class="text-muted">· <?php echo e(browser_label($row['user_agent'])); ?> · <?php echo e($row['ip_address'] ?: 'unknown address'); ?></small>
                 </li>

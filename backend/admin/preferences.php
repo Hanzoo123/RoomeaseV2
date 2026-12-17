@@ -2,7 +2,8 @@
 // Small JSON endpoint behind the Appearance panel and the notification bell: saves the
 // signed-in admin's theme and colour, and marks notifications as read. Same checks as
 // the pages: a signed-in admin and the CSRF token.
-require_once 'includes/bootstrap.php';
+const ADMIN_JSON_RESPONSE = true;
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once 'includes/preferences.php';
 header('Content-Type: application/json');
 

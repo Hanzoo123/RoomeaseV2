@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CircleCheck, LoaderCircle, MessageCircle, TriangleAlert } from 'lucide-react'
 import { dayCount, whenText } from '../../data/insights'
-import { formatDate } from '../../data/mockData'
+import { formatDate, formatPeso } from '../../data/mockData'
 import { useToast } from '../../context/ToastContext'
 
 const initials = (name) =>
@@ -18,26 +17,24 @@ function waitTone(days) {
   return days >= 1 ? 'warn' : 'wait'
 }
 
-function RequestRow({ item, onReview, onApprove }) {
+function RequestRow({ item, onReview, onApprove, approvingId }) {
   const { reservation, listing, waited, moveInIn, slotsLeft } = item
   const toast = useToast()
-  const [busy, setBusy] = useState(false)
+  const busy = approvingId === reservation.id
   const full = slotsLeft === 0
 
   async function approve() {
-    setBusy(true)
-    const result = await onApprove(reservation)
-    setBusy(false)
+    const result = await onApprove(reservation).catch(() => null)
     toast(result?.ok ? `Approved ${reservation.boarder}’s request. They’ve been notified.` : (result?.error ?? 'That didn’t save. Please try again.'), result?.ok ? 'success' : 'error')
   }
 
   return (
     <li className="queue-item">
-      <span className="avatar avatar-soft flex-shrink-0" aria-hidden="true">
+      <span className="avatar avatar-soft tw:shrink-0" aria-hidden="true">
         {initials(reservation.boarder)}
       </span>
-      <div className="queue-main">
-        <div className="d-flex flex-wrap align-items-center gap-2">
+      <div className="queue-main tw:wrap-anywhere">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
           <p className="queue-title">{reservation.boarder}</p>
           <span className="tone-chip" data-tone={waitTone(waited)}>
             {waited <= 0 ? 'Asked today' : `Waiting ${dayCount(waited)}`}
@@ -55,17 +52,18 @@ function RequestRow({ item, onReview, onApprove }) {
               {moveInIn !== null && ` (${whenText(reservation.moveIn)})`}
             </span>
           )}
+          {reservation.rent != null && <span>{formatPeso(reservation.rent)} / month</span>}
           {slotsLeft !== null && (
-            <span className={full ? 'text-danger-emphasis fw-medium' : undefined}>{full ? 'No free beds left here' : `${slotsLeft} ${slotsLeft === 1 ? 'bed' : 'beds'} free here`}</span>
+            <span className={full ? 'ui-ink-danger tw:font-medium' : undefined}>{full ? 'No open beds in this room' : `${slotsLeft} ${slotsLeft === 1 ? 'bed' : 'beds'} open in this room`}</span>
           )}
         </p>
       </div>
-      <div className="queue-actions">
-        <button type="button" className="btn btn-sm btn-primary" onClick={approve} disabled={busy || full} title={full ? 'Free a bed first, or decline the request.' : undefined}>
+      <div className="queue-actions tw:flex-wrap">
+        <button type="button" className="ui-button tw:min-h-11 ui-button-primary" onClick={approve} disabled={approvingId != null || full} aria-busy={busy} title={full ? 'Free a bed first, or decline the request.' : undefined}>
           {busy && <LoaderCircle size={14} className="spin" aria-hidden="true" />}
-          Approve
+          {busy ? 'Approving…' : 'Approve'}
         </button>
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onReview(reservation.id)}>
+        <button type="button" className="ui-button tw:min-h-11 ui-button-secondary" disabled={busy} onClick={() => onReview(reservation.id)}>
           Review
         </button>
       </div>
@@ -78,11 +76,11 @@ function ChatRow({ item }) {
   const last = conversation.lastMessage?.text
   return (
     <li className="queue-item">
-      <span className="avatar avatar-soft flex-shrink-0" aria-hidden="true">
+      <span className="avatar avatar-soft tw:shrink-0" aria-hidden="true">
         <MessageCircle size={16} />
       </span>
-      <div className="queue-main">
-        <div className="d-flex flex-wrap align-items-center gap-2">
+      <div className="queue-main tw:wrap-anywhere">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
           <p className="queue-title">{conversation.otherName}</p>
           <span className="tone-chip" data-tone="info">
             {conversation.unread === 1 ? 'New message' : `${conversation.unread} new messages`}
@@ -91,8 +89,8 @@ function ChatRow({ item }) {
         {conversation.listing?.name && <p className="queue-sub">About {conversation.listing.name}</p>}
         {last && <p className="queue-quote">“{last.length > 110 ? `${last.slice(0, 110).trimEnd()}…` : last}”</p>}
       </div>
-      <div className="queue-actions">
-        <Link to={`/landlord/messages/${conversation.id}`} className="btn btn-sm btn-primary">
+      <div className="queue-actions tw:flex-wrap">
+        <Link to={`/landlord/messages/${conversation.id}`} className="ui-button tw:min-h-11 ui-button-primary">
           Reply
         </Link>
       </div>
@@ -104,11 +102,11 @@ function SentBackRow({ item }) {
   const { listing } = item
   return (
     <li className="queue-item">
-      <span className="avatar avatar-soft flex-shrink-0" aria-hidden="true">
+      <span className="avatar avatar-soft tw:shrink-0" aria-hidden="true">
         <TriangleAlert size={16} />
       </span>
-      <div className="queue-main">
-        <div className="d-flex flex-wrap align-items-center gap-2">
+      <div className="queue-main tw:wrap-anywhere">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
           <p className="queue-title">{listing.name}</p>
           <span className="tone-chip" data-tone="bad">
             Sent back
@@ -116,8 +114,8 @@ function SentBackRow({ item }) {
         </div>
         <p className="queue-quote">{listing.rejectionReason ? `“${listing.rejectionReason}”` : 'An admin asked for changes before it can go live.'}</p>
       </div>
-      <div className="queue-actions">
-        <Link to={`/landlord/listings/${listing.id}/edit`} className="btn btn-sm btn-primary">
+      <div className="queue-actions tw:flex-wrap">
+        <Link to={`/landlord/listings/${listing.id}/edit`} className="ui-button tw:min-h-11 ui-button-primary">
           Fix listing
         </Link>
       </div>
@@ -126,16 +124,15 @@ function SentBackRow({ item }) {
 }
 
 // Everything only the landlord can move forward, oldest request first (see landlordQueue).
-export function NeedsYou({ items, onReview, onApprove, limit = 5 }) {
+export function NeedsYou({ items, onReview, onApprove, approvingId, limit = 5 }) {
   if (!items.length) {
     return (
-      <div className="step-card" data-tone="good">
-        <span className="tone-chip">All caught up</span>
-        <h3 className="step-title d-flex align-items-center gap-2">
-          <CircleCheck size={20} aria-hidden="true" />
-          No requests or messages are waiting for you.
-        </h3>
-        <p className="step-detail">New requests will appear here, oldest first.</p>
+      <div className="overview-panel lo-clear">
+        <span><CircleCheck size={22} aria-hidden="true" /></span>
+        <div>
+          <strong>All caught up</strong>
+          <p>No pending requests, unread messages or listings to fix.</p>
+        </div>
       </div>
     )
   }
@@ -144,11 +141,11 @@ export function NeedsYou({ items, onReview, onApprove, limit = 5 }) {
     <>
       <ul className="queue">
         {shown.map((item) =>
-          item.kind === 'request' ? <RequestRow key={item.key} item={item} onReview={onReview} onApprove={onApprove} /> : item.kind === 'chat' ? <ChatRow key={item.key} item={item} /> : <SentBackRow key={item.key} item={item} />,
+          item.kind === 'request' ? <RequestRow key={item.key} item={item} onReview={onReview} onApprove={onApprove} approvingId={approvingId} /> : item.kind === 'chat' ? <ChatRow key={item.key} item={item} /> : <SentBackRow key={item.key} item={item} />,
         )}
       </ul>
       {items.length > shown.length && (
-        <p className="small text-body-secondary mt-3 mb-0">
+        <p className="ui-small tw:text-muted tw:mt-4 tw:mb-0">
           {items.length - shown.length} more waiting. <Link to="/landlord/reservations">See all requests</Link>
         </p>
       )}

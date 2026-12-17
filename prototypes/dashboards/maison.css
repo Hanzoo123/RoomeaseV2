@@ -1,0 +1,979 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('./assets/cormorant-garamond-latin-600-normal.woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('./assets/cormorant-garamond-latin-600-italic.woff2');
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+.maison {
+  --serif: 600 32px/1.05 'Cormorant Garamond', Georgia, serif;
+  --wine: #57232d;
+  --rust: #8d513c;
+  --ma-line: #e6ded3;
+  --fade: #74695d;
+  --rail: clamp(216px, 17.5vw, 280px);
+  --gap: clamp(20px, 1.65vw, 30px);
+  color: #331f1b;
+  font-size: 14px;
+  background: #f9f6ef;
+  min-height: calc(100dvh - var(--bar));
+  display: flex;
+}
+.maison
+  :where(
+    .ma-logo,
+    nav button,
+    .ma-profile,
+    .ma-between,
+    .ma-top > *,
+    .ma-top button,
+    .ma-text,
+    .ma-primary,
+    .ma-date,
+    .ma-steps button,
+    .ma-light,
+    .ma-stay-info,
+    .ma-stay-info small,
+    .ma-stay-info span span,
+    .ma-homes b,
+    .ma-cards .ma-between span,
+    .ma-filters,
+    .ma-money,
+    .ma-totals,
+    .ma-totals button,
+    .ma-week,
+    .ma-schedule > div,
+    .ma-schedule button
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.maison button {
+  transition:
+    background 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
+}
+.maison button svg {
+  flex-shrink: 0;
+  stroke-width: 1.65;
+}
+.maison button:focus-visible,
+.maison select:focus-visible {
+  outline: 2px solid #bf855a;
+}
+.maison h1,
+.maison h2,
+.maison strong,
+.maison .ma-logo,
+.maison .ma-money {
+  font: var(--serif);
+  letter-spacing: -0.032em;
+}
+.maison small {
+  font-size: 10px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+.maison .ma-between {
+  justify-content: space-between;
+}
+.maison aside {
+  width: var(--rail);
+  height: calc(100dvh - var(--bar));
+  position: sticky;
+  top: var(--bar);
+  display: flex;
+  flex-direction: column;
+  padding: 36px 20px 22px;
+  overflow: hidden;
+  color: #fbf2e2;
+  background: radial-gradient(ellipse at top left, #652d36, transparent 67%), #421820;
+}
+.maison .ma-logo {
+  justify-content: center;
+  letter-spacing: -0.046em;
+  font-size: clamp(31px, 2.4vw, 40px);
+  gap: 8px;
+}
+.maison .ma-logo svg {
+  width: 35px;
+  color: #e7c48d;
+}
+.maison nav {
+  padding-top: 34px;
+  margin: 34px 0 auto;
+  border-top: 1px solid #ffefd129;
+  display: grid;
+  gap: 6px;
+  z-index: 1;
+}
+.maison nav button {
+  gap: 15px;
+  font-size: 14px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  color: #f5e9dd;
+}
+.maison nav button svg {
+  width: 19px;
+  height: 19px;
+  color: #e8ceaa;
+  stroke-width: 1.55;
+}
+.maison nav button:hover,
+.maison .ma-profile:hover {
+  background: #ffffff0d;
+}
+.maison nav button[aria-current] {
+  background: #ffecca1c;
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffedcc14;
+}
+.maison nav button i,
+.maison .ma-bell:after {
+  margin-left: auto;
+  background: #e7be89;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.maison .ma-etch {
+  width: calc(100% + 40px);
+  margin: 0 -20px 16px;
+  color: #d8b780;
+  opacity: 0.53;
+  flex-shrink: 1;
+  min-height: 0;
+  pointer-events: none;
+}
+.maison .ma-profile {
+  padding: 20px 5px 0;
+  gap: 12px;
+  border-top: 1px solid #ffefd129;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+}
+.maison .ma-profile svg {
+  margin-left: auto;
+  color: #e7c48d;
+}
+.maison .ma-profile > span:first-child,
+.maison .ma-user {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #f8e6c6;
+  color: #5e3232;
+  font: 600 17px 'Cormorant Garamond';
+  border-radius: 50%;
+}
+.maison .ma-profile small {
+  display: block;
+  color: #e7c48d;
+  margin-top: 2px;
+  font-size: 9px;
+}
+.maison main {
+  padding: 0 clamp(26px, 3.45vw, 76px) 56px;
+  max-width: 1680px;
+  min-width: 0;
+  margin: 0 auto;
+  flex: 1;
+}
+.maison .ma-top {
+  height: 76px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fade);
+  border-bottom: 1px solid var(--ma-line);
+}
+.maison .ma-top .ma-logo,
+.maison .ma-user {
+  display: none;
+}
+.maison .ma-top > div {
+  gap: 24px;
+}
+.maison .ma-bell {
+  position: relative;
+  height: 38px;
+  width: 38px;
+  justify-content: center;
+  border: 1px solid #e4dacb;
+  border-radius: 50%;
+  color: var(--wine);
+}
+.maison .ma-bell:after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  background: #9c4f39;
+}
+.maison header {
+  margin: 34px 0 30px;
+}
+.maison h1 {
+  font-size: clamp(46px, 4.25vw, 74px);
+  letter-spacing: -0.044em;
+  color: #2f1a1e;
+}
+.maison em {
+  color: #923f48;
+}
+.maison .ma-text,
+.maison .ma-primary {
+  background: var(--wine);
+  color: #fff8ee;
+  padding: 13px 20px;
+  border-radius: 9px;
+  gap: 15px;
+  font-size: 13px;
+  font-weight: 520;
+  justify-content: center;
+}
+.maison :is(.ma-text, .ma-primary):hover {
+  background: #783442;
+  box-shadow: 0 5px 12px #47142014;
+}
+.maison .ma-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.64fr) minmax(355px, 1fr);
+  gap: var(--gap);
+}
+.maison .ma-grid > div,
+.maison .ma-homes {
+  scroll-margin-top: calc(var(--bar) + 16px);
+  min-width: 0;
+}
+.maison .ma-panel,
+.maison .ma-stay {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: 19px;
+  overflow: hidden;
+  height: 100%;
+  isolation: isolate;
+}
+.maison .ma-panel {
+  padding: clamp(22px, 1.85vw, 38px);
+  background: #fffdf8;
+  border: 1px solid var(--ma-line);
+  box-shadow: 0 5px 12px #4c210905;
+}
+.maison .ma-stay {
+  background: #50382e;
+  justify-content: space-between;
+  min-height: 390px;
+  padding: 24px;
+}
+.maison .ma-photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  object-fit: cover;
+  object-position: center top;
+  z-index: -2;
+}
+.maison .ma-photo.ma-night {
+  top: -100%;
+  object-position: center bottom;
+}
+.maison .ma-stay:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(0deg, #180b07e6, #210f0a7d 29%, transparent 65%);
+}
+.maison .ma-light {
+  align-self: flex-end;
+  gap: 2px;
+  background: #331c1d4a;
+  border: 1px solid #ffffff4d;
+  backdrop-filter: blur(12px);
+  border-radius: 30px;
+  color: white;
+  padding: 4px;
+}
+.maison .ma-light svg {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+.maison .ma-light[aria-pressed='false'] svg:first-child,
+.maison .ma-light[aria-pressed='true'] svg:last-child {
+  background: #fffcf4;
+  color: #442128;
+}
+.maison .ma-stay-info {
+  color: white;
+  text-align: left;
+  justify-content: space-between;
+  align-items: end;
+  padding: 10px 6px 7px;
+}
+.maison .ma-stay-info strong {
+  display: block;
+  font-size: clamp(39px, 3.8vw, 64px);
+  margin: 7px 0 11px;
+}
+.maison .ma-stay-info > svg {
+  width: 47px;
+  height: 47px;
+  padding: 11px;
+  border-radius: 50%;
+  border: 1px solid #ffffff9e;
+  transition: background 0.25s;
+}
+.maison .ma-stay-info:hover > svg {
+  background: #ffffff40;
+}
+.maison .ma-stay-info small {
+  color: #f6dfbb;
+}
+.maison .ma-stay-info span span {
+  font-size: 13px;
+  gap: 6px;
+}
+.maison .ma-stay-info i {
+  width: 3px;
+  height: 3px;
+  margin: 0 4px;
+  background: #ffe4c4;
+  border-radius: 50%;
+}
+.maison .ma-panel h2 {
+  font-size: clamp(28px, 2.15vw, 38px);
+}
+.maison .ma-progress,
+.maison .ma-agenda .ma-between > span {
+  font-size: 12px;
+  color: var(--rust);
+  font-weight: 550;
+}
+.maison .ma-date {
+  width: 100%;
+  text-align: left;
+  margin: 20px 0 8px;
+  border-block: 1px solid var(--ma-line);
+  padding: 10px 0;
+  gap: 18px;
+  color: var(--fade);
+  font-size: 12px;
+}
+.maison .ma-date strong {
+  font-size: 51px;
+  color: var(--wine);
+  letter-spacing: -0.05em;
+  font-variant-numeric: lining-nums;
+}
+.maison .ma-date b {
+  display: block;
+  font-size: 14px;
+  color: #372728;
+  margin-bottom: 2px;
+  font-weight: 550;
+}
+.maison .ma-date svg {
+  margin-left: auto;
+  width: 16px;
+}
+.maison .ma-steps {
+  margin: 4px 0 17px;
+  flex: 1;
+  display: grid;
+}
+.maison .ma-steps button {
+  font-size: 13px;
+  gap: 12px;
+  padding: 7px 0;
+}
+.maison .ma-steps button span,
+.maison .ma-schedule button + button {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1px solid #cec5b7;
+}
+.maison .ma-steps button[aria-pressed='true'] {
+  color: #786e62;
+  text-decoration: line-through;
+  text-decoration-color: #c8baaa;
+}
+.maison .ma-steps button[aria-pressed='true'] span,
+.maison .ma-schedule button[aria-pressed='true'] {
+  background: #5f7058;
+  border-color: #5f7058;
+  color: #fff;
+}
+.maison .ma-steps button:hover {
+  color: #994155;
+}
+.maison .ma-homes {
+  margin-top: 38px;
+}
+.maison .ma-homes h2 {
+  font-size: clamp(32px, 2.65vw, 43px);
+}
+.maison .ma-filters {
+  gap: 3px;
+}
+.maison .ma-filters button {
+  padding: 9px 15px;
+  border-radius: 24px;
+  font-size: 12px;
+  color: var(--fade);
+  font-weight: 500;
+}
+.maison .ma-filters button:hover {
+  color: var(--wine);
+}
+.maison .ma-filters button[aria-pressed='true'] {
+  background: #eae3d7;
+  color: var(--wine);
+}
+.maison .ma-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 21px;
+}
+.maison .ma-cards article {
+  position: relative;
+}
+.maison .ma-cards article > button:first-child {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.maison .ma-scene {
+  display: block;
+  aspect-ratio: 1.38;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.maison .ma-scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s;
+}
+.maison .ma-cards button:hover img {
+  transform: scale(1.045);
+}
+.maison .ma-save {
+  position: absolute;
+  top: 11px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fffdf8f2;
+  color: var(--wine);
+}
+.maison .ma-save[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.maison .ma-cards .ma-between {
+  margin-bottom: 3px;
+  gap: 4px;
+}
+.maison .ma-cards strong {
+  font-size: clamp(22px, 1.6vw, 31px);
+}
+.maison .ma-cards .ma-between span {
+  font-size: 12px;
+  gap: 4px;
+}
+.maison .ma-cards .ma-between svg {
+  color: #a76e38;
+}
+.maison .ma-cards .ma-between + span,
+.maison .ma-rate span {
+  font-size: 12px;
+  color: var(--fade);
+  font-weight: 400;
+}
+.maison .ma-rate {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.maison .ma-cards > p {
+  grid-column: 1/-1;
+  color: var(--fade);
+}
+.maison .ma-collections {
+  background: linear-gradient(125deg, #4e1723, #702e33);
+  color: #fff9eb;
+  border: 0;
+  padding: clamp(24px, 2.35vw, 46px);
+}
+.maison .ma-collections small {
+  color: #fae1b8;
+}
+.maison .ma-collections label {
+  position: relative;
+}
+.maison .ma-collections label svg {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  pointer-events: none;
+}
+.maison .ma-collections select {
+  appearance: none;
+  background: #ffffff0f;
+  border-radius: 7px;
+  border: 1px solid #ffedce40;
+  padding: 7px 30px 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.maison .ma-collections option {
+  background: #57232d;
+}
+.maison .ma-money {
+  font-size: clamp(46px, 4vw, 68px);
+  margin: 11px 0 18px;
+  gap: 18px;
+  font-variant-numeric: lining-nums;
+}
+.maison .ma-money span {
+  font: 500 12px 'Inter Variable';
+  letter-spacing: 0;
+  color: #e6c693;
+}
+.maison .ma-chart {
+  position: relative;
+  flex: 1;
+  min-height: 90px;
+}
+.maison .ma-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.maison .ma-chart i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #ffedc9;
+  border-radius: 50%;
+  right: -5px;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 5px #ffe9c928;
+}
+.maison .ma-labels,
+.maison .ma-totals {
+  font-size: 11px;
+  color: #ecd6c9;
+}
+.maison .ma-labels {
+  margin: 12px 0 22px;
+}
+.maison .ma-totals {
+  gap: 8%;
+  border-top: 1px solid #ffeedd35;
+  padding-top: 20px;
+  font-size: 12px;
+}
+.maison .ma-totals b {
+  display: block;
+  font-size: 19px;
+  color: #fff6e3;
+  font-weight: 500;
+  margin-top: 3px;
+  letter-spacing: -0.03em;
+}
+.maison .ma-totals button {
+  margin-left: auto;
+  font-weight: 550;
+  color: #f7d6a5;
+  padding-block: 10px;
+}
+.maison .ma-week {
+  justify-content: space-between;
+  gap: 3px;
+  margin: 20px 0 8px;
+}
+.maison .ma-week button {
+  font-size: 11px;
+  padding: 8px 0;
+  width: 40px;
+  color: var(--fade);
+  border-radius: 9px;
+}
+.maison .ma-week button b {
+  display: block;
+  font-size: 14px;
+  margin-top: 4px;
+  font-weight: 550;
+}
+.maison .ma-week button[aria-pressed='true'] {
+  background: var(--wine);
+  color: #fff4df;
+}
+.maison .ma-week button:hover {
+  box-shadow: 0 0 0 1px var(--wine);
+}
+.maison .ma-schedule {
+  flex: 1;
+  min-height: 160px;
+  margin-bottom: 12px;
+}
+.maison .ma-schedule > div {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--ma-line);
+}
+.maison .ma-schedule > div:last-child {
+  border: 0;
+}
+.maison .ma-schedule button {
+  font-size: 11px;
+  text-align: left;
+  color: var(--fade);
+}
+.maison .ma-schedule button:first-child {
+  flex: 1;
+  gap: 14px;
+}
+.maison .ma-schedule button span:first-child {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--rust);
+  min-width: 62px;
+}
+.maison .ma-schedule button + button {
+  width: 28px;
+  height: 28px;
+  color: #9d9283;
+}
+.maison .ma-schedule b {
+  display: block;
+  margin-bottom: 3px;
+  font-weight: 570;
+  color: #382322;
+  font-size: 14px;
+}
+@media (max-width: 1270px) {
+  .maison .ma-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .maison .ma-money {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .maison .ma-totals {
+    gap: 5%;
+  }
+  .maison .ma-stay-info {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 1120px) {
+  .maison {
+    --rail: 176px;
+  }
+  .maison aside {
+    padding: 26px 11px;
+  }
+  .maison .ma-logo {
+    font-size: 27px;
+    gap: 5px;
+  }
+  .maison .ma-logo svg {
+    width: 27px;
+  }
+  .maison nav button {
+    font-size: 13px;
+    gap: 10px;
+    padding: 13px;
+  }
+  .maison .ma-profile {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .maison .ma-grid {
+    grid-template-columns: minmax(0, 1.35fr) 326px;
+  }
+  .maison .ma-stay-info span span {
+    font-size: 12px;
+  }
+  .maison .ma-stay-info > svg {
+    width: 37px;
+    height: 37px;
+    padding: 7px;
+  }
+}
+@media (max-width: 970px) {
+  .maison aside {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    z-index: 5;
+    padding: 0;
+  }
+  .maison .ma-etch,
+  .maison aside > .ma-logo,
+  .maison .ma-profile {
+    display: none;
+  }
+  .maison .ma-top .ma-logo,
+  .maison .ma-top .ma-user {
+    display: flex;
+    color: var(--wine);
+    justify-content: center;
+  }
+  .maison .ma-top .ma-logo svg {
+    color: var(--wine);
+    width: 27px;
+  }
+  .maison .ma-top > span:first-child {
+    display: none;
+  }
+  .maison .ma-top > div {
+    gap: 14px;
+  }
+  .maison .ma-top .ma-user {
+    background: #ede2d1;
+  }
+  .maison nav {
+    display: flex;
+    justify-content: space-evenly;
+    margin: 0;
+    border: 0;
+    padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  .maison nav button {
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+    flex: 1;
+    padding: 8px 0;
+    font-size: 11px;
+  }
+  .maison nav button i {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 8px);
+  }
+  .maison nav button[aria-current] {
+    background: none;
+    box-shadow: none;
+    color: #f5cf88;
+  }
+  .maison main {
+    padding-bottom: 105px;
+  }
+  .theme-Maison .preview-show {
+    bottom: 80px;
+  }
+}
+@media (max-width: 760px) {
+  .maison main {
+    padding-inline: 18px;
+  }
+  .maison .ma-top {
+    height: 66px;
+  }
+  .maison .ma-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .maison .ma-stay {
+    min-height: 0;
+    aspect-ratio: 1.36;
+    padding: 16px;
+  }
+  .maison .ma-stay-info {
+    padding-bottom: 3px;
+  }
+  .maison .ma-stay-info strong {
+    font-size: 37px;
+    margin: 6px 0 9px;
+  }
+  .maison .ma-stay-info span span {
+    font-size: 11px;
+  }
+  .maison .ma-stay-info small {
+    font-size: 9px;
+  }
+  .maison .ma-stay-info > svg {
+    height: 33px;
+    width: 33px;
+  }
+  .maison header {
+    margin: 22px 0 20px;
+  }
+  .maison h1 {
+    font-size: clamp(30px, 8.4vw, 45px);
+  }
+  .maison .ma-text {
+    display: none;
+  }
+  .maison .ma-arrival h2,
+  .maison .ma-agenda h2 {
+    font-size: 30px;
+  }
+  .maison .ma-date {
+    margin: 14px 0 6px;
+  }
+  .maison .ma-steps button {
+    min-height: 41px;
+  }
+  .maison .ma-homes {
+    margin-top: 26px;
+  }
+  .maison .ma-homes > .ma-between {
+    flex-wrap: wrap;
+  }
+  .maison .ma-filters button {
+    padding: 10px 13px;
+  }
+  .maison .ma-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 13px;
+    margin-top: 14px;
+  }
+  .maison .ma-scene {
+    aspect-ratio: 1.06;
+  }
+  .maison .ma-cards .ma-between {
+    flex-wrap: wrap;
+  }
+  .maison .ma-cards strong {
+    font-size: 21px;
+  }
+  .maison .ma-cards .ma-between span {
+    font-size: 10px;
+  }
+  .maison .ma-collections {
+    padding: 20px;
+  }
+  .maison .ma-collections select {
+    font-size: 11px;
+  }
+  .maison .ma-collections small {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  .maison .ma-money {
+    font-size: 41px;
+  }
+  .maison .ma-money span {
+    font-size: 10px;
+  }
+  .maison .ma-chart {
+    min-height: 93px;
+  }
+  .maison .ma-totals {
+    padding-top: 12px;
+    font-size: 11px;
+  }
+  .maison .ma-totals b {
+    font-size: 16px;
+  }
+  .maison .ma-totals button {
+    gap: 4px;
+  }
+  .maison .ma-labels {
+    font-size: 10px;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 440px) {
+  .maison .ma-stay {
+    aspect-ratio: 1.18;
+  }
+  .maison .ma-top > div > button:first-child {
+    display: none;
+  }
+  .maison .ma-top > div {
+    gap: 10px;
+  }
+  .maison .ma-arrival,
+  .maison .ma-agenda {
+    padding: 18px;
+  }
+  .maison .ma-cards strong {
+    font-size: 19px;
+  }
+  .maison .ma-cards .ma-between + span {
+    font-size: 11px;
+  }
+  .maison .ma-cards .ma-between {
+    min-height: 24px;
+  }
+}
+@media (max-width: 370px) {
+  .maison main {
+    padding-inline: 12px;
+  }
+  .maison .ma-stay {
+    padding: 12px;
+  }
+  .maison .ma-money {
+    font-size: 36px;
+  }
+  .maison .ma-totals {
+    gap: 4%;
+  }
+  .maison nav button {
+    font-size: 10px;
+  }
+  .maison .ma-cards {
+    grid-template-columns: 1fr;
+  }
+  .maison .ma-cards strong {
+    font-size: 24px;
+  }
+  .maison .ma-scene {
+    aspect-ratio: 1.55;
+  }
+}
+
+@media (min-width: 971px) and (max-height: 600px) {
+  .maison aside {
+    overflow-y: auto;
+  }
+  .maison .ma-etch {
+    display: none;
+  }
+  .maison nav {
+    margin-block: 15px;
+    padding-block: 12px;
+  }
+  .maison nav button {
+    padding-block: 10px;
+  }
+}

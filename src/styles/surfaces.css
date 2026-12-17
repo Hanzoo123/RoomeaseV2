@@ -1,0 +1,127 @@
+/* Shared surfaces and state colors. Keep accent tints scoped to the current role. */
+@layer components {
+  :root {
+    --ui-success-bg-subtle: #d1e7dd;
+    --ui-success-text-emphasis: #0a3622;
+    --ui-success-border-subtle: #a3cfbb;
+    --ui-warning-bg-subtle: #fff3cd;
+    --ui-warning-text-emphasis: #664d03;
+    --ui-warning-border-subtle: #ffe69c;
+    --ui-danger-bg-subtle: #f8d7da;
+    --ui-danger-text-emphasis: #58151c;
+    --ui-danger-border-subtle: #f1aeb5;
+    --ui-secondary-bg-subtle: #e2e3e5;
+    --ui-secondary-text-emphasis: #2b2f32;
+    --ui-secondary-border-subtle: #c4c8cb;
+  }
+
+  :root[data-mode="dark"] {
+    --ui-success-bg-subtle: #051b11;
+    --ui-success-text-emphasis: #75b798;
+    --ui-success-border-subtle: #0f5132;
+    --ui-warning-bg-subtle: #332701;
+    --ui-warning-text-emphasis: #ffda6a;
+    --ui-warning-border-subtle: #997404;
+    --ui-danger-bg-subtle: #2c0b0e;
+    --ui-danger-text-emphasis: #ea868f;
+    --ui-danger-border-subtle: #842029;
+    --ui-secondary-bg-subtle: #161719;
+    --ui-secondary-text-emphasis: #a7acb1;
+    --ui-secondary-border-subtle: #41464b;
+  }
+
+  .ui-panel {
+    @apply tw:relative tw:flex tw:min-w-0 tw:flex-col tw:bg-surface tw:bg-clip-border;
+    overflow-wrap: break-word;
+    border: 1px solid var(--line);
+    border-radius: var(--ui-card-border-radius, 1rem);
+    box-shadow: 0 1px 2px rgb(15 27 51 / 4%), 0 4px 16px -8px rgb(15 27 51 / 8%);
+  }
+
+  .ui-panel-body { @apply tw:flex-auto; padding: var(--ui-card-padding); }
+
+  .ui-list {
+    @apply tw:flex tw:flex-col tw:list-none tw:pl-0 tw:mb-0;
+    border-radius: var(--ui-border-radius);
+  }
+
+  .ui-list-row {
+    @apply tw:relative tw:bg-surface;
+    border: 1px solid var(--line);
+  }
+
+  .ui-list-row + .ui-list-row { border-top: 0; }
+  .ui-list-row:first-child { border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .ui-list-row:last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+
+  .ui-tag {
+    @apply tw:inline-block tw:text-center tw:font-bold tw:whitespace-nowrap tw:leading-none tw:text-white;
+    vertical-align: baseline;
+    padding: .35em .65em;
+    font-size: .75em;
+    border-radius: var(--ui-badge-border-radius, var(--ui-border-radius));
+  }
+
+  .ui-solid-dark { background-color: rgb(33 37 41 / 75%); }
+  .ui-solid-secondary { background-color: #596576; }
+  .ui-solid-danger { background-color: #b72433; }
+  .ui-solid-success { background-color: #126d48; }
+  .ui-solid-warning { background-color: var(--ui-warning); color: #000; }
+
+  .ui-notice {
+    @apply tw:relative tw:mb-4 tw:p-4;
+    border: 1px solid;
+    border-radius: var(--ui-border-radius);
+    overflow-wrap: anywhere;
+  }
+
+  .ui-notice-primary { border-color: var(--ui-primary-border-subtle); }
+  .ui-notice-success { border-color: var(--ui-success-border-subtle); }
+  .ui-notice-danger { border-color: var(--ui-danger-border-subtle); }
+  .ui-notice-warning { border-color: var(--ui-warning-border-subtle); }
+
+  .ui-notice-primary, .ui-tint-primary { background-color: var(--ui-primary-bg-subtle); }
+  .ui-notice-primary, .ui-ink-primary { color: var(--ui-primary-text-emphasis); }
+  .ui-notice-success, .ui-tint-success { background-color: var(--ui-success-bg-subtle); }
+  .ui-notice-success, .ui-ink-success { color: var(--ui-success-text-emphasis); }
+  .ui-notice-warning, .ui-tint-warning { background-color: var(--ui-warning-bg-subtle); }
+  .ui-notice-warning, .ui-ink-warning { color: var(--ui-warning-text-emphasis); }
+  .ui-notice-danger, .ui-tint-danger { background-color: var(--ui-danger-bg-subtle); }
+  .ui-notice-danger, .ui-ink-danger { color: var(--ui-danger-text-emphasis); }
+  .ui-tint-secondary { background-color: var(--ui-secondary-bg-subtle); }
+  .ui-ink-secondary { color: var(--ui-secondary-text-emphasis); }
+
+  .ui-meter {
+    @apply tw:flex tw:overflow-hidden tw:bg-page;
+    height: var(--ui-progress-height, .5rem);
+    border-radius: var(--ui-border-radius);
+  }
+  .ui-meter-fill {
+    @apply tw:motion-safe:transition-[width] tw:motion-safe:duration-600;
+    background-color: var(--ui-progress-bar-bg, var(--accent));
+  }
+
+  .ui-table-scroll { @apply tw:overflow-x-auto; }
+  .ui-table {
+    @apply tw:w-full tw:border-collapse tw:align-top tw:text-left;
+    font-size: .875rem;
+    color: var(--ui-emphasis-color, var(--ink));
+  }
+  .ui-table > thead { @apply tw:align-bottom; }
+  .ui-table > tbody { vertical-align: inherit; }
+  .ui-table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding: var(--cell-padding, .5rem);
+    border-bottom: 1px solid var(--line);
+    vertical-align: inherit;
+  }
+  .ui-table-compact { --cell-padding: .25rem; }
+  .ui-table-interactive > tbody > tr:hover {
+    background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+
+/* The review panel uses its status color in place of the dashboard panel border. */
+.app-site .ui-panel.ui-edge-secondary { border-color: var(--ui-secondary-border-subtle); }
+.app-site .ui-panel.ui-edge-success { border-color: var(--ui-success-border-subtle); }
+.app-site .ui-panel.ui-edge-warning { border-color: var(--ui-warning-border-subtle); }
+.app-site .ui-panel.ui-edge-danger { border-color: var(--ui-danger-border-subtle); }

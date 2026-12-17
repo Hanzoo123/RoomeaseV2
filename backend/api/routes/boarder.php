@@ -41,6 +41,43 @@ function favorite_ids($userId)
 
 // ---------- Reservations ----------
 
+// Provision before opening the transaction, as CREATE TABLE can implicitly commit it.
+// Never backfill an old reservation with today's advertised price.
+function ensure_reservation_terms()
+{
+  static $ready = false;
+  if ($ready) return;
+  try {
+    db()->query('SELECT reservation_id FROM reservation_terms LIMIT 0');
+  } catch (PDOException $error) {
+    if ($error->getCode() !== '42S02') throw $error;
+    db()->exec('CREATE TABLE IF NOT EXISTS reservation_terms (
+      reservation_id INT PRIMARY KEY,
+      monthly_rent DECIMAL(10,2) NOT NULL,
+      move_in_advance DECIMAL(8,2) DEFAULT NULL,
+      move_in_deposit DECIMAL(8,2) DEFAULT NULL,
+      move_in_fees DECIMAL(8,2) DEFAULT NULL,
+      FOREIGN KEY (reservation_id) REFERENCES reservations(reservation_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB');
+  }
+  $ready = true;
+}
+
+// Match the public room representation. Zero is a known charge and null is unknown.
+function matches_room_terms($body, $room)
+{
+  if (($body['expectedRent'] ?? null) !== (int) round($room['monthly_rent'])) return false;
+  $costs = $body['expectedMoveInCosts'] ?? null;
+  if (!is_array($costs)) return false;
+  foreach (public_room_move_in_costs($room) as $key => $amount) {
+    if (!array_key_exists($key, $costs)) return false;
+    $expected = $costs[$key];
+    if (is_int($expected)) $expected = (float) $expected;
+    if ($expected !== $amount) return false;
+  }
+  return true;
+}
+
 // GET /reservations: the boarder's requests, newest first.
 function route_my_reservations()
 {
@@ -72,13 +109,14 @@ function route_my_reservations()
   ok(['reservations' => $reservations]);
 }
 
-// POST /reservations { roomId, moveIn: "2026-12-01", message? }
+// POST /reservations { roomId, moveIn: "2026-12-01", expectedRent, expectedMoveInCosts, message? }
 function route_create_reservation()
 {
   $user = require_user('boarder');
   $body = body();
   $roomId = $body['roomId'] ?? null;
   ensure_stays();
+  ensure_reservation_terms();
   db()->beginTransaction();
   // Serialize submissions from the same boarder before checking active stays and limits.
   db()->prepare('SELECT user_id FROM users WHERE user_id = ? FOR UPDATE')->execute([$user['user_id']]);
@@ -114,10 +152,17 @@ function route_create_reservation()
   if (!$room['is_open'] || $room['slots_taken'] >= $room['capacity']) {
     fail(409, "{$room['name']} has no free bed right now. Choose another room.", ['roomId' => 'This room is full.']);
   }
+  if (!matches_room_terms($body, $room)) {
+    fail(409, 'Please review the latest rent and move-in charges before sending your request.', null, 'terms_changed');
+  }
 
   db()->prepare('INSERT INTO reservations (room_id, boarder_id, move_in_date, message, created_by) VALUES (?, ?, ?, ?, ?)')
     ->execute([$room['room_id'], $user['user_id'], $moveIn, $message ?: null, $user['user_id']]);
   $id = (int) db()->lastInsertId();
+  // Only store values from the locked room, in the same transaction as the request.
+  db()->prepare('INSERT INTO reservation_terms (reservation_id, monthly_rent, move_in_advance, move_in_deposit, move_in_fees)
+      VALUES (?, ?, ?, ?, ?)')
+    ->execute([$id, $room['monthly_rent'], $room['move_in_advance'], $room['move_in_deposit'], $room['move_in_fees']]);
   db()->commit();
   $name = trim($user['first_name'] . ' ' . $user['last_name']);
   notify_about_reservation($room['landlord_id'], 'New reservation request', "$name wants {$room['name']} at {$room['listing_name']}, moving in " . $date->format('M j, Y') . '.', '/landlord/reservations');
@@ -148,10 +193,14 @@ function route_cancel_reservation($params)
 function load_reservations($where, $args)
 {
   ensure_stays();
+  ensure_reservation_terms();
   $stmt = db()->prepare("SELECT v.*, s.reservation_id AS held_id, s.moved_in_at, s.moved_out_at, r.name AS room_name, r.monthly_rent, r.capacity, r.description AS room_description, b.address, t.room_type_name, b.boarding_house_id, b.name AS listing_name,
+      r.move_in_advance, r.move_in_deposit, r.move_in_fees, q.monthly_rent AS quoted_rent,
+      q.move_in_advance AS quoted_advance, q.move_in_deposit AS quoted_deposit, q.move_in_fees AS quoted_fees,
       b.landlord_id, b.contact_number, l.first_name AS l_first, l.last_name AS l_last, l.phone_number AS l_phone,
       u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.avatar_path, u.phone_number AS u_phone
     FROM reservations v LEFT JOIN room_stays s ON s.reservation_id = v.reservation_id
+    LEFT JOIN reservation_terms q ON q.reservation_id = v.reservation_id
     JOIN rooms r ON r.room_id = v.room_id
     JOIN room_types t ON t.room_type_id = r.room_type_id
     JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
@@ -161,6 +210,8 @@ function load_reservations($where, $args)
     ORDER BY v.created_at DESC, v.reservation_id DESC");
   $stmt->execute($args);
   return array_map(function ($row) {
+    $currentCosts = public_room_move_in_costs($row);
+    $hasSnapshot = $row['quoted_rent'] !== null;
     return [
       'id' => (int) $row['reservation_id'],
       'status' => $row['status'],
@@ -170,7 +221,13 @@ function load_reservations($where, $args)
       'landlordNote' => $row['landlord_note'],
       'createdAt' => date(DATE_ATOM, strtotime($row['created_at'])),
       'decidedAt' => $row['decided_at'] ? date(DATE_ATOM, strtotime($row['decided_at'])) : null,
-      'room' => ['id' => (int) $row['room_id'], 'name' => $row['room_name'], 'type' => $row['room_type_name'], 'rent' => (int) round($row['monthly_rent']),
+      'room' => ['id' => (int) $row['room_id'], 'name' => $row['room_name'], 'type' => $row['room_type_name'],
+        'hasSnapshot' => $hasSnapshot,
+        'rent' => (int) round($row['quoted_rent'] ?? $row['monthly_rent']),
+        'moveInCosts' => $hasSnapshot ? public_room_move_in_costs([
+          'move_in_advance' => $row['quoted_advance'], 'move_in_deposit' => $row['quoted_deposit'], 'move_in_fees' => $row['quoted_fees'],
+        ]) : $currentCosts,
+        'currentRent' => (int) round($row['monthly_rent']), 'currentMoveInCosts' => $currentCosts,
         'capacity' => (int) $row['capacity'], 'description' => $row['room_description']],
       'listing' => [
         'id' => (int) $row['boarding_house_id'],
@@ -185,13 +242,13 @@ function load_reservations($where, $args)
 
 // ---------- Reviews ----------
 
-// POST /listings/{id}/reviews { rating, comment }: only after an accepted stay. Saving again
+// POST /listings/{id}/reviews { rating, comment }: only after a recorded move-in. Saving again
 // edits the boarder's review (one per boarder per boarding house).
 function route_save_review($params)
 {
   $user = require_user('boarder');
   $id = public_listing_id_or_404($params['id']);
-  if (!has_stayed($user['user_id'], $id)) fail(403, 'Only boarders who stayed here (an approved reservation) can review it.');
+  if (!has_stayed($user['user_id'], $id)) fail(403, 'You can review this place once the landlord records your move-in.');
   $rating = body()['rating'] ?? null;
   $comment = input('comment');
   $fields = [];
@@ -205,7 +262,7 @@ function route_save_review($params)
   $stmt->execute([$id, $user['user_id']]);
   $existing = $stmt->fetchColumn();
   if ($existing) {
-    db()->prepare('UPDATE reviews SET rating = ?, comment = ?, reviewer_name = ? WHERE review_id = ?')->execute([$rating, $comment, $name, $existing]);
+    db()->prepare('UPDATE reviews SET rating = ?, comment = ?, reviewer_name = ?, created_at = NOW() WHERE review_id = ?')->execute([$rating, $comment, $name, $existing]);
   } else {
     db()->prepare('INSERT INTO reviews (boarding_house_id, boarder_id, reviewer_name, rating, comment) VALUES (?, ?, ?, ?, ?)')
       ->execute([$id, $user['user_id'], $name, $rating, $comment]);
@@ -231,8 +288,11 @@ function route_delete_review($params)
 
 function has_stayed($userId, $listingId)
 {
-  $stmt = db()->prepare("SELECT COUNT(*) FROM reservations v JOIN rooms r ON r.room_id = v.room_id
-    WHERE v.boarder_id = ? AND r.boarding_house_id = ? AND v.status = 'accepted'");
+  ensure_stays();
+  $stmt = db()->prepare("SELECT 1 FROM reservations v JOIN rooms r ON r.room_id = v.room_id
+    JOIN room_stays s ON s.reservation_id = v.reservation_id
+    WHERE v.boarder_id = ? AND r.boarding_house_id = ? AND v.status = 'accepted'
+      AND s.moved_in_at IS NOT NULL LIMIT 1");
   $stmt->execute([$userId, $listingId]);
   return (bool) $stmt->fetchColumn();
 }

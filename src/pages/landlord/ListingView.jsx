@@ -1,9 +1,10 @@
+import StatusPage from '../StatusPage'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, DoorOpen, House, MapPin, SearchX, SquarePen, Users } from 'lucide-react'
+import { ArrowLeft, CalendarDays, DoorOpen, House, Inbox, MapPin, Plus, SquarePen, Star, Users } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useLingering } from '../../hooks/useMotion'
-import { rentLabel } from '../../data/mockData'
+import { rentLabel, formatPeso } from '../../data/mockData'
 import LivingHere from '../../components/listings/LivingHere'
 import ListingReview from './ListingReview'
 import PhotoGallery from '../../components/listings/PhotoGallery'
@@ -12,13 +13,38 @@ import ReservationDialog from '../../components/reservations/ReservationDialog'
 import ReviewsSection from '../../components/reviews/ReviewsSection'
 import ReservationsTable from '../../components/reservations/ReservationsTable'
 import { ListingsError } from '../../components/listings/ListingsStatus'
-import RoomsTable from '../../components/listings/RoomsTable'
-import { EmptyState, SectionHeader } from '../../components/ui'
+import './property-workspace.css'
+import './portfolio.css'
+import { formatMoveInAmount, moveInTotal } from '../../data/moveInCosts'
+import { freeSlotsOf, MAX_ROOMS } from '../../data/rooms'
+import { roomHolds } from './propertyInventory'
+import { EmptyState, PageHeader, SectionHeader } from '../../components/ui'
 import { PageSkeleton } from '../../components/ui/feedback'
+
+function ListingSuggestions({ listing }) {
+  if (listing.removed || listing.approval === 'Rejected') return null
+  const suggestions = [
+    !listing.photos?.length && !listing.photo && ['property-photos', 'Add property photos'],
+    !listing.description?.trim() && ['property-info', 'Describe your property'],
+    !listing.utilities.length && ['property-bills', 'Clarify utility costs'],
+    listing.rooms.some((room) => moveInTotal(room) == null) && ['edit-rooms', 'Set move-in costs'],
+  ].filter(Boolean)
+  if (!suggestions.length) return null
+  return (
+    <aside className="portfolio-suggestions">
+      <strong>Help boarders plan their stay</strong>
+      {suggestions.map(([id, label]) => (
+        <Link key={id} to={`/landlord/listings/${listing.id}/edit#${id}`}>
+          <Plus size={14} aria-hidden="true" />{label}
+        </Link>
+      ))}
+    </aside>
+  )
+}
 
 export default function ListingView() {
   const { listingId } = useParams()
-  const { myListings, myListingsReady, myListingsError, reloadMyListings, incomingReservations, setReservationStatus } = useData()
+  const { myListings, myListingsReady, myListingsError, reloadMyListings, incomingReservations, incomingReservationsReady, incomingReservationsError, reloadIncomingReservations, setReservationStatus } = useData()
   const [selectedId, setSelectedId] = useState(null)
   // Links from the admin panel's notifications use the MySQL id ("/landlord/listings/12").
   const listing = myListings.find((item) => item.id === listingId || String(item.dbId) === listingId)
@@ -30,12 +56,11 @@ export default function ListingView() {
     if (!myListingsReady) return <PageSkeleton />
     if (myListingsError) return <ListingsError error={myListingsError} onRetry={reloadMyListings} />
     return (
-      <EmptyState
-        icon={SearchX}
-        title="Listing not found"
-        body="It may have been deleted, or it belongs to another landlord."
+      <StatusPage status={404} embedded
+        heading="Listing not found"
+        message="It may have been deleted, or it belongs to another landlord."
         action={
-          <Link to="/landlord/listings" className="btn btn-primary">
+          <Link to="/landlord/listings" className="ui-button ui-button-primary">
             Back to my listings
           </Link>
         }
@@ -43,99 +68,116 @@ export default function ListingView() {
     )
   }
 
-  const reservations = incomingReservations.filter((item) => item.listingId === listing.id)
+  const reservations = incomingReservations
+    .filter((item) => item.listingId === listing.id)
+    .sort((a, b) => Number(b.status === 'Pending') - Number(a.status === 'Pending'))
+  const pending = reservations.filter((request) => request.status === 'Pending').length
+  const requestsLoaded = incomingReservationsReady && !incomingReservationsError
   const facts = [
     { icon: House, label: listing.roomTypes?.length > 1 ? 'Room types' : 'Room type', value: (listing.roomTypes ?? [listing.roomType]).join(', ') },
     { icon: DoorOpen, label: 'Rooms available', value: `${listing.availableRooms} of ${listing.totalRooms}` },
-    { icon: Users, label: 'Open slots', value: listing.availableSlots },
+    { icon: Users, label: 'Available beds', value: listing.rooms.reduce((sum, room) => sum + freeSlotsOf(room), 0) },
   ]
 
   return (
-    <div className="d-flex flex-column gap-4">
-      <div className="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3">
-        <div>
-          <Link to="/landlord/listings" className="d-inline-flex align-items-center gap-1 small fw-medium link-secondary text-decoration-none mb-2">
-            <ArrowLeft size={16} aria-hidden="true" />
-            My Boarding Houses
-          </Link>
-          <h1 className="h4 fw-bold tracking-tight mb-0">{listing.name}</h1>
-          <p className="d-flex align-items-center gap-1 small text-body-secondary mt-1 mb-0">
-            <MapPin size={16} className="flex-shrink-0" aria-hidden="true" />
-            {listing.address ? `${listing.address}, ` : ''}
-            {listing.area}, {listing.city}
-          </p>
-        </div>
-        {!listing.removed && listing.approval !== 'Rejected' && (
-          <Link to={`/landlord/listings/${listing.id}/edit`} className="btn btn-outline-secondary align-self-start align-self-sm-end">
-            <SquarePen size={16} aria-hidden="true" />
-            Edit listing
+    <div className="property-workspace portfolio-detail">
+      <PageHeader
+        title={listing.name}
+        back={<Link to="/landlord/listings" className="property-back overview-date">
+          <ArrowLeft size={16} aria-hidden="true" />My Boarding Houses
+        </Link>}
+        subtitle={<><MapPin size={16} aria-hidden="true" /> {[listing.address, listing.area, listing.city].filter(Boolean).join(', ')}</>}
+        actions={!listing.removed && listing.approval !== 'Rejected' && (
+          <Link to={`/landlord/listings/${listing.id}/edit`} className="ui-button ui-button-primary">
+            <SquarePen size={16} aria-hidden="true" />Edit listing
           </Link>
         )}
-      </div>
+      />
+      <nav className="property-jumps" aria-label="Property sections">
+        <Link to="#rooms"><DoorOpen size={16} aria-hidden="true" />Rooms ({listing.rooms.length})</Link>
+        <Link to="#requests"><Inbox size={16} aria-hidden="true" />Requests
+          {requestsLoaded && pending > 0 && <strong>{pending} pending</strong>}
+        </Link>
+        <Link to="#terms"><House size={16} aria-hidden="true" />Stay terms</Link>
+        <Link to="#reviews"><Star size={16} aria-hidden="true" />Reviews</Link>
+      </nav>
+      <div className="property-stack">
+        <ListingReview listing={listing} />
 
-      <ListingReview listing={listing} />
-
-      <div className="row g-4">
-        <div className="col-lg-6">
+        <div className="property-overview">
           <PhotoGallery listing={listing} />
-        </div>
-        <div className="col-lg-6">
-          <section className="card h-100">
-            <div className="card-body p-4">
-              <p className="small text-body-secondary mb-0">
-                <span className="fs-3 fw-bold text-body">{rentLabel(listing)}</span> / month
-              </p>
-              <dl className="row g-3 mt-1 mb-0">
-                {facts.map(({ icon: Icon, label, value }) => (
-                  <div key={label} className="col-4">
-                    <div className="fact-tile h-100">
-                      <Icon size={16} className="text-primary" aria-hidden="true" />
-                      <dt className="text-xs fw-normal text-body-secondary mt-2">{label}</dt>
-                      <dd className="small fw-semibold mb-0">{value}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-              <h2 className="small fw-semibold mt-4 mb-2">Amenities</h2>
-              <FeatureList features={listing.amenities} />
-              <h2 className="small fw-semibold mt-4 mb-1">Description</h2>
-              <p className="small mb-0" style={{ lineHeight: 1.7 }}>
-                {listing.description || 'No description yet. Add one so boarders know what to expect.'}
-              </p>
-            </div>
+          <section className="ui-panel property-pad">
+            <p className="ui-small tw:text-muted tw:mb-0">
+              {listing.totalRooms && listing.price > 0 ? <><strong className="overview-title tw:text-ink">{rentLabel(listing)}</strong> / month</> : 'Rent to confirm'}
+            </p>
+            <dl className="property-facts">
+              {facts.map(({ icon: Icon, label, value }) => (
+                <div key={label}>
+                  <dt><Icon size={16} aria-hidden="true" />{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <h2 className="overview-title tw:mb-3">About the property</h2>
+            <p className="ui-small tw:text-muted">{listing.description || 'No description yet. Add one so boarders know what to expect.'}</p>
+            <FeatureList features={listing.amenities} />
+            <ListingSuggestions listing={listing} />
           </section>
         </div>
-      </div>
 
-      {listing.rooms?.length > 0 && (
-        <section className="card">
-          <div className="card-body p-4">
-            <div className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
-              <h2 className="h5 fw-semibold mb-0">Rooms ({listing.rooms.length})</h2>
-              {!listing.removed && (
-                <Link to="/landlord/availability" className="small fw-medium d-inline-flex align-items-center gap-1">
-                  <CalendarDays size={14} aria-hidden="true" />
-                  Update free beds
+        <section id="rooms" tabIndex={-1} className="ui-panel property-pad">
+          <SectionHeader title={`Rooms (${listing.rooms.length})`} action={!listing.removed && (
+            <div className="portfolio-room-actions">
+              {listing.rooms.length > 0 && (
+                <Link to={`/landlord/availability?property=${listing.id}`} className="ui-button ui-button-secondary">
+                  <CalendarDays size={16} aria-hidden="true" />Manage rooms
                 </Link>
               )}
+              {listing.rooms.length < MAX_ROOMS ? (
+                <Link to={`/landlord/listings/${listing.id}/rooms/new`} className="ui-button ui-button-primary">
+                  <Plus size={16} aria-hidden="true" />Add room
+                </Link>
+              ) : <span className="ui-small">Room limit reached ({MAX_ROOMS})</span>}
             </div>
-            <RoomsTable rooms={listing.rooms} showOccupancy />
-          </div>
+          )} />
+          {!listing.rooms.length && <p className="ui-small tw:text-muted">No rooms listed yet.</p>}
+          {listing.rooms.map((room) => {
+            const free = freeSlotsOf(room)
+            const total = moveInTotal(room)
+            const { reserved } = roomHolds(reservations, listing.id, room.id)
+            return <div key={room.id} className="property-room">
+              <div><strong>{room.name}</strong><span className="tw:block tw:text-muted">{room.type}</span></div>
+              <div>{formatPeso(room.rent)} / month
+                <span className="tw:block tw:text-muted">{total == null ? 'Move-in total not set' : `${formatMoveInAmount(total)} due at move-in`}</span>
+                <span className="tw:block tw:text-muted">
+                  {incomingReservationsReady && !incomingReservationsError
+                    ? `${Math.max(0, room.slotsTaken - reserved)} occupied · ${reserved} reserved · ${room.capacity} total`
+                    : `${room.slotsTaken} of ${room.capacity} beds taken`}
+                </span>
+              </div>
+              <span className="workspace-status" data-state={free ? 'live' : 'full'}>
+                {!room.isOpen ? 'Closed' : free ? `${free} free ${free === 1 ? 'bed' : 'beds'}` : 'Full'}
+              </span>
+              {!listing.removed && <Link className="ui-button ui-button-secondary" to={`/landlord/listings/${listing.id}/rooms/${room.id}`} aria-label={`Edit ${room.name}`}>Edit room</Link>}
+            </div>
+          })}
         </section>
-      )}
 
-      <LivingHere listing={listing} title="Stay terms" />
+        <section id="requests" tabIndex={-1}>
+          <SectionHeader title={requestsLoaded ? `Reservation requests (${reservations.length})` : 'Reservation requests'} actionLabel="All requests" actionTo="/landlord/reservations" />
+          {!incomingReservationsReady ? <PageSkeleton /> : incomingReservationsError ? (
+            <EmptyState title="Couldn’t load requests" icon={Users} body={incomingReservationsError}
+              action={<button className="ui-button ui-button-primary" onClick={reloadIncomingReservations}>Try again</button>} />
+          ) : reservations.length > 0 ? (
+            <ReservationsTable reservations={reservations} listingName={() => listing.name} onView={setSelectedId} />
+          ) : (
+            <EmptyState icon={Users} title="No requests for this listing yet" body="You’ll be notified when a boarder sends one." />
+          )}
+        </section>
 
-      <ReviewsSection listing={listing} landlordMode />
-
-      <section>
-        <SectionHeader title={`Reservation requests (${reservations.length})`} actionTo="/landlord/reservations" />
-        {reservations.length > 0 ? (
-          <ReservationsTable reservations={reservations} listingName={() => listing.name} onView={setSelectedId} />
-        ) : (
-          <EmptyState icon={Users} title="No requests for this listing yet" body="You’ll be notified when a boarder sends one." />
-        )}
-      </section>
+        <LivingHere id="terms" listing={listing} title="Stay terms" />
+        <ReviewsSection listing={listing} landlordMode />
+      </div>
 
       {dialog && (
         <ReservationDialog

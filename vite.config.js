@@ -1,3 +1,5 @@
+import tailwindcss from '@tailwindcss/vite'
+import statusPages from './vite-status.js'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
@@ -15,6 +17,8 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? './' : '/',
     plugins: [
       react(),
+      tailwindcss(),
+      statusPages,
       // The two fonts the public site paints its first screen with start downloading with the HTML,
       // instead of after the CSS has been parsed, so the headline doesn't swap fonts a moment later.
       {
@@ -27,7 +31,7 @@ export default defineConfig(({ command, mode }) => {
           handler(html, ctx) {
             if (!ctx.bundle) return
             return Object.keys(ctx.bundle)
-              .filter((file) => /(abril-fatface-latin-400|open-sans-latin-wght)-normal.*\.woff2$/.test(file))
+              .filter((file) => /(dm-serif-display-latin-400-italic|inter-latin-wght-normal).*\.woff2$/.test(file))
               .map((file) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: assetBase + file }, injectTo: 'head' }))
           },
         },

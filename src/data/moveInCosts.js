@@ -18,3 +18,16 @@ export function moveInTotal(room) {
   if (!amounts.every(Number.isFinite)) return null
   return amounts.reduce((total, amount) => total + Math.round(amount * 100), 0) / 100
 }
+
+// Send explicit nulls so an unknown charge never looks like a zero charge.
+export function reservationTerms(room) {
+  return {
+    expectedRent: room.rent,
+    expectedMoveInCosts: Object.fromEntries(MOVE_IN_COST_FIELDS.map(({ key }) => [key, room.moveInCosts?.[key] ?? null])),
+  }
+}
+
+export function sameReservationTerms(before, after) {
+  return before?.id === after?.id && before?.rent === after?.rent &&
+    MOVE_IN_COST_FIELDS.every(({ key }) => (before?.moveInCosts?.[key] ?? null) === (after?.moveInCosts?.[key] ?? null))
+}

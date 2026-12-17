@@ -1,7 +1,7 @@
   <!-- Main Footer -->
-  <footer class="main-footer">
+  <footer class="app-footer">
     <!-- To the right -->
-    <div class="float-right d-none d-sm-inline">
+    <div class="float-end d-none d-sm-inline">
       Hanz Christian C. Lingatong
     </div>
     <!-- Default to the left -->

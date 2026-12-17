@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { USE_API } from '../../config/api'
 import { Info } from 'lucide-react'
 import { PageBanner, photo } from '../../components/site/SiteParts'
 
@@ -21,7 +22,7 @@ function Privacy() {
         <li>Listings, for landlords: the boarding house name, address, map pin, description, house rules, stay terms, bills included, rooms, rent and photos.</li>
         <li>Saved rooms, recently viewed rooms and rooms picked for comparison, for boarders.</li>
         <li>Room requests: the room asked for, the move-in date, the note to the landlord, and the landlord’s answer, with any reason they give.</li>
-        <li>Messages between a boarder and a landlord about a listing, and reviews written after an approved stay.</li>
+        <li>Messages between a boarder and a landlord about a listing, and reviews written after a recorded move-in.</li>
         <li>Messages sent through the contact form: your name, email, topic and message.</li>
         <li>An activity log of moderation and account actions (for example, a listing approved or an account deactivated), so administrators can see who changed what and when.</li>
       </ul>
@@ -154,18 +155,20 @@ export default function Legal({ page }) {
   return (
     <>
       <PageBanner current={`${title} ${accent}`} title={title} accent={accent} lede={lede} image={photo('pages/about-header')} />
-      <section className="py-5">
-        <div className="container" style={{ maxWidth: '48rem' }}>
-          <p className="small text-body-secondary">Last updated {UPDATED}</p>
-          <div className="alert alert-primary d-flex gap-2 small">
-            <Info size={16} className="flex-shrink-0 mt-1" aria-hidden="true" />
-            <span>This version of RoomEase is a demo: everything you enter is saved in this browser only, not on a server, and no email or SMS is sent.</span>
-          </div>
+      <section className="tw:py-12">
+        <div className="ui-wrap" style={{ maxWidth: 'calc(46rem + 2 * var(--site-pad))' }}>
+          <p className="ui-small tw:text-muted">Last updated {UPDATED}</p>
+          {!USE_API && (
+            <div className="ui-notice ui-notice-primary tw:flex tw:gap-2 ui-small">
+              <Info size={16} className="tw:shrink-0 tw:mt-1" aria-hidden="true" />
+              <span>You’re using a local demo. Changes stay in this browser and no email or SMS is sent.</span>
+            </div>
+          )}
           <article className="legal-body">
             <Body />
           </article>
-          <p className="small text-body-secondary border-top pt-4 mt-5 mb-0">
-            See also: {page === 'privacy' ? <Link to="/terms">Terms &amp; Conditions</Link> : <Link to="/privacy">Privacy Policy</Link>} · <Link to="/contact">Contact us</Link>
+          <p className="ui-small tw:text-muted tw:border-t tw:pt-6 tw:mt-12 tw:mb-0">
+            {page === 'privacy' ? <Link to="/terms">Terms &amp; Conditions</Link> : <Link to="/privacy">Privacy Policy</Link>} · <Link to="/contact">Contact us</Link>
           </p>
         </div>
       </section>

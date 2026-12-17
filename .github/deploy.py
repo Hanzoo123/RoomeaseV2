@@ -1,4 +1,6 @@
 """Upload only RoomEase application files to an existing InfinityFree installation."""
+import hashlib
+import json
 import os
 import ssl
 from ftplib import FTP_TLS, error_perm
@@ -9,34 +11,71 @@ STATIC = {'.css', '.js', '.woff', '.woff2', '.ttf', '.eot', '.webp', '.jpg',
 BACKEND = ('backend/lib', 'backend/api', 'backend/admin')
 
 
-def manifest():
+LICENSES = {
+    'backend/admin/dist/AdminLTE-LICENSE.txt',
+    'backend/admin/plugins/bootstrap/LICENSE.txt',
+    'backend/admin/plugins/datatables/LICENSE.txt',
+}
+# Only replace the unmodified rewrite rules shipped with main at 6328c95.
+OLD_RULES = '61b246ce808c967f716fdcc7f3395418de3177cb76b734222973e0328b644f36'
+
+
+def manifest(frontend_dir='built-frontend'):
     # Only use the freshly built artifact. The repository also has a WAMP dist/.
     files = {}
-    for folder in ('built-frontend', *BACKEND):
+    for folder in (frontend_dir, *BACKEND):
         base = Path(folder)
-        frontend = folder == 'built-frontend'
+        frontend = folder == frontend_dir
         dest = Path('dist') if frontend else base
         for path in sorted(base.rglob('*')):
             relative = path.relative_to(base)
-            if any(part.startswith('.') or part.lower() == 'config' for part in relative.parts):
+            if any(part.startswith('.') or part.lower() in ('config', 'logs', 'backups', 'uploads', 'tools') for part in relative.parts):
                 continue
             if path.is_symlink() or any(ch in str(path) for ch in '\r\n\\'):
                 raise ValueError(f'Invalid deployment path: {path}')
             if not path.is_file():
                 continue
             if frontend:
-                if path.suffix.lower() not in STATIC and relative != Path('index.html'):
+                if path.suffix.lower() not in STATIC and relative.as_posix() not in ('index.html', 'fonts/Cormorant-OFL.txt'):
                     raise ValueError(f'Unexpected frontend file: {path}')
-            elif path.suffix != '.php' and not (folder == 'backend/admin' and path.suffix.lower() in STATIC):
+            elif path.suffix != '.php' and path.as_posix() not in LICENSES and not (folder == 'backend/admin' and path.suffix.lower() in STATIC):
                 continue
             files[(dest / relative).as_posix()] = path
 
-    for required in ('dist/index.html', 'backend/api/index.php', 'backend/admin/dashboard.php', 'backend/lib/runtime.php'):
+    for required in ('dist/index.html', 'backend/api/index.php', 'backend/admin/dashboard.php', 'backend/lib/runtime.php',
+                     'backend/lib/status-page.php'):
         if required not in files:
             raise ValueError(f'Missing required file: {required}')
-    # Publish the frontend entry point only after its assets and PHP are in place.
+    for name in ('page-routes.json', 'index.php', '.htaccess'):
+        if Path(name).is_symlink() or not Path(name).is_file():
+            raise ValueError(f'Missing or invalid release file: {name}')
+    routes = json.loads(Path('page-routes.json').read_text(encoding='utf-8'))
+    if not isinstance(routes, list) or not routes or not all(isinstance(r, str) and r.startswith('/') for r in routes):
+        raise ValueError('Invalid page route manifest.')
+    # Both entry points depend on the new assets, PHP and routes.
+    files['page-routes.json'] = Path('page-routes.json')
     files['dist/index.html'] = files.pop('dist/index.html')
+    files['index.php'] = Path('index.php')
     return files
+
+
+def refresh_rules(ftp):
+    current = bytearray()
+    try:
+        ftp.retrbinary('RETR .htaccess', current.extend)
+    except error_perm:
+        print('::warning::Cannot verify .htaccess. Preserved hosting rules. Check dotted URL handling manually.')
+        return
+    rules = Path('.htaccess').read_bytes()
+    normalized = current.replace(b'\r\n', b'\n')
+    if normalized == rules.replace(b'\r\n', b'\n'):
+        return
+    if hashlib.sha256(normalized).hexdigest() != OLD_RULES:
+        print('::warning::Preserved custom .htaccess. Check dotted URL handling manually.')
+        return
+    with Path('.htaccess').open('rb') as stream:
+        ftp.storbinary('STOR .htaccess', stream)
+    print('Updated stock RoomEase rewrite rules.')
 
 
 def deploy(ftp, root, files, upload):
@@ -54,7 +93,7 @@ def deploy(ftp, root, files, upload):
         print('Check only. Nothing uploaded.')
         return
 
-    # Make only missing subdirectories. Never mirror-delete or touch hosting settings.
+    # Make only missing subdirectories. Never mirror-delete or upload private config.
     for target, source in files.items():
         for parent in reversed(Path(target).parents):
             folder = parent.as_posix()
@@ -71,7 +110,8 @@ def deploy(ftp, root, files, upload):
             existing.add(folder)
         with source.open('rb') as stream:
             ftp.storbinary('STOR ' + target, stream)
-    print('Uploaded frontend, API, shared PHP libraries and admin dashboard.')
+    refresh_rules(ftp)
+    print('Uploaded frontend, PHP entry point, routes, API, shared libraries and admin dashboard.')
 
 
 if __name__ == '__main__':

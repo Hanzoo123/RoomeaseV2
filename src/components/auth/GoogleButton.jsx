@@ -20,12 +20,12 @@ export default function GoogleButton({ role, remember = true, next }) {
   if (!googleSignIn) return null
   return (
     <>
-      <div className="d-flex align-items-center gap-3 small text-body-secondary my-3" aria-hidden="true">
-        <hr className="flex-grow-1 my-0" />
+      <div className="tw:flex tw:items-center tw:gap-4 ui-small tw:text-muted tw:my-4" aria-hidden="true">
+        <hr className="tw:grow tw:my-0" />
         or
-        <hr className="flex-grow-1 my-0" />
+        <hr className="tw:grow tw:my-0" />
       </div>
-      <a href={googleStartUrl({ role, remember, next })} className="btn btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-2 fw-medium" style={{ height: '2.75rem' }}>
+      <a href={googleStartUrl({ role, remember, next })} className="ui-button ui-button-secondary tw:w-full tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:font-medium" style={{ height: '2.75rem' }}>
         <GoogleLogo />
         Continue with Google
       </a>

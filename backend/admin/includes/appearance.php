@@ -1,8 +1,9 @@
-  <!-- Appearance panel: AdminLTE's control sidebar, opened by the palette button in the top bar. -->
-  <aside class="control-sidebar <?php echo $isDark ? 'control-sidebar-dark' : 'control-sidebar-light'; ?>">
-    <div class="appearance-panel">
-      <h5 class="mb-3">Appearance</h5>
-
+  <aside class="offcanvas offcanvas-end" tabindex="-1" id="appearance" aria-labelledby="appearance-heading">
+    <div class="offcanvas-header border-bottom">
+      <h2 class="offcanvas-title h5" id="appearance-heading">Appearance</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close appearance"></button>
+    </div>
+    <div class="offcanvas-body appearance-panel">
       <h6>Theme</h6>
       <div class="theme-choices" role="group" aria-label="Theme">
         <?php $themeIcons = ['auto' => 'fas fa-desktop', 'light' => 'fas fa-sun', 'dark' => 'fas fa-moon']; ?>
@@ -23,6 +24,6 @@
       </div>
 
       <p class="small mt-4 mb-2" style="opacity: .7">Saved to your account, so it looks the same wherever you sign in.</p>
-      <button type="button" class="btn btn-default btn-sm" data-appearance-reset><i class="fas fa-undo mr-1"></i> Back to the defaults</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-appearance-reset><i class="fas fa-undo me-1"></i> Back to the defaults</button>
     </div>
   </aside>

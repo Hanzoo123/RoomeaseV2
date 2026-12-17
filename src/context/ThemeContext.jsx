@@ -1,32 +1,31 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from '../hooks/useMotion'
 
-// Light / dark mode via Bootstrap 5.3's data-bs-theme attribute on <html>.
+import { useData } from './DataContext'
+import { useAuth } from './AuthContext'
+import { useToast } from './ToastContext'
+import { defaults } from '../config/appearance'
+
 // index.html applies the saved theme before React loads, so there's no flash.
 const THEME_KEY = 'roomease.theme'
 const ThemeContext = createContext(null)
 
-function initialTheme() {
+function guestMode() {
   try {
-    const saved = localStorage.getItem(THEME_KEY)
-    if (saved === 'light' || saved === 'dark') return saved
-  } catch {
-    // Storage unavailable: fall back to the system setting.
-  }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    const mode = localStorage.getItem(THEME_KEY)
+    if (mode === 'dark' || mode === 'light') return mode
+  } catch { /* Use the system setting when storage is blocked. */ }
+  return 'system'
 }
 
 let latestReveal = null
 
-function revealTheme(next, x, y, apply) {
+function revealTheme(x, y, apply) {
   const root = document.documentElement
   // While this is set, the stylesheet keeps everything in one picture and lets the circle do the work.
   root.dataset.themeSwitching = ''
-  const transition = document.startViewTransition(() => {
-    apply()
-    root.setAttribute('data-bs-theme', next)
-  })
+  const transition = document.startViewTransition(apply)
   latestReveal = transition
   transition.ready
     .then(() => {
@@ -47,35 +46,84 @@ function revealTheme(next, x, y, apply) {
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(initialTheme)
+  const { user } = useAuth()
+  const { preferences, setPreferences } = useData()
+  const toast = useToast()
+  const [guest, setGuest] = useState(guestMode)
+  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  const [draft, setDraft] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const saved = user ? { ...defaults, ...preferences } : { ...defaults, themeMode: guest }
+  const changes = user && draft?.owner === user.id ? draft.values : {}
+  const appearance = { ...saved, ...changes }
+  const theme = appearance.themeMode === 'system' ? (systemDark ? 'dark' : 'light') : appearance.themeMode
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-bs-theme', theme)
-  }, [theme])
+    const query = matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setSystemDark(query.matches)
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
 
-  // Pass the click event and the new theme grows out of the button as a circle (the browser's View
-  // Transitions API: it keeps a picture of the old look and the new one, and we only grow a circle
-  // over the first). Without that API, or with reduced motion, the theme simply switches.
-  const toggleTheme = useCallback(
-    (event) => {
-      const next = theme === 'dark' ? 'light' : 'dark'
-      try {
-        localStorage.setItem(THEME_KEY, next)
-      } catch {
-        // Not saved; the choice lasts for this visit.
-      }
-      const button = event?.currentTarget
-      if (!button?.getBoundingClientRect || !document.startViewTransition || prefersReducedMotion()) {
-        setTheme(next)
-        return
-      }
-      const box = button.getBoundingClientRect()
-      revealTheme(next, box.left + box.width / 2, box.top + box.height / 2, () => flushSync(() => setTheme(next)))
-    },
-    [theme],
-  )
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.dataset.mode = theme
+    root.dataset.motion = appearance.motion
+    root.dataset.fontSize = appearance.fontSize
+    return () => {
+      delete root.dataset.motion
+      delete root.dataset.fontSize
+    }
+  }, [theme, appearance.motion, appearance.fontSize])
 
-  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme])
+  function preview(patch) {
+    const values = { ...changes, ...patch }
+    for (const key of Object.keys(values)) if (saved[key] === values[key]) delete values[key]
+    setDraft({ owner: user.id, values })
+  }
+
+  async function saveAppearance(patch = changes, quick = false) {
+    if (saving) return
+    setSaving(true)
+    try {
+      const result = await setPreferences(patch)
+      if (result.stale) return
+      if (!result.ok) {
+        toast(result.error || 'Could not save appearance. Please try again.', 'error')
+      } else if (!quick) {
+        setDraft(null)
+        toast('Appearance saved.')
+      }
+    } finally {
+      if (quick) setDraft((current) => {
+        if (current?.owner !== user.id) return current
+        const values = { ...current.values }
+        delete values.themeMode
+        return { ...current, values }
+      })
+      setSaving(false)
+    }
+  }
+
+  function toggleTheme(event) {
+    if (saving) return
+    const next = theme === 'dark' ? 'light' : 'dark'
+    const apply = () => {
+      if (user) {
+        preview({ themeMode: next })
+        saveAppearance({ themeMode: next }, true)
+      } else {
+        setGuest(next)
+        try { localStorage.setItem(THEME_KEY, next) } catch { /* Session only. */ }
+      }
+    }
+    const box = event?.currentTarget?.getBoundingClientRect()
+    if (!box || !document.startViewTransition || prefersReducedMotion()) return apply()
+    revealTheme(box.left + box.width / 2, box.top + box.height / 2, () => flushSync(apply))
+  }
+
+  const value = { theme, toggleTheme, appearance, preview, setDraft, saveAppearance, saving,
+    dirty: Object.keys(changes).length > 0 }
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 

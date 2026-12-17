@@ -1,119 +1,38 @@
-/*
- * Signed-in dashboard surfaces and controls, plus the separate sign-in page styles.
- * Dashboard tokens adapt shadcn preset b5LCPLkH2 (Rhea, Stone, Blue, Sky, Inter)
- * to the existing Bootstrap components.
- */
-
-/* ---------- Shell ---------- */
+/* Shared signed-in controls. The workspace supplies the Classic palette. */
 .site.app-site {
-  --f-body: "Inter Variable", system-ui, sans-serif;
-  --f-display: var(--f-body);
-  --ink: oklch(0.147 0.004 49.25);
-  --muted: oklch(0.553 0.013 58.071);
-  --line: oklch(0.923 0.003 48.717);
-  --dashboard-input: var(--line);
-  --dashboard-hover: oklch(0.97 0.001 106.424);
-  --sidebar: oklch(0.985 0.001 106.423);
-  --accent: oklch(0.488 0.243 264.376);
-  --accent-rgb: 29, 78, 216;
-  --accent-hover: oklch(0.424 0.199 265.638);
-  --accent-soft: oklch(0.97 0.014 254.604);
-  --accent-light: oklch(0.707 0.165 254.624);
-  --accent-end: oklch(0.546 0.245 262.881);
-  --page: var(--sidebar);
-  --site-bg: white;
-  --site-surface: white;
+  --f-display: var(--ov-serif);
   --site-frame: var(--site-surface);
-  --site-dark: oklch(0.147 0.004 49.25);
-  --site-dark-2: oklch(0.268 0.007 34.298);
-  --site-shadow: 0 1px 2px rgb(0 0 0 / 5%);
-  --dashboard-radius: 0.625rem;
-  --r-card: min(24px, calc(var(--dashboard-radius) + 1rem));
-  --r-box: calc(var(--dashboard-radius) + 0.25rem);
-  --r-btn: calc(var(--dashboard-radius) + 0.5rem);
-  --r-field: var(--r-btn);
-  --r-area: var(--r-btn);
-  --bs-body-bg: var(--site-bg);
-  --bs-body-color: var(--ink);
-  --bs-body-color-rgb: 12, 10, 9;
-  --bs-emphasis-color: var(--ink);
-  --bs-secondary-color: var(--muted);
-  --bs-secondary-bg: var(--dashboard-hover);
-  --bs-tertiary-bg: var(--sidebar);
+  --site-dark: #1c2333;
+  --site-dark-2: #303849;
+  --site-shadow: 0 2px 3px #3933170a, 0 1px 1px #39331709;
+  --r-card: 18px;
+  --r-box: 10px;
+  --r-btn: var(--r-box);
+  --r-field: var(--r-box);
+  --r-area: var(--r-box);
+  --r-tag: 999px;
+  --ui-body-color: var(--ink);
+  --ui-emphasis-color: var(--ink);
+  --ui-secondary-color: var(--muted);
+  --ui-secondary-bg: var(--page);
+  --ui-border-color: var(--line);
+  --ui-link-color: var(--ov-blue);
+  --ui-link-hover-color: var(--ink);
+  --ui-primary-text-emphasis: var(--ov-blue);
 }
 
-[data-bs-theme="dark"] .site.app-site {
-  --ink: oklch(0.985 0.001 106.423);
-  --muted: oklch(0.709 0.01 56.259);
-  --line: rgb(255 255 255 / 10%);
-  --dashboard-input: rgb(255 255 255 / 15%);
-  --dashboard-hover: oklch(0.268 0.007 34.298);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --accent: oklch(0.424 0.199 265.638);
-  --accent-rgb: 144, 193, 255;
-  --accent-hover: oklch(0.488 0.243 264.376);
-  --accent-soft: oklch(0.25 0.07 264);
-  --site-bg: oklch(0.147 0.004 49.25);
-  --site-surface: var(--sidebar);
-  --bs-body-color-rgb: 250, 250, 249;
-  --bs-link-color: var(--accent-light);
-  --bs-link-hover-color: var(--ink);
-  --bs-primary-text-emphasis: var(--accent-light);
-}
-
-.app-site .app-shell {
-  background: var(--site-bg);
-}
-
-.app-site main {
-  padding-top: 2rem !important;
-}
-
-.app-site .content-width {
-  max-width: 76rem;
-}
-
+.app-site .app-shell { background: var(--site-bg); }
+.app-site main { padding: 2rem var(--ov-edge) 0; }
+.app-site .content-width { max-width: var(--workspace-width); }
+.app-site .content-narrow { margin-inline: 0; }
 .app-site :is(h1, h2) {
-  font-weight: 600 !important;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -.035em;
 }
 
-/* Sidebar */
-.app-site .sidebar-panel {
-  color: var(--ink);
-  background: var(--sidebar);
-  border-right: 1px solid var(--line);
-}
-
-.sidebar-header {
-  padding: 1.5rem 1.5rem 1.25rem;
-}
-
-.sidebar-brand small {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.app-site .sidebar-link {
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--r-box);
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.app-site .sidebar-link:hover,
-.app-site .sidebar-link.active {
-  color: var(--ink);
-  background-color: var(--dashboard-hover);
-  box-shadow: none;
-}
-
-.app-site .sidebar-link.active {
-  font-weight: 650;
-}
+.app-site .sidebar-panel { border-right: 1px solid var(--line); }
+.app-site .sidebar-link { font-weight: 500; }
+.app-site .sidebar-link:hover { background: var(--page); color: var(--ink); }
 
 /* Top bar */
 .app-site .topbar {
@@ -122,18 +41,22 @@
   backdrop-filter: none;
 }
 
-.app-site :is(.form-control, .form-select):not(.is-invalid),
-.app-site .topbar-search .form-control {
-  border-color: transparent;
-  background-color: color-mix(in oklch, var(--dashboard-input) 50%, transparent);
+.app-site :is(.ui-field, .ui-select):not(.ui-invalid) {
+  border-color: color-mix(in srgb, var(--line), var(--muted) 25%);
+  background-color: var(--site-surface);
+  color: var(--ink);
+}
+.app-site :is(.ui-field, .ui-select):disabled {
+  background-color: var(--page);
+  cursor: not-allowed;
 }
 
-.app-site .topbar-search .form-control {
+.app-site .topbar-search .ui-field {
   padding-left: 2.75rem;
 }
 
-.app-site :is(.form-control, .form-select):not(.is-invalid):focus {
-  border-color: rgba(var(--accent-rgb), 0.65);
+.app-site :is(.ui-field, .ui-select):not(.ui-invalid):focus {
+  border-color: var(--ui-link-color);
   background-color: var(--site-surface);
 }
 
@@ -169,9 +92,11 @@
   }
 }
 
+.page-head > *, .dashboard-welcome > * { min-width: 0; max-width: 100%; }
+
 .page-head h1 {
   margin: 0 0 0.4rem;
-  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.6rem);
+  font-size: var(--ui-page-size);
 }
 
 .page-head p {
@@ -201,7 +126,7 @@
 
 .section-head h2 {
   margin: 0;
-  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+  font-size: var(--ui-section-size);
 }
 
 .tabs-wrap {
@@ -211,7 +136,7 @@
   box-shadow: var(--site-shadow);
 }
 
-.tabs-wrap .nav-link {
+.tabs-wrap .ui-tab {
   padding: 0.7rem 1.4rem;
   font-size: 0.74rem;
   font-weight: 600;
@@ -234,7 +159,7 @@
   height: 3.1rem;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .stat-value {
@@ -259,10 +184,10 @@
 }
 
 .dashboard-welcome h1 {
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-size: var(--ui-page-size);
 }
 
-.dashboard-welcome .btn {
+.dashboard-welcome .ui-button {
   min-height: 2.75rem;
 }
 
@@ -270,27 +195,27 @@
   border-radius: var(--r-card) !important;
 }
 
-.app-site .modal-content {
+.app-site .ui-dialog-panel {
   border-radius: var(--r-card) !important;
 }
 
-.app-site .modal-title {
+.app-site .ui-dialog-title {
   font-family: var(--f-display);
-  font-size: 1.35rem !important;
-  font-weight: 400 !important;
+  font-size: 1.75rem !important;
+  line-height: 1.15;
 }
 
-/* Dashboard fields use the Rhea control radius. */
-.app-site .form-control,
-.app-site .form-select {
+/* Dashboard fields */
+.app-site .ui-field,
+.app-site .ui-select {
   border-radius: var(--r-field);
 }
 
-.app-site textarea.form-control {
+.app-site textarea.ui-field {
   border-radius: var(--r-area);
 }
 
-.app-site .input-icon > .form-control.rounded-3 {
+.app-site .input-icon > .ui-field.tw\:rounded-xl {
   border-radius: var(--r-field) !important;
 }
 
@@ -335,6 +260,7 @@
   color: var(--accent-light);
 }
 
+.auth-panel h1 em { display: block; }
 .auth-panel h1 {
   margin: 0;
   color: #fff;
@@ -387,12 +313,13 @@
 }
 
 .back-link {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .auth-card {
   padding: 2.5rem 2.25rem;
-  border-radius: 34px;
+  border-radius: 1.25rem;
+  border: 1px solid var(--line);
   background: var(--site-surface);
   box-shadow: var(--site-shadow);
 }
@@ -408,32 +335,30 @@
   font-size: 2rem;
 }
 
-.auth-card .form-label {
+.auth-card .ui-label {
   margin-bottom: 0.45rem;
   font-size: 0.9rem;
   font-weight: 600;
 }
 
-.auth-card .form-control,
-.auth-card .form-select {
+.auth-card .ui-field,
+.auth-card .ui-select {
   height: 3rem;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
+  border-radius: .85rem;
   background-color: color-mix(in srgb, var(--accent-soft) 70%, var(--site-surface));
 }
 
-[data-bs-theme="dark"] .site .auth-card .form-control,
-[data-bs-theme="dark"] .site .auth-card .form-select {
-  background-color: var(--bs-secondary-bg);
+[data-mode="dark"] .site .auth-card .ui-field,
+[data-mode="dark"] .site .auth-card .ui-select {
+  background-color: var(--ui-secondary-bg);
 }
 
-.auth-card .form-control:focus,
-.auth-card .form-select:focus {
-  border-color: var(--accent);
+.auth-card .ui-field:focus,
+.auth-card .ui-select:focus {
   background-color: var(--site-surface);
 }
 
-.auth-card .input-icon > .form-control {
+.auth-card .input-icon > .ui-field {
   padding-left: 2.9rem;
 }
 
@@ -441,8 +366,8 @@
   left: 1.15rem;
 }
 
-.auth-card .btn-primary,
-.auth-card .btn-outline-primary {
+.auth-card .ui-button-primary,
+.auth-card .ui-button-outline {
   height: 3rem !important;
 }
 
@@ -455,8 +380,11 @@
   box-shadow: none;
 }
 
-.auth-card .tabs-wrap .nav-link {
-  padding: 0.7rem 1rem;
+.auth-card .tabs-wrap .ui-tab {
+  padding: 0.7rem .5rem;
+  font-size: .875rem;
+  text-transform: none;
+  letter-spacing: -.01em;
 }
 
 /* ---------- Dashboards: next steps, queue, rates, property cards ---------- */
@@ -469,16 +397,16 @@
 
 /* A small coloured dot before a label. --tone comes from the data-tone of the element or its card. */
 [data-tone] {
-  --tone: var(--accent);
+  --tone: var(--ui-link-color);
 }
 [data-tone="good"] {
-  --tone: var(--bs-success);
+  --tone: var(--ui-success-text-emphasis);
 }
 [data-tone="warn"] {
-  --tone: var(--bs-warning);
+  --tone: var(--rating-ink);
 }
 [data-tone="bad"] {
-  --tone: var(--bs-danger);
+  --tone: var(--ui-form-invalid-border-color);
 }
 [data-tone="wait"] {
   --tone: var(--muted);
@@ -491,7 +419,7 @@
   padding: 0.22rem 0.7rem;
   border-radius: var(--r-tag);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
-  color: var(--bs-body-color);
+  color: var(--ui-body-color);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -669,7 +597,7 @@ a.kpi:hover {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--ui-link-color);
 }
 
 .property-stats {
@@ -682,7 +610,7 @@ a.kpi:hover {
 }
 
 .property-stats strong {
-  color: var(--bs-body-color);
+  color: var(--ui-body-color);
 }
 
 .property-check {
@@ -719,7 +647,7 @@ a.kpi:hover {
 }
 
 .rule-chips svg {
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .move-in {
@@ -734,11 +662,11 @@ a.kpi:hover {
 .move-in svg {
   flex: none;
   margin-top: 0.2em;
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 .move-in strong {
-  color: var(--bs-body-color);
+  color: var(--ui-body-color);
 }
 
 .reason-list {
@@ -762,7 +690,7 @@ a.kpi:hover {
 .reason-list svg {
   flex: none;
   margin-top: 0.2em;
-  color: var(--accent);
+  color: var(--ui-link-color);
 }
 
 @media (max-width: 575.98px) {
@@ -771,7 +699,7 @@ a.kpi:hover {
     margin-left: 0;
   }
 
-  .queue-actions .btn {
+  .queue-actions .ui-button {
     flex: 1;
   }
 }
@@ -787,30 +715,22 @@ a.kpi:hover {
 }
 
 .app-site {
-  --bs-border-radius-sm: var(--r-tag);
-  --bs-border-radius: var(--r-box);
-  --bs-border-radius-lg: var(--r-box);
-  --bs-border-radius-xl: var(--r-card);
-  --bs-border-radius-xxl: var(--r-card);
-  --bs-border-radius-pill: 999px;
+  --ui-border-radius: var(--r-box);
 }
 
-.app-site .card {
-  --bs-card-border-radius: var(--r-card);
-  --bs-card-inner-border-radius: calc(var(--r-card) - 1px);
+.app-site .ui-panel {
+  --ui-card-border-radius: var(--r-card);
+  box-shadow: var(--site-shadow);
   border: 1px solid var(--line);
 }
 
-.app-site .badge {
-  --bs-badge-border-radius: var(--r-tag);
+.app-site .ui-tag {
+  --ui-badge-border-radius: var(--r-tag);
+  font-weight: 600;
 }
 
-.app-site .badge.rounded-pill {
+.app-site .ui-tag.tw\:rounded-full {
   border-radius: var(--r-tag) !important;
-}
-
-.app-site .tabs-wrap {
-  border-radius: var(--r-btn);
 }
 
 .app-site .rule-chips li {
@@ -825,7 +745,7 @@ a.kpi:hover {
 .app-site .photo-tile,
 .app-site .photo-add,
 .app-site .map-offline,
-.app-site .card .card,
+.app-site .ui-panel .ui-panel,
 .app-site .list-card-photo,
 .app-site .drawer-switch {
   border-radius: var(--r-box);
@@ -843,7 +763,7 @@ a.kpi:hover {
 .app-site .map-shell,
 .app-site .bubble,
 .app-site .frame,
-.app-site .card {
+.app-site .ui-panel {
   border-radius: var(--r-card);
 }
 
@@ -855,58 +775,81 @@ a.kpi:hover {
   border-bottom-left-radius: 2px;
 }
 
-.app-site .btn {
-  --bs-btn-border-radius: var(--r-btn);
-  --bs-btn-font-size: 0.875rem;
-  --bs-btn-font-weight: 500;
-  --bs-btn-padding-x: 0.875rem;
-  --bs-btn-padding-y: 0.5rem;
+.app-site .ui-button {
+  --ui-btn-border-radius: var(--r-btn);
+  --ui-btn-font-size: 0.875rem;
+  --ui-btn-font-weight: 500;
+  --ui-btn-padding-x: 0.875rem;
+  --ui-btn-padding-y: 0.5rem;
   text-transform: none;
   letter-spacing: 0;
 }
 
-.app-site .btn-sm {
-  --bs-btn-font-size: 0.8125rem;
-  --bs-btn-padding-x: 0.75rem;
-  --bs-btn-padding-y: 0.3rem;
+.app-site .ui-button-small {
+  --ui-btn-font-size: 0.8125rem;
+  --ui-btn-padding-x: 0.75rem;
+  --ui-btn-padding-y: 0.3rem;
 }
 
-.app-site .btn-primary {
-  --bs-btn-color: oklch(0.97 0.014 254.604);
-  --bs-btn-hover-color: white;
-  --bs-btn-active-color: white;
+.app-site .ui-button-primary {
+  --ui-btn-color: white;
+  --ui-btn-hover-color: white;
 }
 
-[data-bs-theme="dark"] .app-site .avatar-soft {
-  color: var(--bs-primary-text-emphasis);
+[data-mode="dark"] .app-site .avatar-soft {
+  color: var(--ui-primary-text-emphasis);
 }
 
-.app-site :is(.icon-btn, .sidebar-link, .kpi):focus-visible {
-  outline: 2px solid var(--bs-primary-text-emphasis);
+.app-site :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ov-blue);
   outline-offset: 2px;
 }
+.app-site .ui-dialog-panel { overflow-wrap: anywhere; }
+.app-site .ui-table { font-variant-numeric: tabular-nums; }
+.app-site .ui-table thead th {
+  background: var(--page);
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 600;
+}
+.app-site .tabs-wrap {
+  max-width: 100%;
+  width: fit-content;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r-btn) + 5px);
+}
+.app-site .tabs-wrap .ui-tab {
+  text-transform: none;
+  letter-spacing: normal;
+  padding: .6rem .875rem;
+  font-size: .8125rem;
+  font-weight: 550;
+}
+.app-site .tabs-wrap[data-slider]::before { box-shadow: 0 2px 5px #1c23331c; }
+.app-site .tabs-wrap .ui-tag { font-size: .7rem; }
+.app-site .tabs-wrap .ui-tab:not(.active) .ui-tag { background: var(--page); color: var(--muted); }
 
 .app-site .filter-box,
-.app-site .pill-form .form-control,
-.app-site .pill-form .form-select {
+.app-site .pill-form .ui-field,
+.app-site .pill-form .ui-select {
   border-radius: var(--r-field);
 }
 
-.app-site .pill-form textarea.form-control {
+.app-site .pill-form textarea.ui-field {
   border-radius: var(--r-area);
 }
 
 .app-site .tabs-wrap[data-slider]::before,
 .app-site .pill-tabs[data-slider]::before,
-.app-site .nav-pills .nav-link {
+.app-site .ui-tabs-pill .ui-tab {
   border-radius: var(--r-btn);
 }
 
-.app-site .btn-link {
-  --bs-btn-border-radius: var(--r-box); /* text-only buttons have no shape, just a focus ring */
+.app-site .ui-button-link {
+  --ui-btn-border-radius: var(--r-box); /* text-only buttons have no shape, just a focus ring */
 }
 
-.app-site .btn.rounded-pill,
+.app-site .ui-button.tw\:rounded-full,
 .app-site .icon-btn,
 .app-site .pill {
   border-radius: var(--r-btn) !important;
@@ -936,7 +879,7 @@ a.kpi:hover {
 }
 
 @media (max-width: 575.98px) {
-  .listing-review .btn {
+  .listing-review .ui-button {
     width: 100%;
   }
 }
@@ -946,7 +889,8 @@ a.kpi:hover {
   scroll-margin-top: 5rem;
 }
 
-.reservation-record:target {
-  outline: 2px solid var(--bs-link-color);
+.assignment[aria-current="location"],
+.reservation-record[aria-current="location"] {
+  outline: 2px solid var(--ui-link-color);
   outline-offset: 3px;
 }

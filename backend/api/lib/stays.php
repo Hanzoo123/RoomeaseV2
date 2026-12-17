@@ -36,7 +36,7 @@ function route_change_stay($params)
   ensure_stays();
   $pdo = db();
   $pdo->beginTransaction();
-  $query = $pdo->prepare('SELECT v.*, r.capacity, r.slots_taken, b.deleted_at FROM reservations v
+  $query = $pdo->prepare('SELECT v.*, r.capacity, r.slots_taken, b.name AS listing_name, b.deleted_at FROM reservations v
     JOIN rooms r USING (room_id) JOIN boarding_houses b USING (boarding_house_id)
     JOIN users u ON u.user_id = v.boarder_id
     WHERE v.reservation_id = ? AND b.landlord_id = ? FOR UPDATE');
@@ -76,6 +76,10 @@ function route_change_stay($params)
     }
     $pdo->prepare("UPDATE reservations SET status = 'cancelled', landlord_note = ?, updated_by = ? WHERE reservation_id = ?")
       ->execute([$noShowNote, $user['user_id'], $id]);
+    // Keep the alert and bed release atomic. The retry path above skips both.
+    notify_about_reservation($v['boarder_id'], 'Reservation cancelled',
+      "The landlord cancelled your reservation at {$v['listing_name']} before move-in (no-show). Your bed is no longer reserved.",
+      "/boarder/reservations#reservation-$id");
     audit('reservation.no_show', 'reservation', $id, 'Pre-arrival cancellation');
   } else {
     if (empty($stay['moved_in_at'])) fail(409, 'This boarder has not moved in.');

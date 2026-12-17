@@ -1,16 +1,21 @@
 <?php
 // Loaded first by every admin page: session, database connection and helpers.
 date_default_timezone_set('Asia/Manila');
-// Errors show on the page while developing, never in production (ROOMEASE_ENV in .env);
-// either way they're logged to backend/logs/php-errors.log.
+// Keep diagnostics in the PHP log, including for AJAX and local development.
+require_once __DIR__ . '/error-handler.php';
 require_once __DIR__ . '/../../lib/runtime.php';
-setup_error_handling(true);
+setup_error_handling(false);
 
 // Basic hardening for every admin response: no framing (clickjacking), no content sniffing,
 // and no page address leaked to other sites.
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
+
+// Maintenance applies to the two HTML entry points. Sign-out and JSON keep their own contracts.
+if (defined('ADMIN_HTML_PAGE') && env_value('ROOMEASE_MAINTENANCE') === '1') {
+  admin_unavailable(503);
+}
 
 // Its own session cookie, so signing in here never mixes with the React app's API session.
 session_name('ROOMEASE_ADMIN');

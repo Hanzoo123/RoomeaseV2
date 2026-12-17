@@ -445,12 +445,12 @@ const history = [
 const ROOM_TYPE_OF = { sunrise: 'Single Room', riverside: 'Dormitory', 'city-view': 'Single Room' }
 
 export const RESERVATIONS = [
-  { id: 'r-105', date: daysAgo(2), boarderId: 'u-boarder-1', boarder: 'Maria Santos', listingId: 'sunrise', roomType: 'Single Room', moveIn: daysAhead(30), message: 'Hi! I’m an incoming 2nd year student at VSU. Is the room available next month?', status: 'Pending' },
+  { id: 'r-105', date: daysAgo(2), boarderId: 'u-boarder-1', boarder: 'Maria Santos', listingId: 'sunrise', roomId: 'sunrise-r1', roomName: 'Room 1', rent: 3000, roomType: 'Single Room', moveIn: daysAhead(30), message: 'Hi! I’m an incoming 2nd year student at VSU. Is the room available next month?', status: 'Pending' },
   { id: 'r-106', date: daysAgo(6), boarderId: 'u-boarder-1', boarder: 'Maria Santos', listingId: 'seaside', roomType: 'Double Sharing', moveIn: daysAhead(10), message: '', status: 'Declined', landlordNote: 'Sorry, the last slot was taken the day before your request.', decidedAt: stampAgo(5) },
-  { id: 'r-104', date: daysAgo(3), boarderId: 'u-boarder-2', boarder: 'John Reyes', listingId: 'riverside', roomType: 'Dormitory', moveIn: daysAhead(14), message: '', status: 'Pending' },
-  { id: 'r-103', date: daysAgo(5), boarderId: 'u-boarder-3', boarder: 'Ana Cruz', listingId: 'city-view', roomType: 'Single Room', moveIn: daysAgo(1), message: '', status: 'Approved', decidedAt: stampAgo(4) },
-  { id: 'r-102', date: daysAgo(8), boarderId: 'u-boarder-4', boarder: 'Luis Garcia', listingId: 'sunrise', roomType: 'Single Room', moveIn: daysAgo(2), message: '', status: 'Approved', decidedAt: stampAgo(7) },
-  { id: 'r-101', date: daysAgo(12), boarderId: 'u-boarder-5', boarder: 'Carla Mendoza', listingId: 'riverside', roomType: 'Dormitory', moveIn: daysAgo(5), message: '', status: 'Approved', decidedAt: stampAgo(10) },
+  { id: 'r-104', date: daysAgo(3), boarderId: 'u-boarder-2', boarder: 'John Reyes', listingId: 'riverside', roomId: 'riverside-r1', roomName: 'Room 1', rent: 2500, roomType: 'Dormitory', moveIn: daysAhead(14), message: '', status: 'Pending' },
+  { id: 'r-103', date: daysAgo(5), boarderId: 'u-boarder-3', boarder: 'Ana Cruz', listingId: 'city-view', roomId: 'city-view-r2', roomName: 'Room 2', rent: 3500, roomType: 'Single Room', moveIn: daysAgo(1), message: '', status: 'Approved', stayStatus: 'reserved', decidedAt: stampAgo(4) },
+  { id: 'r-102', date: daysAgo(8), boarderId: 'u-boarder-4', boarder: 'Luis Garcia', listingId: 'sunrise', roomId: 'sunrise-r3', roomName: 'Room 3', rent: 3000, roomType: 'Single Room', moveIn: daysAgo(2), message: '', status: 'Approved', stayStatus: 'reserved', decidedAt: stampAgo(7) },
+  { id: 'r-101', date: daysAgo(12), boarderId: 'u-boarder-5', boarder: 'Carla Mendoza', listingId: 'riverside', roomId: 'riverside-r4', roomName: 'Room 4', rent: 2500, roomType: 'Dormitory', moveIn: daysAgo(5), message: '', status: 'Approved', stayStatus: 'reserved', decidedAt: stampAgo(10) },
   ...history.map(([id, days, boarder, listingId, status]) => ({
     id,
     date: daysAgo(days),
@@ -464,7 +464,7 @@ export const RESERVATIONS = [
     ...(status === 'Approved' || status === 'Declined' ? { decidedAt: stampAgo(days - (1 + (days % 3))) } : {}),
   })),
   // Maria's past stay, which lets her review Green Haven in the demo.
-  { id: 'r-090', date: daysAgo(150), boarderId: 'u-boarder-1', boarder: 'Maria Santos', listingId: 'green-haven', roomType: 'Single Room', moveIn: daysAgo(140), message: '', status: 'Approved' },
+  { id: 'r-090', date: daysAgo(150), boarderId: 'u-boarder-1', boarder: 'Maria Santos', listingId: 'green-haven', roomType: 'Single Room', moveIn: daysAgo(140), message: '', status: 'Approved', stayStatus: 'moved_out' },
 ]
 
 export const NOTIFICATIONS = [

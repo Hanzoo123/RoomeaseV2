@@ -20,7 +20,8 @@ $stmt->execute(['id' => $target_user_id]);
 $target_user = $stmt->fetch(PDO:: FETCH_ASSOC);
 
 if (!$target_user) {
-  go('404');
+  require __DIR__ . '/404.php';
+  return;
 }
 $is_me = $target_user_id === current_admin_id();
 
@@ -93,7 +94,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->execute(['id' => $target_user_id]);
     $target_user = $stmt->fetch(PDO:: FETCH_ASSOC);
     } catch (Exception $e) {
-      $toast_message = 'Database Error: ' . error_text($e);
+      error_log('Admin account update: ' . $e->getMessage());
+      $toast_message = 'Could not save this account. Please try again.';
       $toast_type = "error";
     }
   }
@@ -101,8 +103,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 ?>
 
 <!-- Content Wrapper. Contains page content -->
-<div class="content-wrapper">
-  <div class="content-header">
+<div class="app-main">
+  <div class="app-content-header">
     <div class="container-fluid">
       <div class="row mb-2">
         <div class="col-sm-6">
@@ -111,7 +113,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     </div>
   </div>
   <!-- Main content -->
-  <div class="content">
+  <div class="app-content">
     <div class="container-fluid">
       <div class="row">
         <div class="col-lg-8">
@@ -122,17 +124,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <form action="" method="post">
               <?php echo csrf_field(); ?>
               <div class="card-body">
-                <div class="form-group">
+                <div class="mb-3">
                   <label>Full Name</label>
                   <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars(trim($target_user['first_name'] . ' ' . ($target_user['middle_name'] ?? '') . ' ' . $target_user['last_name'])); ?>" disabled>
                 </div>
 
                 <div class="row">
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label>Username</label>
                     <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars($target_user['username'] ?? ''); ?>" disabled>
                   </div>
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label>Email</label>
                     <input type="text" class="form-control form-control-sm" value="<?php echo htmlspecialchars($target_user['email'] ?? ''); ?>" disabled>
                   </div>
@@ -141,17 +143,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <hr>
                 <!-- Editable Fields -->
                 <div class="row">
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label for="role">Role <span class="text-danger">*</span></label>
-                    <select class="form-control form-control-sm" name="role" id="role" required <?php echo $is_me ? 'disabled' : ''; ?>>
+                    <select class="form-select form-select-sm" name="role" id="role" required <?php echo $is_me ? 'disabled' : ''; ?>>
                       <option value="administrator" <?php echo ($target_user['role'] === 'administrator') ? 'selected' : ''; ?>>Admin</option>
                       <option value="super_admin" <?php echo ($target_user['role'] === 'super_admin') ? 'selected' : ''; ?>>Super Admin</option>
                     </select>
                     <?php if ($is_me): ?><input type="hidden" name="role" value="<?php echo e($target_user['role']); ?>"><?php endif; ?>
                   </div>
-                  <div class="col-md-6 form-group">
+                  <div class="col-md-6 mb-3">
                     <label for="status">Status <span class="text-danger">*</span></label>
-                    <select class="form-control form-control-sm" name="status" id="status" required <?php echo $is_me ? 'disabled' : ''; ?>>
+                    <select class="form-select form-select-sm" name="status" id="status" required <?php echo $is_me ? 'disabled' : ''; ?>>
                       <option value="active" <?php echo $target_user['is_active'] ? 'selected' : ''; ?>>Active</option>
                       <option value="inactive" <?php echo !$target_user['is_active'] ? 'selected' : ''; ?>>Inactive</option>
                     </select>
@@ -160,7 +162,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 </div>
                 <?php if ($is_me): ?><small class="text-muted d-block mb-3">You can't change your own role or status.</small><?php endif; ?>
 
-                <div class="form-group">
+                <div class="mb-3">
                   <label for="password">New Password</label>
                   <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="Leave blank to keep current password" minlength="8">
                   <small class="text-muted">Only fill this out if you need to reset the user's password. They will be asked to choose their own at the next sign-in.</small>
@@ -170,7 +172,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
               <div class="card-footer">
                 <button type="submit" class="btn bg-olive">Save Changes</button>
-                <a href="dashboard.php?page=view_users" class="btn bg-warning float-right">Cancel</a>
+                <a href="dashboard.php?page=view_users" class="btn text-bg-warning float-end">Cancel</a>
               </div>
             </form>
           </div>

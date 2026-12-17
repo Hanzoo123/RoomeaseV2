@@ -58,7 +58,7 @@ function account_buttons($account)
   if (in_array($account['role'], ADMIN_ROLES, true)) return '';
   $return = e($_SERVER['REQUEST_URI'] ?? '');
   if ($account['is_active']) {
-    return '<button type="button" class="btn btn-outline-danger btn-sm mb-1" data-toggle="modal" data-target="#deactivateModal" data-id="' . (int) $account['user_id'] . '" data-name="' . e(full_name($account)) . '"><i class="fas fa-user-slash"></i> Deactivate</button>';
+    return '<button type="button" class="btn btn-outline-danger btn-sm mb-1" data-bs-toggle="modal" data-bs-target="#deactivateModal" data-id="' . (int) $account['user_id'] . '" data-name="' . e(full_name($account)) . '"><i class="fas fa-user-slash"></i> Deactivate</button>';
   }
   return '<form method="post" action="" class="d-inline">' . csrf_field()
     . '<input type="hidden" name="account_action" value="activate"><input type="hidden" name="id" value="' . (int) $account['user_id'] . '">'

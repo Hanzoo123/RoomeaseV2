@@ -1,0 +1,180 @@
+/* React controls mounting and focus. Existing data-leaving rules handle exits. */
+body.modal-open { overflow: hidden; }
+
+.ui-dialog-shade,
+.ui-drawer-shade {
+  @apply tw:fixed tw:inset-0 tw:bg-black/50;
+}
+
+.ui-dialog-shade { z-index: 1050; }
+.ui-dialog {
+  @apply tw:fixed tw:inset-0 tw:overflow-x-hidden tw:overflow-y-auto tw:outline-none;
+  z-index: 1055;
+}
+
+.ui-dialog-frame {
+  @apply tw:relative tw:pointer-events-none tw:mx-auto;
+  margin-block: var(--dialog-gap);
+  width: min(500px, 100% - 2 * var(--dialog-gap));
+  --dialog-gap: .5rem;
+}
+
+@media (min-width: 576px) {
+  .ui-dialog-frame { --dialog-gap: 1.75rem; }
+}
+
+.ui-dialog-center {
+  @apply tw:flex tw:items-center;
+  min-height: calc(100% - 2 * var(--dialog-gap));
+}
+
+.ui-dialog-panel {
+  @apply tw:pointer-events-auto tw:relative tw:flex tw:w-full tw:flex-col tw:bg-surface tw:text-ink;
+}
+
+.ui-dialog-header {
+  @apply tw:flex tw:items-center tw:shrink-0 tw:p-4;
+  border-bottom: 1px solid var(--line);
+}
+
+.ui-dialog-header .ui-dismiss {
+  @apply tw:ml-auto tw:p-2;
+  margin-block: -.5rem;
+  margin-right: -.5rem;
+}
+
+.ui-dialog-title { margin: 0; line-height: 1.5; }
+.ui-dialog-body { @apply tw:relative tw:flex-auto tw:p-4; }
+
+.ui-dialog-actions {
+  @apply tw:flex tw:flex-wrap tw:shrink-0 tw:items-center tw:justify-end tw:p-3;
+  border-top: 1px solid var(--line);
+}
+
+.ui-dialog-actions > * { margin: .25rem; }
+
+/* Keep the drawer above the floating compare tray, but below dialogs. */
+.ui-drawer-shade { z-index: 1044; }
+.ui-drawer {
+  @apply tw:fixed tw:inset-y-0 tw:flex tw:flex-col tw:max-w-full;
+  z-index: 1045;
+  width: var(--ui-offcanvas-width);
+  background: var(--ui-offcanvas-bg);
+}
+
+.ui-drawer-start { inset-inline-start: 0; }
+
+.ui-menu-anchor { @apply tw:relative; }
+.ui-menu {
+  @apply tw:absolute tw:top-full tw:mt-0.5 tw:py-2 tw:text-ink tw:bg-surface;
+  z-index: 1000;
+  font-size: .875rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  max-width: calc(100vw - 2rem);
+}
+
+.ui-menu-end { inset-inline-end: 0; }
+
+.ui-menu-item {
+  @apply tw:w-full tw:text-start tw:whitespace-nowrap tw:no-underline tw:bg-transparent tw:px-4 tw:py-1;
+  color: inherit;
+  border: 0;
+}
+
+.ui-menu-item:is(:hover, :focus-visible, :active) { background-color: var(--page); }
+.ui-menu-divider { margin-block: .5rem; border-top: 1px solid var(--line); }
+
+/* Tab selection falls back to its own fill until the sliding indicator is measured. */
+.ui-tabs {
+  @apply tw:flex tw:list-none tw:p-0 tw:m-0;
+  font-size: .875rem;
+}
+
+.ui-tabs-fill > .ui-tabs-item { @apply tw:flex-auto tw:text-center; }
+.ui-tab {
+  @apply tw:font-medium tw:bg-transparent tw:text-muted tw:px-3.5 tw:transition-colors;
+  padding-block: .45rem;
+  border: 0;
+}
+
+.ui-tabs-pill .ui-tab { @apply tw:rounded-full; }
+.ui-tab:hover { @apply tw:text-ink; }
+.ui-tab.active { @apply tw:bg-accent tw:text-white; }
+
+/* The gallery renders a single slide. The compact gallery has full-height controls. */
+.ui-gallery { touch-action: pan-y pinch-zoom; }
+.ui-gallery-viewport { @apply tw:relative tw:w-full tw:overflow-hidden; }
+.ui-gallery-slide { @apply tw:relative tw:w-full; }
+
+.ui-gallery-back,
+.ui-gallery-next {
+  @apply tw:absolute tw:inset-y-0 tw:z-1 tw:flex tw:items-center tw:justify-center tw:p-0 tw:text-white;
+  width: 15%;
+  border: 0;
+  background: transparent;
+  opacity: .65;
+  transition: opacity .15s;
+}
+
+.ui-gallery-back { left: 0; }
+.ui-gallery-next { right: 0; }
+:is(.ui-gallery-back, .ui-gallery-next):is(:hover, :focus-visible) { opacity: 1; }
+
+.ui-gallery-picker {
+  @apply tw:absolute tw:bottom-0 tw:z-2 tw:flex tw:justify-center tw:gap-1.5;
+  inset-inline: 15%;
+  pointer-events: none;
+}
+
+.ui-gallery-picker button {
+  @apply tw:pointer-events-auto tw:box-content tw:h-[3px] tw:max-w-[30px] tw:flex-auto tw:bg-white tw:bg-clip-padding tw:p-0 tw:opacity-50;
+  border: 0 solid transparent;
+  border-block-width: 10px;
+}
+
+.ui-gallery-picker .active { opacity: 1; }
+
+/* Empty space around the alerts must not block controls underneath. */
+.ui-toasts { @apply tw:pointer-events-none tw:w-max tw:max-w-full; }
+.ui-toast {
+  @apply tw:pointer-events-auto tw:max-w-full tw:bg-surface tw:text-ink;
+  width: fit-content;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 18px rgb(12 24 46 / 14%), 0 1px 3px rgb(12 24 46 / 8%);
+  font-weight: 500;
+  line-height: 1.4;
+  font-size: .875rem;
+  border-radius: 1rem;
+}
+
+.ui-toast-body {
+  @apply tw:flex-1 tw:min-w-0;
+  padding: .5rem 0 .5rem .625rem;
+  overflow-wrap: anywhere;
+  max-height: max(3rem, 25dvh);
+  overflow-y: auto;
+}
+
+.ui-toast .ui-dismiss {
+  @apply tw:m-0 tw:box-border tw:size-11;
+  font-size: .75rem;
+  border-radius: 50%;
+}
+
+.ui-skeleton {
+  @apply tw:inline-block tw:align-middle tw:bg-current tw:opacity-50 tw:cursor-wait;
+  min-height: 1em;
+}
+
+.ui-spinner {
+  @apply tw:inline-block tw:size-8 tw:rounded-full;
+  border: .25em solid currentColor;
+  border-inline-end-color: transparent;
+  vertical-align: -.125em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-skeleton-group .ui-skeleton { @apply tw:animate-pulse; }
+  .ui-spinner { @apply tw:animate-spin; }
+}

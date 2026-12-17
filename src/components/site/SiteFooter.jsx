@@ -37,33 +37,33 @@ function FooterLinks({ links }) {
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="container pt-5">
-        <div className="row gy-5 gx-lg-5 pt-lg-4">
-          <div className="col-lg-4">
-            <Link viewTransition to="/" className="site-logo mb-4" aria-label="RoomEase home">
+      <div className="ui-wrap tw:pt-12">
+        <div className="ui-grid tw:[--gy:3rem] tw:lg:[--gx:3rem] tw:lg:pt-6 reveal-stagger">
+          <div className="tw:lg:w-1/3">
+            <Link viewTransition to="/" className="site-logo tw:mb-6" aria-label="RoomEase home">
               <Logo tone="light" />
             </Link>
-            <p className="mb-3" style={{ maxWidth: '22rem', lineHeight: 1.8 }}>
-              The boarding house directory for Baybay City. Compare rooms, read reviews from real boarders and reserve online, free for boarders.
+            <p className="tw:mb-4" style={{ maxWidth: '22rem', lineHeight: 1.8 }}>
+              Find boarding houses in Baybay City, compare monthly rent and contact landlords for free.
             </p>
           </div>
-          <div className="col-6 col-lg-2">
-            <h2>Quick Links</h2>
+          <div className="tw:w-1/2 tw:lg:w-1/6">
+            <h2>Explore</h2>
             <FooterLinks links={QUICK_LINKS} />
           </div>
-          <div className="col-6 col-lg-3">
-            <h2>Site Links</h2>
+          <div className="tw:w-1/2 tw:lg:w-1/4">
+            <h2>Account & policies</h2>
             <FooterLinks links={SITE_LINKS} />
           </div>
-          <div className="col-lg-3">
-            <h2>Stay with us</h2>
+          <div className="tw:lg:w-1/4">
+            <h2>Contact</h2>
             <ul>
               <li className="contact-row">
-                <MapPin size={18} className="icon-soft mt-1" aria-hidden="true" />
+                <MapPin size={18} className="icon-soft tw:mt-1" aria-hidden="true" />
                 Baybay City, Leyte, Philippines
               </li>
               <li className="contact-row">
-                <Mail size={18} className="icon-soft mt-1" aria-hidden="true" />
+                <Mail size={18} className="icon-soft tw:mt-1" aria-hidden="true" />
                 <a href="mailto:hello@roomease.ph">hello@roomease.ph</a>
               </li>
             </ul>

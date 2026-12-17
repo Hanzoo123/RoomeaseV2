@@ -1,32 +1,25 @@
-/*
- * Public website look. The layout follows the "HOUSE" booking-app template (Figma community
- * file): a transparent header over a photo banner, serif headings with small spaced
- * eyebrows, big rounded cards, pill buttons and dark bands. The colors are RoomEase's own
- * (the --accent / --sidebar variables from index.css), so nothing here picks a color of its own
- * apart from white and the light tints mixed from those variables.
- * Everything is scoped to .site, so the dashboards keep their current look.
- */
-
+/* Public pages use the same navigation, type scale and photo treatment. */
 .site {
-  --f-display: "Abril Fatface", Georgia, "Times New Roman", serif;
-  --f-body: "Open Sans Variable", "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --site-bg: color-mix(in srgb, var(--accent-soft) 55%, #fff);
+  --f-body: "Inter Variable", system-ui, sans-serif;
+  --f-display: var(--f-body);
+  --site-pad: clamp(1.25rem, 6vw, 7rem);
+  --site-bg: #fff;
   --site-surface: #fff;
   --site-frame: #fff;
   --site-dark: var(--sidebar);
   --site-dark-2: color-mix(in srgb, var(--sidebar) 80%, #fff);
   --site-dot: color-mix(in srgb, var(--accent) 24%, #fff);
-  --site-shadow: 0 10px 28px rgba(15, 27, 51, 0.08);
-  --bs-body-font-family: var(--f-body);
+  --site-shadow: 0 4px 14px #00143208;
+  --ui-body-font-family: var(--f-body);
   font-family: var(--f-body);
   background: var(--site-bg);
   color: var(--ink);
 }
 
-[data-bs-theme="dark"] .site {
+[data-mode="dark"] .site {
   --site-bg: var(--page);
-  --site-surface: var(--bs-body-bg);
-  --site-frame: var(--bs-body-bg);
+  --site-surface: var(--ui-body-bg);
+  --site-frame: var(--ui-body-bg);
   --site-dark: var(--sidebar-deep);
   --site-dark-2: color-mix(in srgb, var(--sidebar) 88%, #fff);
   --site-dot: rgba(255, 255, 255, 0.12);
@@ -37,15 +30,15 @@
 .site h2,
 .site .display {
   font-family: var(--f-display);
-  font-weight: 400 !important;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: -.04em;
   line-height: 1.18;
 }
 
 .site .display-font {
   font-family: var(--f-display);
-  font-weight: 400 !important;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: -.04em;
 }
 
 /* ---------- Small pieces ---------- */
@@ -59,24 +52,24 @@
   margin-bottom: 1rem;
 }
 
-[data-bs-theme="dark"] .site .eyebrow,
+[data-mode="dark"] .site .eyebrow,
 .s-dark .eyebrow,
 .site-banner .eyebrow {
   color: var(--accent-light);
 }
 
 .s-title {
-  font-size: clamp(2rem, 1.1rem + 2.7vw, 3.1rem);
+  font-size: clamp(1.55rem, 2.4vw, 2.2rem);
   margin-bottom: 0;
 }
 
 .s-pad {
-  padding: 6.25rem 0;
+  padding: clamp(3rem, 5.2vw, 5rem) 0;
 }
 
 @media (max-width: 767.98px) {
   .s-pad {
-    padding: 4rem 0;
+    padding: 2.5rem 0;
   }
 }
 
@@ -109,7 +102,7 @@
   pointer-events: none;
 }
 
-/* Pill buttons: spaced capitals, fully rounded */
+/* Public calls to action */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -119,10 +112,10 @@
   border-radius: 999px;
   border: 1.5px solid transparent;
   font-family: var(--f-body);
-  font-size: 0.8125rem;
+  font-size: .95rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: -.01em;
+  text-transform: none;
   text-decoration: none;
   line-height: 1;
   cursor: pointer;
@@ -153,8 +146,9 @@
 
 .pill-primary {
   background: var(--accent);
+  border-color: var(--ui-link-color);
   color: #fff;
-  box-shadow: 0 10px 24px rgba(var(--accent-rgb), 0.32);
+  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.16);
 }
 
 .pill-primary:hover {
@@ -169,7 +163,7 @@
 }
 
 .pill-light:hover {
-  background: var(--accent-soft);
+  background: #edf3ff;
   color: var(--accent-hover);
 }
 
@@ -184,7 +178,7 @@
   color: #fff;
 }
 
-[data-bs-theme="dark"] .site .pill-outline {
+[data-mode="dark"] .site .pill-outline:not(:hover) {
   border-color: var(--accent-light);
   color: var(--accent-light);
 }
@@ -200,18 +194,18 @@
 }
 
 .pill-sm {
-  padding: 0.8rem 1.5rem;
-  font-size: 0.75rem;
+  padding: 0.8rem 1.25rem;
+  font-size: 0.9rem;
 }
 
 .arrow-link {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: 0.8125rem;
+  font-size: .95rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: -.01em;
+  text-transform: none;
   color: var(--accent);
   text-decoration: none;
 }
@@ -229,7 +223,7 @@
   transition: transform 0.15s;
 }
 
-[data-bs-theme="dark"] .site .arrow-link {
+[data-mode="dark"] .site .arrow-link {
   color: var(--accent-light);
 }
 
@@ -316,15 +310,15 @@
    where the section links stick immediately below it. */
 .site-header.is-solid {
   position: sticky;
-  background-color: var(--accent);
+  background-color: var(--site-dark);
 }
 
-[data-bs-theme="dark"] .site .site-header.is-solid {
+[data-mode="dark"] .site .site-header.is-solid {
   background-color: var(--site-dark);
 }
 
 .site .site-header.is-solid.is-stuck,
-[data-bs-theme="dark"] .site .site-header.is-solid.is-stuck {
+[data-mode="dark"] .site .site-header.is-solid.is-stuck {
   background-color: var(--scrolled-header-backdrop, transparent);
 }
 
@@ -397,7 +391,7 @@
 }
 
 .site-header.is-stuck .site-nav a:is(:hover, :focus-visible, .active) {
-  color: var(--bs-link-color);
+  color: var(--ui-link-color);
   --nav-line-color: currentColor;
 }
 
@@ -521,8 +515,8 @@
   background-color: var(--accent);
 }
 
-[data-bs-theme="dark"] .brand-logo.tone-brand,
-[data-bs-theme="dark"] .brand-mark.tone-brand {
+[data-mode="dark"] .brand-logo.tone-brand,
+[data-mode="dark"] .brand-mark.tone-brand {
   background-color: var(--accent-light);
 }
 
@@ -547,8 +541,10 @@
 
 .site-nav a {
   position: relative;
-  display: block;
-  padding: 0.5rem 0 calc(0.5rem + 2px);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -561,8 +557,9 @@
 .site-nav a::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: 2px;
+  inset: auto 0 2px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--nav-line-color, var(--accent-light));
   transform: scaleX(0);
   transform-origin: left;
@@ -596,6 +593,15 @@
   flex: none;
 }
 
+/* Keep tap targets stable as the header shrinks. */
+.site-header :is(.icon-btn, .site-logo, .site-link, .pill),
+.topbar :is(.icon-btn, .ui-field, .ui-menu-anchor > button, .ui-menu-item),
+.sidebar-panel :is(.sidebar-link, .ui-dismiss),
+.room-details-nav a {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .site-actions .icon-btn,
 .site-burger {
   color: #fff;
@@ -608,6 +614,8 @@
 }
 
 .site-link {
+  display: inline-flex;
+  align-items: center;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -659,37 +667,58 @@
     display: none;
   }
 
+  .site-actions { gap: .25rem; }
+
+  .site-search[aria-current],
+  .site-burger[aria-expanded="true"] {
+    background: rgb(255 255 255 / 18%);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .is-stuck :is(.site-search[aria-current], .site-burger[aria-expanded="true"]) {
+    background: var(--site-bg);
+  }
+
+  /* Opening the menu must not resize the sticky header above the room tabs. */
   .site-menu {
-    display: block;
-    max-height: calc(100dvh - 132px);
+    position: absolute;
+    top: 100%;
+    inset-inline: var(--site-pad);
+    max-height: calc(100dvh - 132px - env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
     overflow-y: auto;
-    margin: 0 0 1rem;
-    padding: 0.75rem 1.25rem 1.25rem;
-    border-radius: 24px;
+    padding: 1rem;
+    border-radius: 1.25rem;
     background: var(--site-dark);
     box-shadow: 0 18px 40px rgba(10, 28, 72, 0.4);
   }
 
-  .is-solid .site-menu {
-    border-radius: 0 0 24px 24px;
-    margin: 0;
-  }
-
   .site-menu a.m-link {
-    display: block;
-    padding: 0.9rem 0.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.88);
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: .75rem;
+    border-radius: .75rem;
+    font-size: .95rem;
+    font-weight: 550;
+    letter-spacing: -.01em;
+    color: rgba(255, 255, 255, 0.9);
     text-decoration: none;
   }
 
-  .site-menu a.m-link.active {
+  .site-menu a.m-link:is(:hover, :focus-visible, .active) {
     color: #fff;
-    border-bottom-color: var(--accent-light);
+    background: rgb(255 255 255 / 12%);
+  }
+
+  .site-menu a.m-link.active {
+    font-weight: 700;
+    box-shadow: inset 4px 0 var(--accent-light);
+  }
+
+  .site-menu a:focus-visible,
+  .site-header:not(.is-stuck) .site-bar :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
 }
 
@@ -698,9 +727,9 @@
     gap: 0.5rem;
   }
 
-  .site-header .site-logo .brand-logo {
-    --logo-h: 36px;
-  }
+  .landing .site-header .site-logo .brand-logo { --logo-h: 32px; }
+  .landing .site-header.is-stuck .site-logo .brand-logo { --logo-h: 28px; }
+  .site-header.is-stuck .site-bar { padding-inline: .5rem; }
 }
 
 @media (min-width: 1200px) {
@@ -715,12 +744,34 @@
   }
 }
 
+/* Dashboard account links and mobile navigation. */
+.topbar .ui-menu {
+  width: 16rem;
+  max-height: calc(100dvh - 5rem - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(.app-drawer[open]) { overflow: hidden; }
+
+dialog.app-drawer {
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+}
+
+dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
+.sidebar-panel .sidebar-link { flex-shrink: 0; }
+.sidebar-panel .ui-dismiss { box-sizing: border-box; }
+.sidebar-panel .sidebar-link.active { border-inline-start: 3px solid var(--ui-link-color); }
+
 /* ---------- Banner (inner pages) ---------- */
 .site-banner {
   position: relative;
   color: #fff;
   background: var(--site-dark);
-  padding: 11.5rem 0 6rem;
+  padding: clamp(9rem, 11vw, 11rem) 0 clamp(3.25rem, 5vw, 5rem);
 }
 
 /* Clip the parallax photo without clipping the search menus. */
@@ -741,65 +792,62 @@
 .site-banner .shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--site-dark) 95%, transparent) 0%,
-    color-mix(in srgb, var(--site-dark) 78%, transparent) 42%,
-    color-mix(in srgb, var(--site-dark) 38%, transparent) 100%
-  );
+  background:
+    linear-gradient(180deg, #041632ba, #04163275 26%, transparent 54%),
+    linear-gradient(90deg, #041939f2, #09264cbe 36%, #0a1f4333 74%, transparent);
 }
 
-.site-banner .body {
-  position: relative;
-}
-
-.site-banner h1 {
-  font-size: clamp(2.4rem, 1.4rem + 3.4vw, 3.9rem);
+.site-banner .body { position: relative; }
+.site .site-banner h1 {
+  font-size: clamp(2.5rem, 4.5vw, 4.4rem);
   margin: 0;
   color: #fff;
+  font-weight: 650;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
-.site-banner h1 span {
-  color: var(--accent-light);
+.site-banner h1 em, .auth-panel h1 em {
+  font: italic 400 1.16em/1.03 "DM Serif Display", Georgia, serif;
+  letter-spacing: -.035em;
+  color: #accdff;
 }
 
 .site-banner .lede {
-  max-width: 34rem;
-  margin: 1.5rem 0 0;
-  font-size: 1.0625rem;
-  line-height: 1.75;
-  color: rgba(255, 255, 255, 0.86);
+  max-width: 29em;
+  line-height: 1.58;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  color: #f0f5ff;
+  margin: 1.25rem 0 0;
+  text-wrap: pretty;
 }
 
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.75rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent-light);
+  gap: .5rem;
+  margin-bottom: 1.25rem;
+  font-size: .875rem;
+  font-weight: 500;
+  color: #d2def1;
 }
 
-.crumbs a {
-  color: var(--accent-light);
-  text-decoration: none;
-}
+.crumbs a { color: inherit; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .current { color: #fff; }
 
-.crumbs a:hover {
-  text-decoration: underline;
-}
-
-.crumbs .current {
-  color: #fff;
-}
-
-@media (max-width: 767.98px) {
-  .site-banner {
-    padding: 9rem 0 4rem;
+@media (max-width: 991.98px) {
+  .site-banner { padding: 9rem 0 3rem; }
+  .site-banner .shade {
+    background: linear-gradient(180deg, #0716309e, #0a1f4330 48%, #031638ae),
+                linear-gradient(90deg, #041939e0, #04193980 65%, #04193940);
   }
+}
+@media (max-width: 767.98px) {
+  .site-banner { padding: 8.75rem 0 2.25rem; }
+  .site .site-banner h1 { font-size: clamp(2rem, 9vw, 3.5rem); }
+  .site-banner .lede { font-size: 1rem; line-height: 1.52; margin-top: 1rem; }
+  .crumbs { margin-bottom: 1rem; font-size: .825rem; }
 }
 
 /* ---------- Footer ---------- */
@@ -876,43 +924,53 @@
 }
 
 /* ---------- Motion: scroll reveal, parallax, progress, back to top ---------- */
-/* The banner text deliberately has no intro animation: animating the page's largest text pushed the
-   measured LCP from ~0.7s to ~1.65s on a throttled phone (the browser only counts the text as painted
-   once its animation settles). Reveal below only touches blocks lower down the page. */
-/* .reveal blocks, and the children of .reveal-stagger, start hidden and fade up when they scroll
-   into view (useScrollReveal adds .is-in). They use `translate`, not `transform`, so cards that
-   already tilt or lift on hover are left alone. Only when motion is allowed: otherwise they just show. */
+/* Keep above-the-fold text visible immediately. Only animate elements entering from below. */
 @media (prefers-reduced-motion: no-preference) {
-  .reveal:not(.is-in),
-  .reveal-stagger:not(.is-in) > * {
-    opacity: 0;
+  html:has(.landing, .auth-site) { scroll-behavior: smooth; }
+
+  .reveal.is-in, .reveal-stagger > .is-in {
+    animation: reveal-up .5s cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .reveal-stagger > .is-in:nth-child(2) { animation-delay: 50ms; }
+  .reveal-stagger > .is-in:nth-child(3) { animation-delay: 100ms; }
+  .reveal-stagger > .is-in:nth-child(n + 4) { animation-delay: 140ms; }
+  .room-results-grid > .is-in:nth-child(3n + 1) { animation-delay: 0s; }
+  .room-results-grid > .is-in:nth-child(3n + 2) { animation-delay: 50ms; }
+  .room-results-grid > .is-in:nth-child(3n) { animation-delay: 100ms; }
+  .landing .is-in:is(:focus-within, :target) { animation: none; }
+
+  .site-menu { animation: menu-in .22s ease-out; }
+  .auth-intro, .auth-card { animation: fade-up .36s ease-out backwards; }
+  .featured-quotes figure[aria-hidden="false"] { animation: fade-up .32s ease-out; }
+
+  @media (max-width: 767.98px) {
+    .landing .reveal-stagger > .is-in { animation-delay: 0s; }
+    .landing .home-types > .is-in:nth-child(even) { animation-delay: 50ms; }
   }
 
-  .reveal.is-in,
-  .reveal-stagger.is-in > * {
-    animation: reveal-up 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
-  }
-
-  .reveal-stagger.is-in > :nth-child(2) { animation-delay: 0.09s; }
-  .reveal-stagger.is-in > :nth-child(3) { animation-delay: 0.18s; }
-  .reveal-stagger.is-in > :nth-child(4) { animation-delay: 0.27s; }
-  .reveal-stagger.is-in > :nth-child(5) { animation-delay: 0.36s; }
-  .reveal-stagger.is-in > :nth-child(n + 6) { animation-delay: 0.45s; }
-
-  html:has(.landing) {
-    scroll-behavior: smooth;
+  @media (hover: hover) and (pointer: fine) {
+    .landing :is(.home-type, .featured-card, .list-card, .home-map) {
+      transition: translate .32s ease, box-shadow .32s ease;
+    }
+    .landing :is(.home-type, .featured-card, .list-card, .home-map):hover {
+      translate: 0 -3px;
+      box-shadow: 0 10px 26px rgb(5 25 55 / 13%);
+    }
+    .landing :is(.home-heading a, .home-area, .info-type, .support-options a) svg:last-child {
+      transition: translate .25s ease;
+    }
+    .landing :is(.home-heading a, .home-area, .info-type, .support-options a):hover svg:last-child {
+      translate: 3px 0;
+    }
   }
 }
 
 @keyframes reveal-up {
-  from {
-    opacity: 0;
-    translate: 0 26px;
-  }
+  from { opacity: .18; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
-/* The banner photo is taller than the banner and anchored to its bottom edge; useBannerParallax
-   slides it down as the page scrolls, which reaches the top edge exactly when the banner leaves. */
+/* The image has room to drift while the banner is visible. */
 .hero-image > img {
   top: auto;
   bottom: 0;
@@ -940,35 +998,13 @@
   opacity: 0;
 }
 
-[data-bs-theme="dark"] .day-night > .night {
+[data-mode="dark"] .day-night > .night {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .day-night > .night {
     transition: opacity 900ms cubic-bezier(.4, 0, .2, 1);
-  }
-}
-
-.site-banner .day-night + .shade {
-  background:
-    linear-gradient(180deg, rgb(8 24 54 / 70%) 8%, transparent 44%),
-    linear-gradient(90deg, var(--site-dark), color-mix(in srgb, var(--site-dark) 85%, transparent) 45%, transparent 86%);
-}
-
-@media (max-width: 1199.98px) {
-  .site-banner .day-night + .shade {
-    background:
-      linear-gradient(180deg, rgb(8 24 54 / 64%), transparent 45%),
-      linear-gradient(95deg, var(--site-dark), rgb(9 28 65 / 72%) 62%, transparent);
-  }
-}
-
-@media (max-width: 991.98px) {
-  .site-banner .day-night + .shade {
-    background:
-      linear-gradient(90deg, rgb(9 28 65 / 62%), transparent),
-      linear-gradient(180deg, rgb(9 28 65 / 55%), rgb(9 28 65 / 73%) 44%, rgb(9 28 65 / 20%) 80%);
   }
 }
 
@@ -985,6 +1021,18 @@
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
+}
+
+@supports (animation-timeline: scroll(root)) and (animation-duration: auto) {
+  .scroll-progress {
+    animation: page-progress auto linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes page-progress {
+    from { transform: scaleX(0); opacity: 0; }
+    1% { opacity: 1; }
+    to { transform: scaleX(1); opacity: 1; }
+  }
 }
 
 .to-top {
@@ -1036,7 +1084,39 @@
   outline-offset: 3px;
 }
 
-[data-bs-theme="dark"] .site .to-top {
+[data-mode="dark"] .site .to-top {
   background: var(--site-dark);
   border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.landing .ui-wrap {
+  max-width: calc(76rem + var(--site-pad) * 2);
+  padding-inline: var(--site-pad);
+}
+.landing .site-header.is-overlay { --strip-height: 40px; }
+.landing .site-topbar { border-radius: 0 0 16px 16px; font-size: .8rem; }
+.landing .is-overlay .site-bar { height: 84px; }
+.landing .site-logo .brand-logo { --logo-h: 42px; }
+.landing .is-stuck .brand-logo { --logo-h: 36px; }
+.landing .site-header .site-bar :is(.site-nav a, .site-link, .pill) {
+  text-transform: none;
+  letter-spacing: -.01em;
+  font-size: .918rem;
+  font-weight: 550;
+}
+.landing .site-header.is-stuck .site-bar :is(.site-nav a, .site-link, .pill) { font-size: .875rem; }
+.landing .site-header:not(.is-stuck) .site-nav a { color: #fff; }
+.landing .site-nav a::after { background: currentColor; }
+.landing .site-actions .pill { padding: .8rem 1.4rem; }
+.landing .site-header:not(.is-stuck) .site-actions .pill { color: #102550; }
+.landing .site-footer h2 { font-size: 1rem; margin-bottom: 1.25rem; letter-spacing: -.01em; }
+.landing .site-footer ul.links li::before { display: none; }
+.landing .site-footer { font-size: .9rem; }
+@media (max-width: 767.98px) {
+  .landing { --site-pad: 5vw; }
+  .landing .site-logo .brand-logo { --logo-h: 36px; }
+  .landing .site-header .contact-strip .ui-wrap { padding-inline: 0; }
+  .landing .site-topbar { border-radius: 0; }
+  .landing .is-overlay .site-bar { height: 72px; }
+  .landing .site-header .site-topbar .inner { padding-inline: 1rem; }
 }

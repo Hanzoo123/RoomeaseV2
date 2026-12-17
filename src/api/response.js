@@ -20,3 +20,8 @@ export function normalizeApiResponse(payload, status) {
       : 'The RoomEase server returned an unexpected response. Please try again.',
   }
 }
+
+// A host's own 404 (or a missing API route) says nothing about the listing.
+export function deletionConfirmed(result) {
+  return result.ok || (result.status === 404 && result.code === 'listing_missing')
+}

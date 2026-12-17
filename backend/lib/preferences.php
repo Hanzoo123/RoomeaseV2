@@ -30,6 +30,8 @@ function user_preferences(PDO $pdo, $userId)
     $stmt->execute([$userId]);
   } catch (PDOException $error) {
     if ($error->getCode() !== '42S02') throw $error; // only "table doesn't exist"
+    // Legacy installations have no settings yet. DDL would commit a booking in progress.
+    if ($pdo->inTransaction()) return array_map('boolval', PREFERENCE_DEFAULTS);
     ensure_preferences_table($pdo);
     return user_preferences($pdo, $userId);
   }
@@ -52,4 +54,60 @@ function save_user_preferences(PDO $pdo, $userId, array $changes)
 function preferences_for_app(array $preferences)
 {
   return ['emailUpdates' => $preferences['email_updates'], 'reservationAlerts' => $preferences['reservation_alerts'], 'listingTips' => $preferences['listing_tips']];
+}
+
+// The first option is the default for a new account.
+const APPEARANCE_OPTIONS = [
+  'themeMode' => ['system', 'light', 'dark'],
+  'colorTheme' => ['blue', 'teal', 'indigo', 'amber', 'rose'],
+  'fontSize' => ['default', 'small', 'large'],
+  'density' => ['comfortable', 'compact'],
+  'sidebar' => ['expanded', 'collapsed'],
+  'motion' => ['on', 'reduced'],
+];
+
+function user_appearance(PDO $pdo, $userId)
+{
+  $values = array_map(static function ($options) { return $options[0]; }, APPEARANCE_OPTIONS);
+  try {
+    $query = $pdo->prepare('SELECT * FROM user_appearance WHERE user_id = ?');
+    $query->execute([$userId]);
+    $row = $query->fetch(PDO::FETCH_ASSOC) ?: [];
+    foreach (APPEARANCE_OPTIONS as $key => $options) {
+      if (in_array($row[$key] ?? null, $options, true)) $values[$key] = $row[$key];
+    }
+  } catch (PDOException $error) {
+    if ($error->getCode() !== '42S02') throw $error;
+    // Older databases get the table on first save, never during a session read.
+  }
+  return $values;
+}
+
+function save_user_appearance(PDO $pdo, $userId, array $changes)
+{
+  // A quick mode switch must not overwrite other settings saved on another device.
+  $changes = array_intersect_key($changes, APPEARANCE_OPTIONS);
+  if (!$changes) return;
+  $keys = array_keys($changes);
+  $columns = implode(', ', $keys);
+  $params = implode(', ', array_fill(0, count($keys), '?'));
+  $set = implode(', ', array_map(static function ($key) { return "$key = VALUES($key)"; }, $keys));
+  $sql = "INSERT INTO user_appearance (user_id, $columns) VALUES (?, $params) ON DUPLICATE KEY UPDATE $set";
+  $args = array_merge([$userId], array_values($changes));
+  try {
+    $pdo->prepare($sql)->execute($args);
+  } catch (PDOException $error) {
+    if ($error->getCode() !== '42S02' || $pdo->inTransaction()) throw $error;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS user_appearance (
+    user_id INT NOT NULL PRIMARY KEY,
+    themeMode VARCHAR(16) NOT NULL DEFAULT 'system',
+    colorTheme VARCHAR(16) NOT NULL DEFAULT 'blue',
+    fontSize VARCHAR(16) NOT NULL DEFAULT 'default',
+    density VARCHAR(16) NOT NULL DEFAULT 'comfortable',
+    sidebar VARCHAR(16) NOT NULL DEFAULT 'expanded',
+    motion VARCHAR(16) NOT NULL DEFAULT 'on',
+    CONSTRAINT fk_appearance_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->prepare($sql)->execute($args);
+  }
 }
