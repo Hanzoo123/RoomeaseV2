@@ -3,14 +3,13 @@ import hashlib
 import json
 import os
 import ssl
-from ftplib import FTP_TLS, error_perm
+import time
+from ftplib import FTP_TLS, error_perm, error_temp
 from pathlib import Path
 
 STATIC = {'.css', '.js', '.woff', '.woff2', '.ttf', '.eot', '.webp', '.jpg',
           '.jpeg', '.png', '.svg', '.ico', '.gif', '.avif'}
 BACKEND = ('backend/lib', 'backend/api', 'backend/admin')
-
-
 LICENSES = {
     'backend/admin/dist/AdminLTE-LICENSE.txt',
     'backend/admin/plugins/bootstrap/LICENSE.txt',
@@ -78,7 +77,7 @@ def refresh_rules(ftp):
     print('Updated stock RoomEase rewrite rules.')
 
 
-def deploy(ftp, root, files, upload):
+def deploy(ftp, root, files, upload, completed=None):
     ftp.cwd(root)
     if not {'index.php', 'backend', 'dist'} <= {Path(s).name for s in ftp.nlst()}:
         raise ValueError('Expected RoomEase in FTP_SITE_ROOT.')
@@ -94,7 +93,11 @@ def deploy(ftp, root, files, upload):
         return
 
     # Make only missing subdirectories. Never mirror-delete or upload private config.
+    if completed is None:
+        completed = set()
     for target, source in files.items():
+        if target in completed:
+            continue
         for parent in reversed(Path(target).parents):
             folder = parent.as_posix()
             if folder in existing or folder in ('.', 'backend'):
@@ -110,17 +113,46 @@ def deploy(ftp, root, files, upload):
             existing.add(folder)
         with source.open('rb') as stream:
             ftp.storbinary('STOR ' + target, stream)
+        completed.add(target)
     refresh_rules(ftp)
     print('Uploaded frontend, PHP entry point, routes, API, shared libraries and admin dashboard.')
+
+
+def publish(root, files, upload):
+    # A lost FTPS connection can leave a partial file. Start that file from byte
+    # zero on a new, verified connection and keep already completed transfers.
+    completed = set()
+    targets = list(files) + ['rewrite rules']
+    for attempt in range(3):
+        stage = 'connection'
+        try:
+            with FTP_TLS(context=ssl.create_default_context(), timeout=45) as ftp:
+                ftp.connect(os.environ['HOST'], 21)
+                stage = 'authentication'
+                ftp.login(os.environ['USERNAME'], os.environ['PASSWORD'])
+                stage = 'data channel'
+                ftp.prot_p()
+                stage = 'site checks or upload'
+                deploy(ftp, root, files, upload, completed)
+            return
+        except Exception as exc:
+            # Never send host names, login details or raw FTP replies to annotations.
+            detail = type(exc).__name__
+            if isinstance(exc, (error_perm, error_temp)) and str(exc)[:3].isdigit():
+                detail += ' FTP ' + str(exc)[:3]
+            elif isinstance(exc, OSError) and exc.errno:
+                detail += f' errno {exc.errno}'
+            message = f'{stage} failed ({detail}). Completed {len(completed)} files. Next: {targets[len(completed)]}'
+            if attempt < 2 and isinstance(exc, (error_temp, ConnectionError, EOFError, TimeoutError, ssl.SSLEOFError)):
+                print(f'::warning::{message}. Reconnecting.', flush=True)
+                time.sleep(10 * (attempt + 1))
+                continue
+            print(f'::error::{message}', flush=True)
+            raise
 
 
 if __name__ == '__main__':
     root = os.environ['ROOT'].rstrip('/')
     if not root.startswith('/') or '..' in root:
         raise SystemExit('Check FTP_SITE_ROOT.')
-    files = manifest()
-    with FTP_TLS(context=ssl.create_default_context(), timeout=45) as ftp:
-        ftp.connect(os.environ['HOST'], 21)
-        ftp.login(os.environ['USERNAME'], os.environ['PASSWORD'])
-        ftp.prot_p()
-        deploy(ftp, root, files, os.environ['UPLOAD'] == 'true')
+    publish(root, manifest(), os.environ['UPLOAD'] == 'true')

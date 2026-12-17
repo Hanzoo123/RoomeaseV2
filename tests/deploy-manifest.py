@@ -4,6 +4,7 @@ import subprocess
 from ftplib import error_perm
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, patch
 
 release = runpy.run_path('.github/deploy.py')
 manifest = release['manifest']
@@ -62,3 +63,19 @@ for rules in [None, old + b'# Customized', Path('.htaccess').read_bytes()]:
     release['refresh_rules'](server)
     assert not server.uploads
 print('PASS release order, exclusions, dry run, stock rewrite upgrade and hosting overrides')
+
+# A broken data channel should retry the unconfirmed file only.
+
+session = MagicMock()
+session.__enter__.return_value = session
+session.nlst.side_effect = [['backend', 'dist', 'index.php'], ['index.html']] * 2
+session.storbinary.side_effect = [None, ConnectionResetError(), None]
+session.retrbinary.side_effect = error_perm('550 Unavailable')
+pair = dict(list(files.items())[:2])
+with patch.dict(release['publish'].__globals__, FTP_TLS=lambda **kwargs: session), \
+        patch.dict('os.environ', HOST='test', USERNAME='test', PASSWORD='test'), patch('time.sleep'):
+    release['publish']('/htdocs', pair, True)
+first, second = pair
+assert [call.args[0] for call in session.storbinary.call_args_list] == ['STOR ' + name for name in (first, second, second)]
+assert session.connect.call_count == 2
+print('PASS reconnect resumes at the interrupted file')
