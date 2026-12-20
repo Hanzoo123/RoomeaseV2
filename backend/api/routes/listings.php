@@ -2,7 +2,22 @@
 // Public listings: what anyone can see on Find Place to Stay. Only approved listings that
 // haven't been removed are shown; the rest answer 404, as if they didn't exist.
 
-const PUBLIC_LISTING = "b.moderation_status = 'approved' AND b.deleted_at IS NULL";
+const PUBLIC_LISTING = "b.moderation_status = 'approved' AND b.deleted_at IS NULL AND EXISTS (
+  SELECT 1 FROM users active_owner WHERE active_owner.user_id = b.landlord_id
+  AND active_owner.role = 'landlord' AND active_owner.is_active = 1 AND active_owner.deleted_at IS NULL
+)";
+
+// Only seeded development rows have legacy links. Names and email addresses may change.
+function legacy_listing_slug($row)
+{
+  if (is_production() || empty($row['demo_owner'])) return null;
+  $links = [
+    '3:1' => 'sunrise', '3:2' => 'riverside', '3:3' => 'city-view',
+    '5:4' => 'green-haven', '5:5' => 'vsu-bedspace', '6:6' => 'central-lodging',
+    '6:7' => 'seaside', '6:8' => 'poblacion-inn', '6:9' => 'mountain-view', '5:10' => 'kalinaw',
+  ];
+  return $links[$row['landlord_id'] . ':' . $row['boarding_house_id']] ?? null;
+}
 const AREAS = ['Poblacion', 'San Isidro', 'Baybay City Center', 'Near VSU'];
 const PAYMENT_METHODS = ['Cash', 'GCash', 'Maya', 'Bank transfer'];
 const LISTING_SORTS = [
@@ -14,10 +29,16 @@ const LISTING_SORTS = [
   'rating' => 'b.boarding_house_id ASC', // sorted after the ratings are added
 ];
 
+function route_listing_photo($params)
+{
+  require_once __DIR__ . '/../../lib/listing-photo.php';
+  serve_listing_photo(db(), $params['file']);
+}
+
 // GET /lookups: the choices the browse filters and (later) the listing form offer.
 function route_lookups()
 {
-  $areas = db()->query("SELECT DISTINCT area FROM boarding_houses WHERE area <> '' ORDER BY area")->fetchAll(PDO::FETCH_COLUMN);
+  $areas = db()->query("SELECT DISTINCT area FROM boarding_houses b WHERE area <> '' AND " . PUBLIC_LISTING . " ORDER BY area")->fetchAll(PDO::FETCH_COLUMN);
   ok([
     'roomTypes' => db()->query('SELECT room_type_name FROM room_types ORDER BY room_type_id')->fetchAll(PDO::FETCH_COLUMN),
     'amenities' => db()->query('SELECT amenity_name FROM amenities WHERE landlord_id IS NULL ORDER BY amenity_id')->fetchAll(PDO::FETCH_COLUMN),
@@ -102,7 +123,9 @@ function route_listings()
 // Browse filters and listing links share a client-side catalog of all public listings.
 function route_listing_catalog()
 {
-  ok(['listings' => load_listings(PUBLIC_LISTING, [])]);
+  $cursor = max(0, (int) ($_GET['after'] ?? 0));
+  $rows = load_listings(PUBLIC_LISTING . ' AND b.boarding_house_id > ?', [$cursor], '', 'b.boarding_house_id ASC LIMIT 51');
+  ok(['listings' => array_slice($rows, 0, 50), 'next' => count($rows) > 50 ? $rows[49]['id'] : null]);
 }
 
 // GET /listings/{id}: one listing with its rooms.
@@ -142,7 +165,20 @@ function route_listing_view($params)
 {
   $listing = public_listing_or_404($params['id']);
   $seen = $_SESSION['viewed_listings'] ?? [];
-  $counted = !in_array($listing['id'], $seen, true);
+  $counted = false;
+  if (!in_array($listing['id'], $seen, true)) {
+    // A private random installation key keeps IP addresses out of view records.
+    $pdo = db();
+    $key = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'views_secret'")->fetchColumn();
+    if (!$key) {
+      $pdo->prepare("INSERT INTO site_settings (setting_key, setting_value) VALUES ('views_secret', ?)
+        ON DUPLICATE KEY UPDATE setting_value = COALESCE(NULLIF(setting_value, ''), VALUES(setting_value))")
+        ->execute([bin2hex(random_bytes(32))]);
+      $key = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'views_secret'")->fetchColumn();
+    }
+    $network = substr(hash_hmac('sha256', client_ip(), $key), 0, 40);
+    $counted = !take_attempt('listing_view', $listing['id'] . ':' . $network, null, $network);
+  }
   if ($counted) {
     db()->prepare('UPDATE boarding_houses SET views = views + 1 WHERE boarding_house_id = ?')->execute([$listing['id']]);
     $_SESSION['viewed_listings'] = array_slice(array_merge([$listing['id']], $seen), 0, 200);
@@ -214,7 +250,7 @@ function route_review_highlights()
   ensure_stays();
   $totals = db()->query('SELECT COUNT(*) AS n, AVG(v.rating) AS average FROM reviews v
     JOIN boarding_houses b ON b.boarding_house_id = v.boarding_house_id WHERE ' . PUBLIC_LISTING . ' AND ' . VISIBLE_REVIEW)->fetch();
-  $rows = db()->query('SELECT v.*, b.name AS listing_name, u.first_name, u.last_name FROM reviews v
+  $rows = db()->query('SELECT v.*, b.name AS listing_name, b.landlord_id, u.is_demo AS demo_owner, u.first_name, u.last_name FROM reviews v
     JOIN boarding_houses b ON b.boarding_house_id = v.boarding_house_id JOIN users u ON u.user_id = b.landlord_id
     WHERE ' . PUBLIC_LISTING . ' AND ' . VISIBLE_REVIEW . ' AND v.rating = 5 ORDER BY v.created_at DESC, v.review_id DESC LIMIT 3')->fetchAll();
   ok([
@@ -222,7 +258,7 @@ function route_review_highlights()
     'average' => $totals['n'] ? round((float) $totals['average'], 2) : 0,
     'reviews' => array_map(function ($row) {
       // The listing's name and landlord let the app match it to the listings it shows.
-      return public_review($row) + ['listing' => ['id' => (int) $row['boarding_house_id'], 'name' => $row['listing_name'], 'landlord' => ['name' => trim($row['first_name'] . ' ' . $row['last_name'])]]];
+      return public_review($row) + ['listing' => ['legacySlug' => legacy_listing_slug($row), 'id' => (int) $row['boarding_house_id'], 'name' => $row['listing_name'], 'landlord' => ['name' => trim($row['first_name'] . ' ' . $row['last_name'])]]];
     }, $rows),
   ]);
 }
@@ -247,7 +283,7 @@ function public_listing_or_404($id)
 // bills, photos and rating. The lists are loaded in a few queries for all listings at once.
 function load_listings($where, $args, $having = '', $order = 'b.boarding_house_id ASC')
 {
-  $stmt = db()->prepare("SELECT b.*, u.first_name, u.last_name, u.phone_number,
+  $stmt = db()->prepare("SELECT b.*, u.first_name, u.last_name, u.is_demo AS demo_owner,
       MIN(r.monthly_rent) AS rent_min, MAX(r.monthly_rent) AS rent_max,
       COUNT(r.room_id) AS rooms_total,
       COALESCE(SUM(r.is_open = 1 AND r.slots_taken < r.capacity), 0) AS rooms_open,
@@ -295,6 +331,7 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
     };
     return [
       'id' => (int) $id,
+      'legacySlug' => legacy_listing_slug($row),
       'name' => $row['name'],
       'address' => $row['address'],
       'area' => $row['area'],
@@ -303,8 +340,8 @@ function load_listings($where, $args, $having = '', $order = 'b.boarding_house_i
       'landlord' => [
         'id' => (int) $row['landlord_id'],
         'name' => trim($row['first_name'] . ' ' . $row['last_name']),
-        // The listing's own number, else the landlord's.
-        'phone' => $row['contact_number'] ?: ($row['phone_number'] ?: null),
+        // Only a listing-specific public contact is suitable for discovery.
+        'phone' => $row['contact_number'] ?: null,
       ],
       'rent' => $row['rent_min'] === null ? null : ['min' => (int) round($row['rent_min']), 'max' => (int) round($row['rent_max'])],
       'roomOptions' => array_map(fn ($room) => [

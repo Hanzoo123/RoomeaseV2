@@ -23,6 +23,12 @@ RedirectMatch 404 (?i)/\.git(/|$)
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Apply even when the host keeps an older copy of the per-folder rules.
+  RewriteRule ^backend/(config|logs|backups|tools|lib|admin/config)(/|$) - [F,L,NC]
+
+  # Listing photos require the publication or owner check in the PHP handler.
+  RewriteRule ^backend/uploads/listings(?:/|$) - [F,L,NC]
+
   # The admin panel, the built files and the page server itself are served as they are.
   RewriteRule ^(backend|dist)(/|$) - [L]
   RewriteRule ^index\.php$ - [L]

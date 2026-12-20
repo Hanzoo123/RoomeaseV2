@@ -198,7 +198,7 @@ function load_reservations($where, $args)
       r.move_in_advance, r.move_in_deposit, r.move_in_fees, q.monthly_rent AS quoted_rent,
       q.move_in_advance AS quoted_advance, q.move_in_deposit AS quoted_deposit, q.move_in_fees AS quoted_fees,
       b.landlord_id, b.contact_number, l.first_name AS l_first, l.last_name AS l_last, l.phone_number AS l_phone,
-      u.first_name AS u_first, u.last_name AS u_last, u.email AS u_email, u.avatar_path, u.phone_number AS u_phone
+      u.first_name AS u_first, u.last_name AS u_last, l.is_demo AS demo_owner, u.avatar_path, u.phone_number AS u_phone
     FROM reservations v LEFT JOIN room_stays s ON s.reservation_id = v.reservation_id
     LEFT JOIN reservation_terms q ON q.reservation_id = v.reservation_id
     JOIN rooms r ON r.room_id = v.room_id
@@ -210,6 +210,7 @@ function load_reservations($where, $args)
     ORDER BY v.created_at DESC, v.reservation_id DESC");
   $stmt->execute($args);
   return array_map(function ($row) {
+    $sharePhone = $row['status'] === 'accepted' && !$row['moved_out_at'];
     $currentCosts = public_room_move_in_costs($row);
     $hasSnapshot = $row['quoted_rent'] !== null;
     return [
@@ -230,12 +231,13 @@ function load_reservations($where, $args)
         'currentRent' => (int) round($row['monthly_rent']), 'currentMoveInCosts' => $currentCosts,
         'capacity' => (int) $row['capacity'], 'description' => $row['room_description']],
       'listing' => [
+        'legacySlug' => legacy_listing_slug($row),
         'id' => (int) $row['boarding_house_id'],
         'name' => $row['listing_name'],
         'address' => $row['address'],
-        'landlord' => ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'phone' => $row['contact_number'] ?: ($row['l_phone'] ?: null)],
+        'landlord' => ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'phone' => $row['contact_number'] ?: ($sharePhone ? ($row['l_phone'] ?: null) : null)],
       ],
-      'boarder' => ['id' => (int) $row['boarder_id'], 'avatarPath' => $row['avatar_path'], 'name' => trim($row['u_first'] . ' ' . $row['u_last']), 'email' => $row['u_email'], 'phone' => $row['u_phone'] ?: null],
+      'boarder' => ['id' => (int) $row['boarder_id'], 'avatarPath' => $row['avatar_path'], 'name' => trim($row['u_first'] . ' ' . $row['u_last']), 'phone' => $sharePhone ? ($row['u_phone'] ?: null) : null],
     ];
   }, $stmt->fetchAll());
 }

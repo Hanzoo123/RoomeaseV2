@@ -5,8 +5,8 @@ $db = new PDO('mysql:host=127.0.0.1;dbname=roomease', 'root', '', [PDO::ATTR_ERR
 $owner = new TestBrowser();
 $guest = new TestBrowser();
 $person = ['name' => 'Terms Fixture', 'phone' => '09171234567', 'password' => 'Fixture#' . bin2hex(random_bytes(10)) . '2'];
-$owner->request('POST', '/auth/register', $person + ['role' => 'landlord', 'email' => 'terms-landlord@example.test'], 201);
-$guestId = $guest->request('POST', '/auth/register', $person + ['role' => 'boarder', 'email' => 'terms-boarder@example.test'], 201)['user']['id'];
+$owner->register($person + ['role' => 'landlord', 'email' => 'terms-landlord@example.test']);
+$guestId = $guest->register($person + ['role' => 'boarder', 'email' => 'terms-boarder@example.test'])['user']['id'];
 $costs = ['advance' => 3500, 'deposit' => null, 'fees' => 10.25];
 $form = ['name' => 'Terms Test Property', 'address' => 'Test Street', 'area' => 'Poblacion', 'amenities' => ['Wi-Fi'], 'rooms' => [
   ['name' => 'Room One', 'type' => 'Single Room', 'rent' => 3500, 'moveInCosts' => $costs, 'capacity' => 1, 'slotsTaken' => 0, 'isOpen' => true]

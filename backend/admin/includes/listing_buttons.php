@@ -6,8 +6,10 @@ function listing_buttons($listing, $size = 'btn-sm')
   $id = (int) $listing['boarding_house_id'];
   $name = e($listing['name']);
   $return = e($_SERVER['REQUEST_URI'] ?? '');
-  $post = function ($action, $class, $icon, $label) use ($id, $return, $size) {
+  $version = e($listing['review_version']);
+  $post = function ($action, $class, $icon, $label) use ($id, $return, $size, $version) {
     return '<form method="post" action="" class="d-inline">' . csrf_field()
+      . '<input type="hidden" name="review_version" value="' . $version . '">'
       . '<input type="hidden" name="listing_action" value="' . $action . '">'
       . '<input type="hidden" name="id" value="' . $id . '">'
       . '<input type="hidden" name="return" value="' . $return . '">'

@@ -1,9 +1,5 @@
 <?php
 // The signed-in admin's own details and password.
-$stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
-$stmt->execute([current_admin_id()]);
-$me = $stmt->fetch();
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_ok()) {
     flash('Your session expired. Please try again.', 'error');
@@ -47,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $taken = $pdo->prepare('SELECT COUNT(*) FROM users WHERE email = ? AND user_id <> ?');
     $taken->execute([$email, current_admin_id()]);
 
-    if ($first === '' || $last === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if ($first === '' || $last === '' || !valid_email($email) || production_demo_account(['email' => $email])) {
       $toast_message = 'Please fill in your first name, last name and a valid email.';
       $toast_type = 'error';
     } elseif ($phone !== '' && !preg_match('/^09\d{9}$/', $phone)) {
@@ -57,88 +53,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $toast_message = 'Another account already uses that email.';
       $toast_type = 'error';
     } else {
-      $pdo->prepare('UPDATE users SET first_name = ?, middle_name = ?, last_name = ?, email = ?, phone_number = ?, updated_by = ? WHERE user_id = ?')
-        ->execute([$first, $middle !== '' ? $middle : null, $last, $email, $phone !== '' ? $phone : null, current_admin_id(), current_admin_id()]);
-      $_SESSION['firstname'] = $first;
-      $_SESSION['lastname'] = $last;
-      audit($pdo, 'profile.updated', 'user', current_admin_id(), "$first $last");
-      flash('Profile updated.');
-      go('profile');
+      $toast_message = verified_admin_change($pdo, function ($actor) use ($pdo, $first, $middle, $last, $email, $phone) {
+        $pdo->prepare('UPDATE users SET first_name = ?, middle_name = ?, last_name = ?, email = ?, phone_number = ?, updated_by = ? WHERE user_id = ?')
+          ->execute([$first, $middle !== '' ? $middle : null, $last, $email, $phone !== '' ? $phone : null, current_admin_id(), current_admin_id()]);
+        if ($email !== $actor['email']) revoke_admin_sessions($pdo, current_admin_id());
+        audit($pdo, 'profile.updated', 'user', current_admin_id(), "$first $last");
+      });
+      if ($toast_message === null) {
+        $_SESSION['firstname'] = $first;
+        $_SESSION['lastname'] = $last;
+        flash('Profile updated.');
+        go('profile');
+      }
+      $toast_type = 'error';
     }
   }
 
   if (($_POST['form'] ?? '') === 'password') {
-    $current = $_POST['current_password'] ?? '';
     $new = $_POST['new_password'] ?? '';
     $confirm = $_POST['confirm_password'] ?? '';
-    $problems = password_problems($new);
-
-    if (!password_verify($current, $me['password_hash'])) {
-      $toast_message = 'Your current password is incorrect.';
-      $toast_type = 'error';
-    } elseif ($problems) {
-      $toast_message = 'The new password needs ' . implode(', ', $problems) . '.';
-      $toast_type = 'error';
-    } elseif ($new !== $confirm) {
+    if (!is_string($new) || $new !== $confirm) {
       $toast_message = "The new passwords don't match.";
-      $toast_type = 'error';
-    } elseif (password_verify($new, $me['password_hash'])) {
-      $toast_message = 'Choose a password different from the current one.';
-      $toast_type = 'error';
+    } elseif ($problems = password_problems($new)) {
+      $toast_message = 'The new password needs ' . implode(', ', $problems) . '.';
     } else {
-      $pdo->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = ? WHERE user_id = ?')
-        ->execute([password_hash($new, PASSWORD_DEFAULT), current_admin_id(), current_admin_id()]);
-      // Signs out other "remember me" devices.
-      $pdo->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([current_admin_id()]);
-      $_SESSION['must_change_password'] = false;
-      session_regenerate_id(true);
-      audit($pdo, 'profile.password_changed', 'user', current_admin_id(), full_name($me));
-      flash('Password changed.');
-      go('profile');
+      $toast_message = verified_admin_change($pdo, function ($actor) use ($pdo, $new) {
+        if (password_verify($new, $actor['password_hash'])) {
+          throw new DomainException('Choose a password different from the current one.');
+        }
+        $pdo->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = ? WHERE user_id = ?')
+          ->execute([hash_account_password($new), current_admin_id(), current_admin_id()]);
+        revoke_admin_sessions($pdo, current_admin_id());
+        $pdo->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([current_admin_id()]);
+        audit($pdo, 'profile.password_changed', 'user', current_admin_id(), full_name($actor));
+      });
+      if ($toast_message === null) {
+        flash('Password changed.');
+        go('profile');
+      }
     }
+    $toast_type = 'error';
   }
 }
 
-// Picking a photo: crop it to a centred square, shrink it to 512 px and put it in the form as a data URL.
-$page_script = <<<'JS'
-$(function () {
-  var input = document.getElementById('avatar-file');
-  var save = document.getElementById('avatar-save');
-  $('#avatar-pick').on('click', function () { input.click(); });
-  input.addEventListener('change', function () {
-    var file = input.files && input.files[0];
-    if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toastr.error('Choose a JPG, PNG or WebP photo.'); input.value = ''; return; }
-    var image = new Image();
-    var url = URL.createObjectURL(file);
-    image.onload = function () {
-      var side = Math.min(image.naturalWidth, image.naturalHeight);
-      var canvas = document.createElement('canvas');
-      canvas.width = canvas.height = Math.min(512, side);
-      canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
-      var data = canvas.toDataURL('image/jpeg', 0.85);
-      URL.revokeObjectURL(url);
-      document.getElementById('avatar-data').value = data;
-      $('#avatar-preview').html('<img class="avatar avatar-xl" alt="Preview of the new photo" src="' + data + '">');
-      save.disabled = false;
-    };
-    image.onerror = function () { URL.revokeObjectURL(url); toastr.error('That photo couldn’t be read. Try another one.'); input.value = ''; };
-    image.src = url;
+if (!$passwordOnly) {
+  // Picking a photo: crop it to a centred square, shrink it to 512 px and put it in the form as a data URL.
+  $page_script = <<<'JS'
+  $(function () {
+    var input = document.getElementById('avatar-file');
+    var save = document.getElementById('avatar-save');
+    $('#avatar-pick').on('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toastr.error('Choose a JPG, PNG or WebP photo.'); input.value = ''; return; }
+      var image = new Image();
+      var url = URL.createObjectURL(file);
+      image.onload = function () {
+        var side = Math.min(image.naturalWidth, image.naturalHeight);
+        var canvas = document.createElement('canvas');
+        canvas.width = canvas.height = Math.min(512, side);
+        canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+        var data = canvas.toDataURL('image/jpeg', 0.85);
+        URL.revokeObjectURL(url);
+        document.getElementById('avatar-data').value = data;
+        $('#avatar-preview').html('<img class="avatar avatar-xl" alt="Preview of the new photo" src="' + data + '">');
+        save.disabled = false;
+      };
+      image.onerror = function () { URL.revokeObjectURL(url); toastr.error('That photo couldn’t be read. Try another one.'); input.value = ''; };
+      image.src = url;
+    });
   });
-});
-JS;
+  JS;
 
-// A form sent back with an error keeps what was typed; otherwise it shows what is saved.
-$sentBack = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'details' && !empty($toast_message);
-$f = $sentBack
-  ? ['first_name' => $first, 'middle_name' => $middle, 'last_name' => $last, 'email' => $email, 'phone_number' => $_POST['phone'] ?? '']
-  : $me;
+  // A form sent back with an error keeps what was typed; otherwise it shows what is saved.
+  $sentBack = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form'] ?? '') === 'details' && !empty($toast_message);
+  $f = $sentBack
+    ? ['first_name' => $first, 'middle_name' => $middle, 'last_name' => $last, 'email' => $email, 'phone_number' => $_POST['phone'] ?? '']
+    : $me;
 
-// The last few sign-ins to this account, so an unfamiliar one is easy to spot.
-$signins = $pdo->prepare("SELECT created_at, ip_address, user_agent FROM audit_logs
-  WHERE actor_id = ? AND action = 'auth.login' ORDER BY created_at DESC, log_id DESC LIMIT 5");
-$signins->execute([current_admin_id()]);
-$signins = $signins->fetchAll();
+  // The last few sign-ins to this account, so an unfamiliar one is easy to spot.
+  $signins = $pdo->prepare("SELECT created_at, ip_address, user_agent FROM audit_logs
+    WHERE actor_id = ? AND action = 'auth.login' ORDER BY created_at DESC, log_id DESC LIMIT 5");
+  $signins->execute([current_admin_id()]);
+  $signins = $signins->fetchAll();
+}
 ?>
 <!-- Content Wrapper. Contains page content -->
 <div class="app-main">
@@ -155,8 +154,13 @@ $signins = $signins->fetchAll();
         <h5>Choose your own password</h5>
         <p>Your account was given a temporary password. Set a new one below to continue.</p>
       </div>
+      <form method="post" action="logout.php" class="mb-3">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn btn-outline-secondary">Sign out</button>
+      </form>
       <?php endif; ?>
       <div class="row">
+        <?php if (!$passwordOnly): ?>
         <div class="col-lg-6">
           <div class="card card-olive">
             <div class="card-header">
@@ -224,6 +228,7 @@ $signins = $signins->fetchAll();
                   <label for="phone">Mobile number</label>
                   <input type="tel" class="form-control form-control-sm" id="phone" name="phone" value="<?php echo e($f['phone_number']); ?>" placeholder="09171234567">
                 </div>
+                <?php current_password_field('verify-profile'); ?>
               </div>
               <div class="card-footer">
                 <button type="submit" class="btn bg-olive">Save Changes</button>
@@ -231,6 +236,7 @@ $signins = $signins->fetchAll();
             </form>
           </div>
         </div>
+        <?php endif; ?>
         <div class="col-lg-6">
           <div class="card card-olive">
             <div class="card-header">
@@ -261,6 +267,7 @@ $signins = $signins->fetchAll();
           </div>
         </div>
       </div>
+      <?php if (!$passwordOnly): ?>
       <div class="row">
         <div class="col-12">
           <div class="card">
@@ -286,6 +293,7 @@ $signins = $signins->fetchAll();
           </div>
         </div>
       </div>
+      <?php endif; ?>
     </div>
   </div>
 </div>

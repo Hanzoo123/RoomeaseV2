@@ -206,9 +206,38 @@ def check_listing(host, base):
     print("PASS landlord draft, duplicate room, policies, submission, portfolio, search and room update")
 
 
+def check_map_privacy(browser, base):
+    page = browser.new_page(permissions=['geolocation'], geolocation={'latitude': 11.1284, 'longitude': 124.8788})
+    tiles = []
+    def intercept(route):
+        if 'tile.openstreetmap.org/' in route.request.url:
+            tiles.append(route.request.url)
+            route.fulfill(content_type='image/png', path='node_modules/leaflet/dist/images/marker-icon.png')
+        else:
+            route.abort()
+    page.route(re.compile(r'^https://'), intercept)
+    page.goto(base + 'rooms/city-view')
+    locate = page.get_by_role('button', name='Show my location')
+    locate.scroll_into_view_if_needed()
+    expect(page.locator('img.leaflet-tile').first).to_be_attached(timeout=12000)
+    page.wait_for_load_state('networkidle')
+    def viewport_tiles():
+        return set(page.locator('img.leaflet-tile').evaluate_all('imgs => imgs.map(img => img.src)'))
+    before = viewport_tiles()
+    assert before and all('tile.openstreetmap.org/' in url for url in before)
+    initial = set(tiles)
+    locate.click()
+    expect(page.get_by_role('button', name='Hide my location')).to_be_visible()
+    page.wait_for_load_state('networkidle')
+    assert viewport_tiles() == before and set(tiles) == initial, 'Private dot changed the tile area'
+    page.close()
+    print(f'PASS location dot leaves {len(before)} map tile URLs unchanged ({len(initial)} intercepted requests)')
+
+
 def run(browser, base):
     errors = []
     check_admin(browser, base)
+    check_map_privacy(browser, base)
     guest = sign_in(browser, base, "boarder", errors)
     host = sign_in(browser, base, "landlord", errors)
     check_appearance(browser, guest, host, base, errors)

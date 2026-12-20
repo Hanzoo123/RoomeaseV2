@@ -38,7 +38,9 @@ export default defineConfig(({ command, mode }) => {
       },
     ],
     // `npm run dev`: the API and uploaded photos (/backend/…) come from WAMP.
+    preview: { host: '127.0.0.1' },
     server: {
+      host: '127.0.0.1',
       proxy: {
         '/backend': {
           target: wamp.origin,

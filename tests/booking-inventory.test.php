@@ -5,8 +5,8 @@ $db = new PDO('mysql:host=127.0.0.1;dbname=roomease', 'root', '', [PDO::ATTR_ERR
 $owner = new TestBrowser();
 $boarder = new TestBrowser();
 $person = ['name' => 'Listing Fixture', 'phone' => '09171234567', 'password' => 'Qa!' . bin2hex(random_bytes(12)) . '8'];
-$owner->request('POST', '/auth/register', $person + ['email' => 'owner-fixture@example.test', 'role' => 'landlord'], 201);
-$guest = $boarder->request('POST', '/auth/register', $person + ['email' => 'guest-fixture@example.test', 'role' => 'boarder'], 201)['user'];
+$owner->register($person + ['email' => 'owner-fixture@example.test', 'role' => 'landlord']);
+$guest = $boarder->register($person + ['email' => 'guest-fixture@example.test', 'role' => 'boarder'])['user'];
 
 $room = ['type' => 'Single Room', 'rent' => 3500, 'capacity' => 2, 'slotsTaken' => 0, 'isOpen' => true];
 $form = ['name' => 'Sample Property', 'address' => 'Test Street', 'area' => 'Poblacion', 'amenities' => ['Wi-Fi'],
@@ -87,7 +87,7 @@ echo "PASS pending, cancelled and declined history survives room removal attempt
 
 // Reducing capacity and approving the first guest must keep the last bed unavailable.
 $other = new TestBrowser();
-$other->request('POST', '/auth/register', $person + ['email' => 'second-guest@example.test', 'role' => 'boarder'], 201);
+$other->register($person + ['email' => 'second-guest@example.test', 'role' => 'boarder']);
 $firstId = $form['rooms'][0]['id'];
 $request['roomId'] = $firstId;
 $request['expectedRent'] = 4100;
@@ -108,3 +108,48 @@ $owner->request('POST', "/landlord/reservations/$two/decide", ['decision' => 'ac
 $live = $owner->request('GET', '/landlord/listings')['listings'][0]['rooms'][0];
 check($live['capacity'] === 1 && $live['slotsTaken'] === 1 && $live['moveInCosts']['deposit'] == 3500, 'Stale form overwrote capacity or deposit');
 echo "PASS stale edits preserve move-in charges and cannot reopen a held bed\n";
+
+// Two browsers for one boarder submit the last allowed request at once.
+$guestWindow = new TestBrowser();
+$guestWindow->request('POST', '/auth/login', ['role' => 'boarder', 'email' => 'guest-fixture@example.test', 'password' => $person['password']]);
+$ownerWindow = new TestBrowser();
+$ownerWindow->request('POST', '/auth/login', ['role' => 'landlord', 'email' => 'owner-fixture@example.test', 'password' => $person['password']]);
+$requests = [];
+$pending = [];
+for ($index = 0; $index < 6; $index++) {
+  $property = $owner->request('POST', '/landlord/listings', [
+    'name' => "Limit Fixture $index", 'address' => 'Test Street', 'area' => 'Poblacion', 'amenities' => ['Wi-Fi'],
+    'rooms' => [['name' => 'Only Room', 'capacity' => 1] + $room],
+  ], 201)['listing'];
+  $db->prepare("UPDATE boarding_houses SET moderation_status = 'approved' WHERE boarding_house_id = ?")->execute([$property['id']]);
+  $requests[] = ['roomId' => $property['rooms'][0]['id'], 'expectedRent' => 3500] + $request;
+  if ($index < 4) $pending[] = $boarder->request('POST', '/reservations', $requests[$index], 201)['reservation']['id'];
+}
+$results = parallelResponses([
+  $boarder->prepare('POST', '/reservations', $requests[4]),
+  $guestWindow->prepare('POST', '/reservations', $requests[5]),
+]);
+$statuses = array_column($results, 0);
+sort($statuses);
+check($statuses === [201, 409], 'Concurrent requests did not respect the pending limit');
+$count = $db->prepare("SELECT COUNT(*) FROM reservations WHERE boarder_id = ? AND status = 'pending'");
+$count->execute([$guest['id']]);
+check((int) $count->fetchColumn() === 5, 'Expected exactly five pending requests');
+echo "PASS simultaneous requests for different properties respect the five-request limit\n";
+
+// The order may vary. Only an approval that wins before closure may hold a bed.
+foreach ($pending as $index => $booking) {
+  $roomId = $requests[$index]['roomId'];
+  [$approval, $closed] = parallelResponses([
+    $owner->prepare('POST', "/landlord/reservations/$booking/decide", ['decision' => 'accept']),
+    $ownerWindow->prepare('PATCH', "/landlord/rooms/$roomId", ['isOpen' => false]),
+  ]);
+  check($closed[0] === 200 && in_array($approval[0], [200, 409], true), 'Unexpected response during concurrent room closure');
+  $state = $db->query("SELECT r.is_open, r.slots_taken, v.status, s.reservation_id AS held
+    FROM rooms r JOIN reservations v ON r.room_id = v.room_id LEFT JOIN room_stays s ON v.reservation_id = s.reservation_id
+    WHERE v.reservation_id = $booking")->fetch(PDO::FETCH_ASSOC);
+  $accepted = $approval[0] === 200;
+  check(!$state['is_open'] && (int) $state['slots_taken'] === (int) $accepted &&
+    (bool) $state['held'] === $accepted && $state['status'] === ($accepted ? 'accepted' : 'pending'), 'Inconsistent bed or status after closure');
+}
+echo "PASS concurrent approval and closing preserve occupancy and the final room state\n";

@@ -52,7 +52,7 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
                       <?php endif;?>
                     </td>
                     <td>
-                      <a class="btn directory-view" href="dashboard.php?page=update_user&id=<?php echo $b['user_id'];?>"><i
+                      <a class="btn directory-view" href="dashboard.php?page=<?= $b['user_id'] == current_admin_id() ? 'profile' : 'update_user&amp;id=' . (int) $b['user_id'] ?>"><i
                         class="fas fa-edit"></i> Edit</a>
                     </td>
                   </tr>

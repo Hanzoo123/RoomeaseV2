@@ -22,7 +22,9 @@ $tabCounts = $pdo->query("SELECT
 
 // The review queue is oldest first; the other lists show the newest first.
 $order = $status === 'review' ? 'ASC' : 'DESC';
-$listings = $pdo->query("SELECT b.*, u.first_name, u.last_name,
+$listings = $pdo->query("SELECT b.*, COALESCE((SELECT setting_value FROM site_settings
+      WHERE setting_key = CONCAT('review_version_', b.boarding_house_id)), 'initial') AS review_version,
+    u.first_name, u.last_name,
     MIN(r.monthly_rent) AS rent_min, MAX(r.monthly_rent) AS rent_max,
     COUNT(r.room_id) AS rooms_total,
     SUM(r.is_open = 1 AND r.slots_taken < r.capacity) AS rooms_open

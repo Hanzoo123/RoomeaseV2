@@ -1,5 +1,7 @@
 # RoomEase
 
+Read the [security release guide](docs/security-release.md) and [verification checklist](docs/security-checklist.md) before deploying this branch.
+
 Find and manage boarding houses in Baybay City. Two parts:
 
 - **The website** (React + Tailwind CSS 4): a public site where anyone can **Find a Place to Stay** without an account, sign-in and sign-up with password reset, and full dashboards for **boarders** and **landlords**. Boarders can browse, use "near me", the map and compare, reserve, review and chat. Landlords manage listings with house rules and bills, availability, requests and analytics, and can chat too. Light and dark mode.
@@ -12,7 +14,7 @@ Find and manage boarding houses in Baybay City. Two parts:
   - saved listings, reviews (after an approved stay) and landlord replies;
   - messages between boarders and landlords (an open chat shows a reply within a few seconds), notifications, and the Contact Us form, which lands in the admin panel's inbox.
 
-  Password reset codes and decision emails go out through Gmail (see [Email](#email-gmail-reset-codes-and-decisions) below), and [Going live](#going-live) lists the steps (and tools) for production: errors hidden, your own super admin, the demo data removed, daily backups.
+  [Configure email](#email-for-signup-recovery-and-notifications) for sign-up verification, password recovery and notifications. [Going live](#going-live) covers production setup, creating a super admin, removing demo data and daily backups.
 
 It follows the PHP version of RoomEase ([Hanzoo123/Roomease](https://github.com/Hanzoo123/Roomease)): same room types, the same public menu (Home · Find Place to Stay · About Us · Contact Us), the same listing review states and the same password rules.
 
@@ -61,7 +63,9 @@ Repeat the checks afterward. The room-only repair does not create the two new ta
 
 Do **not** import the full `database/roomease.sql` on a live system. It replaces existing data.
 
-### Email (Gmail): reset codes and decisions
+### Email for signup, recovery and notifications
+
+**Password signup requires working SMTP.** The PHP API creates the account only after the applicant enters the six-digit code sent to their address. Codes expire after ten minutes or five incorrect attempts. See [email verification at signup](docs/signup-security.md) for resend limits, the API contract and automated tests.
 
 Once Gmail is set up, RoomEase emails:
 - **reset codes** for "Forgot password";
@@ -91,6 +95,7 @@ The **Email updates** setting controls notification emails. Emails about reserva
    ```
 
    It says **Sent**, or what to fix (a wrong App Password, a blocked port, or PHP not trusting Gmail's certificate, which `ROOMEASE_MAIL_CA_BUNDLE` solves). Then try "Forgot password" on the sign-in page.
+
 For local end-to-end testing, use an account whose inbox you control or a private SMTP test mailbox that supports TLS and `AUTH LOGIN`. Use `ROOMEASE_MAIL_HOST`, `ROOMEASE_MAIL_PORT`, and the mailbox credentials to configure it. `ROOMEASE_MAIL_CA_BUNDLE` can point to its trusted test CA. Keep that mailbox and its mail outside the public site.
 
 `backend/logs/mail.log` records the recipient, time, and delivery result. The database settings can go in `.env` too (`ROOMEASE_DB_HOST`, `_NAME`, `_USER`, `_PASS`).
@@ -115,7 +120,7 @@ ROOMEASE_GOOGLE_CLIENT_SECRET=your-client-secret
 
 How it works for people:
 - **New to RoomEase:** after Google, they choose Boarder or Landlord, give a mobile number and agree to the terms (the same as signing up).
-- **Already have an account with that email:** it becomes linked to Google. Its old password stops working (sign-up never proved the email was theirs); they can set one again with **Forgot password**.
+- **Existing accounts** link to Google after Google confirms the address. Some accounts predate email verification, so linking invalidates the previous password. The owner can set a new one with **Forgot password**.
 - **Admins** keep signing in to the admin panel with their password. Deactivated accounts can't use Google either.
 
 The client secret stays on the server: the browser only ever sees the client ID. If PHP can't check Google's certificate, the same `cacert.pem` as for Gmail works (`ROOMEASE_GOOGLE_CA_BUNDLE`, or it uses `ROOMEASE_MAIL_CA_BUNDLE`).
@@ -331,13 +336,13 @@ src/
 ## Notes
 
 - **What's in MySQL so far:**
-  - accounts (sign-up, sign-in, profile, photo, passwords; only bcrypt hashes are stored);
+  - accounts, profiles and password hashes. New passwords use Argon2id when supported by PHP and bcrypt otherwise.
   - the public listings: approving, removing or restoring a listing in the admin panel shows on Find Place to Stay the next time the page is focused, or within a minute;
   - landlords' own listings, rooms and photos (saved in `backend/uploads/listings/`);
   - reservations, saved listings, reviews and replies. Another browser sees a change when its tab regains focus, or within a minute;
   - messages, notifications and Contact Us messages.
 
-  The browser keeps the compare list and recently viewed rooms. Notification settings are saved in MySQL. Password reset codes and notification emails are sent after SMTP is configured.
+  The browser keeps the compare list and recently viewed rooms. Notification settings are saved in MySQL. Sign-up codes, password reset codes and notification emails require SMTP.
 - **Reset a disposable local demo:** reimport `database/roomease.sql`, which replaces the database tables, then import `database/demo-data.sql` for sample records. In offline demo mode (`VITE_USE_API=false`), Settings → *Reset demo data* resets the browser’s demo records.
 - **Maps** use free OpenStreetMap tiles, so they need an internet connection. Pin locations are approximate. If tiles can't load, the pins still show.
 - **Photos:** landlords can upload up to 5 photos per listing. The browser shrinks them first; the API checks each one, re-draws it with PHP's GD extension and saves it in `backend/uploads/listings/`. In demo mode (`VITE_USE_API=false`) they are kept in the browser, which holds roughly 5 MB. Without photos, illustrations are shown.

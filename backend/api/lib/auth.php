@@ -24,7 +24,7 @@ function start_api_session()
 
 function is_https()
 {
-  return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+  return roomease_is_https();
 }
 
 // ---------- CSRF: the React app sends this token back in an X-CSRF-Token header ----------
@@ -111,7 +111,7 @@ function start_signed_in_session($account)
   session_regenerate_id(true);
   $_SESSION['user_id'] = (int) $account['user_id'];
   $_SESSION['password'] = password_fingerprint($account);
-  unset($_SESSION['csrf_token'], $_SESSION['email_change']);
+  unset($_SESSION['csrf_token'], $_SESSION['email_change'], $_SESSION['signup_code']);
   db()->prepare('UPDATE users SET last_login_at = NOW() WHERE user_id = ?')->execute([$account['user_id']]);
 }
 

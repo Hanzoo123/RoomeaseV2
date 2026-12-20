@@ -23,80 +23,45 @@ if (!$target_user) {
   require __DIR__ . '/404.php';
   return;
 }
-$is_me = $target_user_id === current_admin_id();
+if ($target_user_id === current_admin_id()) go('profile');
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-  $role   = $_POST['role'] ?? '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $role = $_POST['role'] ?? '';
   $status = $_POST['status'] ?? '';
   $password = $_POST['password'] ?? '';
-  $updated_by = $_SESSION['user_id'];
-
-  // There must always be at least one active super admin left.
-  $otherSupers = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role = 'super_admin' AND is_active = 1 AND deleted_at IS NULL AND user_id <> ?");
-  $otherSupers->execute([$target_user_id]);
-  $losesSuper = $target_user['role'] === 'super_admin' && ($role !== 'super_admin' || $status !== 'active');
-
-  if (!csrf_ok()) {
-    $toast_message = "Your session expired. Please try again.";
-    $toast_type = "error";
-  } elseif (!in_array($role, ADMIN_ROLES, true) || !in_array($status, ['active', 'inactive'], true)) {
-    $toast_message = "Choose a role and a status.";
-    $toast_type = "error";
-  } elseif ($is_me && ($role !== $target_user['role'] || $status !== 'active')) {
-    $toast_message = "You can't change your own role or deactivate yourself. Ask another super admin.";
-    $toast_type = "error";
-  } elseif ($losesSuper && $otherSupers->fetchColumn() == 0) {
-    $toast_message = "This is the last active super admin. Make someone else a super admin first.";
-    $toast_type = "error";
+  $toast_type = 'error';
+  if (!in_array($role, ADMIN_ROLES, true) || !in_array($status, ['active', 'inactive'], true)) {
+    $toast_message = 'Choose a role and a status.';
+  } elseif (!is_string($password)) {
+    $toast_message = 'Enter a valid password.';
   } elseif ($password !== '' && ($problems = password_problems($password))) {
-    $toast_message = "The new password needs " . implode(', ', $problems) . ".";
-    $toast_type = "error";
+    $toast_message = 'The new password needs ' . implode(', ', $problems) . '.';
   } else {
-  try {
+    $toast_message = verified_admin_change($pdo, function ($actor, $supers) use ($pdo, $target_user_id, $role, $status, $password) {
+      $query = $pdo->prepare("SELECT * FROM users WHERE user_id = ? AND role IN ('super_admin', 'administrator')
+        AND deleted_at IS NULL FOR UPDATE");
+      $query->execute([$target_user_id]);
+      $target = $query->fetch();
+      if (!$target) throw new DomainException('That admin account is unavailable.');
 
-    if ($password !== '') {
-
-      $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-
-      // A password set by someone else is temporary: they pick their own at next sign-in.
-      $update = $pdo->prepare("
-        UPDATE users
-          SET role = :role, is_active = :status, password_hash = :password, must_change_password = :must_change, updated_by = :updated_by WHERE user_id = :id");
-
-      $update->execute ([
-        'role' => $role,
-        'status' => $status === 'active' ? 1 : 0,
-        'password' => $hashed_password,
-        'must_change' => $is_me ? 0 : 1,
-        'updated_by' => $updated_by,
-        'id' => $target_user_id
-      ]);
-      audit($pdo, 'admin.password_reset', 'user', $target_user_id, full_name($target_user));
-    } else {
-      $update = $pdo->prepare("
-        UPDATE users
-          SET role = :role, is_active = :status, updated_by = :updated_by WHERE user_id = :id");
-
-      $update->execute ([
-        'role' => $role,
-        'status' => $status === 'active' ? 1 : 0,
-        'updated_by' => $updated_by,
-        'id' => $target_user_id
-      ]);
-    }
-    if ($role !== $target_user['role'] || ($status === 'active') !== (bool) $target_user['is_active']) {
-      audit($pdo, 'admin.updated', 'user', $target_user_id, full_name($target_user), role_label($role) . ', ' . $status);
-    }
-
-    $toast_message = "User updated successfully!";
-    $toast_type = "success";
-
-    $stmt->execute(['id' => $target_user_id]);
-    $target_user = $stmt->fetch(PDO:: FETCH_ASSOC);
-    } catch (Exception $e) {
-      error_log('Admin account update: ' . $e->getMessage());
-      $toast_message = 'Could not save this account. Please try again.';
-      $toast_type = "error";
+      $active = $status === 'active';
+      $wasSuper = $target['role'] === 'super_admin' && $target['is_active'];
+      if ($wasSuper && ($role !== 'super_admin' || !$active) && count($supers) < 2) {
+        throw new DomainException('This is the last active super admin. Make someone else a super admin first.');
+      }
+      $changed = $role !== $target['role'] || $active !== (bool) $target['is_active'];
+      if (!$changed && $password === '') return;
+      $pdo->prepare('UPDATE users SET role = ?, is_active = ?, password_hash = ?, must_change_password = ?, updated_by = ?
+        WHERE user_id = ?')->execute([$role, (int) $active,
+          $password === '' ? $target['password_hash'] : hash_account_password($password),
+          $password === '' ? $target['must_change_password'] : 1, $actor['user_id'], $target_user_id]);
+      revoke_admin_sessions($pdo, $target_user_id);
+      if ($password !== '') audit($pdo, 'admin.password_reset', 'user', $target_user_id, full_name($target));
+      if ($changed) audit($pdo, 'admin.updated', 'user', $target_user_id, full_name($target), role_label($role) . ', ' . $status);
+    }, true);
+    if ($toast_message === null) {
+      flash('User updated successfully!');
+      go('update_user', ['id' => $target_user_id]);
     }
   }
 }
@@ -145,29 +110,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="row">
                   <div class="col-md-6 mb-3">
                     <label for="role">Role <span class="text-danger">*</span></label>
-                    <select class="form-select form-select-sm" name="role" id="role" required <?php echo $is_me ? 'disabled' : ''; ?>>
+                    <select class="form-select form-select-sm" name="role" id="role" required>
                       <option value="administrator" <?php echo ($target_user['role'] === 'administrator') ? 'selected' : ''; ?>>Admin</option>
                       <option value="super_admin" <?php echo ($target_user['role'] === 'super_admin') ? 'selected' : ''; ?>>Super Admin</option>
                     </select>
-                    <?php if ($is_me): ?><input type="hidden" name="role" value="<?php echo e($target_user['role']); ?>"><?php endif; ?>
                   </div>
                   <div class="col-md-6 mb-3">
                     <label for="status">Status <span class="text-danger">*</span></label>
-                    <select class="form-select form-select-sm" name="status" id="status" required <?php echo $is_me ? 'disabled' : ''; ?>>
+                    <select class="form-select form-select-sm" name="status" id="status" required>
                       <option value="active" <?php echo $target_user['is_active'] ? 'selected' : ''; ?>>Active</option>
                       <option value="inactive" <?php echo !$target_user['is_active'] ? 'selected' : ''; ?>>Inactive</option>
                     </select>
-                    <?php if ($is_me): ?><input type="hidden" name="status" value="active"><?php endif; ?>
                   </div>
                 </div>
-                <?php if ($is_me): ?><small class="text-muted d-block mb-3">You can't change your own role or status.</small><?php endif; ?>
 
                 <div class="mb-3">
                   <label for="password">New Password</label>
-                  <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="Leave blank to keep current password" minlength="8">
+                  <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="Leave blank to keep current password" minlength="8" autocomplete="new-password">
                   <small class="text-muted">Only fill this out if you need to reset the user's password. They will be asked to choose their own at the next sign-in.</small>
                 </div>
 
+                <?php current_password_field('verify-admin-update'); ?>
               </div>
 
               <div class="card-footer">

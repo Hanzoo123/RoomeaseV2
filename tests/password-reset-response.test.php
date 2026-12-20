@@ -18,8 +18,7 @@ final class ResetResponse extends Exception
 
 function input($key) { return $key === 'email' ? 'student@example.test' : ''; }
 function valid_email($email) { return (bool) filter_var($email, FILTER_VALIDATE_EMAIL); }
-function fail_throttled(...$args) {}
-function record_try(...$args) {}
+function reserve_attempt(...$args) {}
 function ok($data, $status = 200) { throw new ResetResponse($data, $status); }
 
 final class ResetDatabase

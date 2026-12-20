@@ -23,6 +23,7 @@ function reason_modal($id, $title, $intro, $action, $actionField, $confirmLabel,
             <i class="fas fa-list-ul me-1" aria-hidden="true"></i> Draft from checklist
           </button>
           <?php endif; ?>
+          <?php if ($suggestions): ?>
           <p class="mb-1"><small>Common reasons:</small></p>
           <div class="mb-3">
             <?php foreach ($suggestions as $text): ?>
@@ -33,10 +34,12 @@ function reason_modal($id, $title, $intro, $action, $actionField, $confirmLabel,
             <label for="<?php echo e($id); ?>-reason">Reason <span class="text-danger">*</span></label>
             <textarea id="<?php echo e($id); ?>-reason" name="reason" class="form-control form-control-sm" rows="3" maxlength="500" minlength="10" required></textarea>
           </div>
+          <?php endif; ?>
+          <?php if ($actionField === 'account_action') current_password_field($id . '-password'); ?>
         </div>
         <div class="modal-footer justify-content-between">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-danger"><?php echo e($confirmLabel); ?></button>
+          <button type="submit" class="btn <?= $action === 'activate' ? 'btn-success' : 'btn-danger' ?>"><?php echo e($confirmLabel); ?></button>
         </div>
       </form>
     </div>

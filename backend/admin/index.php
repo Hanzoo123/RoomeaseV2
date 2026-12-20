@@ -1,81 +1,56 @@
 <?php
 const ADMIN_HTML_PAGE = true;
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/../api/lib/throttle.php';
 $error = '';
 
 if (isset($_SESSION['user_id'])) {
+  require_admin_session($pdo, 'login');
   header("Location: dashboard.php?page=dashboard");
   exit;
 }
 
-// Same limits as the PHP version: 5 wrong tries per account, 20 per address, in 15 minutes.
-const MAX_TRIES_PER_ACCOUNT = 5;
-const MAX_TRIES_PER_IP = 20;
-const TRY_WINDOW_MINUTES = 15;
-
-function too_many_tries($pdo, $identifier)
+function admin_login(PDO $pdo, string $login, string $password): string
 {
-  $stmt = $pdo->prepare("SELECT
-      SUM(identifier = :identifier) AS by_account,
-      SUM(ip_address = :ip) AS by_ip
-    FROM login_attempts
-    WHERE kind = 'admin_login' AND attempted_at > NOW() - INTERVAL " . TRY_WINDOW_MINUTES . " MINUTE");
-  $stmt->execute(['identifier' => $identifier, 'ip' => client_ip()]);
-  $counts = $stmt->fetch();
-  return $counts['by_account'] >= MAX_TRIES_PER_ACCOUNT || $counts['by_ip'] >= MAX_TRIES_PER_IP;
+  if ($login === '' || $password === '') return 'Please enter both username/email and password.';
+  if (!csrf_ok()) return 'Your session expired. Please try again.';
+
+  $stmt = $pdo->prepare(ADMIN_SELECT . ' WHERE u.username = ? OR u.email = ? LIMIT 1');
+  $stmt->execute([$login, $login]);
+  $user = $stmt->fetch();
+  // One budget for the username, email and public sign-in route.
+  $identifier = attempt_identifier($user['email'] ?? $user['username'] ?? $login);
+  $wait = take_attempt('login', $identifier, $user['user_id'] ?? null, null, $pdo);
+  if ($wait) {
+    http_response_code(429);
+    header("Retry-After: $wait");
+    return 'Too many tries. Please wait ' . $wait . ' seconds and try again.';
+  }
+
+  // Also verify against a placeholder when the account does not exist.
+  $hash = $user['password_hash'] ?? '$2y$10$ATdeEpZfCcYF0BEoYT3V.eeFluE/DF55SncJjt9OB2STt5WRZagge';
+  if (!password_verify($password, $hash) || !$user || !$user['is_active'] || $user['deleted_at']
+      || !in_array($user['role'], ADMIN_ROLES, true) || production_demo_account($user)) {
+    return 'Username or password is incorrect.';
+  }
+  // Preserve the legacy fixture fingerprint. A concurrent password reset wins.
+  if (!is_demo_account($user) && strlen($password) <= 72 && account_needs_rehash($hash)) {
+    $newHash = hash_account_password($password);
+    $rehash = $pdo->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND BINARY password_hash = ?');
+    $rehash->execute([$newHash, $user['user_id'], $hash]);
+    if (!$rehash->rowCount()) return 'Please sign in again.';
+    $user['password_hash'] = $newHash;
+  }
+  start_admin_session($user);
+  $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE user_id = ?')->execute([$user['user_id']]);
+  $pdo->prepare("DELETE FROM login_attempts WHERE kind = 'login' AND identifier = ?")->execute([$identifier]);
+  audit($pdo, 'auth.login', 'user', $user['user_id'], full_name($user));
+  go('dashboard');
 }
 
-function record_failed_try($pdo, $identifier, $userId)
-{
-  $stmt = $pdo->prepare("INSERT INTO login_attempts (kind, identifier, user_id, ip_address) VALUES ('admin_login', ?, ?, ?)");
-  $stmt->execute([$identifier, $userId, client_ip()]);
-}
-
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $login_id = trim($_POST['login_id'] ?? '');
-    $password = $_POST['password'] ?? '';
-    // login_attempts.identifier holds 190 characters.
-    $identifier = mb_substr(mb_strtolower($login_id), 0, 190);
-
-    if (empty($login_id) || empty($password)) {
-        $error = "Please enter both username/email and password.";
-    } elseif (!csrf_ok()) {
-        $error = "Your session expired. Please try again.";
-    } elseif (too_many_tries($pdo, $identifier)) {
-        $error = "Too many wrong tries. Please wait " . TRY_WINDOW_MINUTES . " minutes and try again.";
-    } else {
-        // Username or email, active and not removed. Only admins and super admins sign in here.
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE (username = :username OR email = :email) AND is_active = 1 AND deleted_at IS NULL LIMIT 1");
-        $stmt->execute([':username' => $login_id, ':email' => $login_id]);
-        $user = $stmt->fetch();
-
-        if ($user && password_verify($password, $user['password_hash']) && !production_demo_account($user)) {
-            if (!in_array($user['role'], ADMIN_ROLES, true)) {
-                $error = "This sign-in is for admins and super admins. Landlords and boarders sign in on the RoomEase website.";
-            } else {
-                // New session id on sign-in, so an old one can't be reused.
-                session_regenerate_id(true);
-                $_SESSION['user_id'] = $user['user_id'];
-                $_SESSION['username'] = $user['username'] ?? $user['email'];
-                $_SESSION['role'] = $user['role'];
-                $_SESSION['firstname'] = $user['first_name'];
-                $_SESSION['lastname'] = $user['last_name'];
-                $_SESSION['must_change_password'] = (bool) $user['must_change_password'];
-                $_SESSION['last_seen'] = time();
-
-                $pdo->prepare("UPDATE users SET last_login_at = NOW() WHERE user_id = ?")->execute([$user['user_id']]);
-                $pdo->prepare("DELETE FROM login_attempts WHERE kind = 'admin_login' AND identifier = ?")->execute([$identifier]);
-                audit($pdo, 'auth.login', 'user', $user['user_id'], full_name($user));
-
-                // Redirect to dashboard
-                header("Location: dashboard.php?page=dashboard");
-                exit();
-            }
-        } else {
-            record_failed_try($pdo, $identifier, $user['user_id'] ?? null);
-            $error = "Username or password is incorrect";
-        }
-    }
+$login = is_string($_POST['login_id'] ?? null) ? trim($_POST['login_id']) : '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $error = admin_login($pdo, $login, is_string($_POST['password'] ?? null) ? $_POST['password'] : '');
 }
 ?>
 <!DOCTYPE html>
@@ -114,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <?php echo csrf_field(); ?>
         <div class="input-group mb-3">
           <input type="text" name="login_id" class="form-control" aria-label="Username or email" placeholder="Username or email" required autocomplete="username"
-                 value="<?php echo isset($_POST['login_id']) ? htmlspecialchars($_POST['login_id']) : ''; ?>">
+                 value="<?= e($login) ?>">
           <span class="input-group-text"><i class="fas fa-user" aria-hidden="true"></i></span>
         </div>
         <div class="input-group mb-3">

@@ -47,8 +47,17 @@ export function toAppListing(listing) {
 
 // Every approved listing (a city has few enough to load at once; the browse filters run here).
 export async function fetchPublicListings() {
-  const response = await publicGet('/listings/catalog')
-  return response.ok ? { ok: true, listings: response.data.listings.map(toAppListing) } : response
+  const listings = []
+  let after = 0
+  for (;;) {
+    const response = await publicGet(after ? `/listings/catalog?after=${after}` : '/listings/catalog')
+    if (!response.ok) return response
+    listings.push(...response.data.listings.map(toAppListing))
+    const next = response.data.next
+    if (!Number.isSafeInteger(next) || next <= after) break
+    after = next
+  }
+  return { ok: true, listings }
 }
 
 // One listing's rooms, each with its own type, rent and free slots.

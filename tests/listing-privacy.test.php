@@ -1,0 +1,85 @@
+<?php
+// Runs only inside the throwaway DB, mail and upload mounts of run-account-security.sh.
+require_once __DIR__ . '/api-fixture.php';
+require_once __DIR__ . '/../backend/api/lib/images.php';
+$db = new PDO('mysql:host=127.0.0.1;dbname=roomease', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$owner = new TestBrowser();
+$boarder = new TestBrowser();
+$visitor = new TestBrowser();
+$person = ['name' => 'Privacy Fixture', 'phone' => '09171234567', 'password' => 'Unique#' . bin2hex(random_bytes(10)) . '3'];
+$ownerId = $owner->register($person + ['role' => 'landlord', 'email' => 'privacy-owner@example.test'])['user']['id'];
+$boarder->register($person + ['role' => 'boarder', 'email' => 'privacy-guest@example.test']);
+$form = ['name' => 'Sunrise Boarding House', 'address' => 'Test Street', 'area' => 'Poblacion', 'amenities' => ['Wi-Fi'], 'rooms' => [
+  ['name' => 'Room A', 'type' => 'Single Room', 'rent' => 3150, 'capacity' => 2, 'slotsTaken' => 0, 'isOpen' => true]
+]];
+$image = imagecreatetruecolor(80, 40);
+ob_start();
+imagepng($image);
+$data = 'data:image/png;base64,' . base64_encode(ob_get_clean());
+$form['photos'] = [['data' => $data]];
+$listing = $owner->request('POST', '/landlord/listings', $form, 201)['listing'];
+$id = $listing['id'];
+$room = $listing['rooms'][0]['id'];
+$path = "/listings/$id";
+$file = basename($listing['photos'][0]);
+check(getimagesize(UPLOADS_DIR . "/listings/$file")[2] === IMAGETYPE_JPEG, 'Expected a re-encoded JPEG');
+$photo = function ($browser, $expected) use ($file) {
+  $request = $browser->prepare('GET', "/listing-photos/$file");
+  curl_setopt($request, CURLOPT_HEADER, true);
+  $body = curl_exec($request);
+  curl_setopt($request, CURLOPT_HEADER, false);
+  check(curl_getinfo($request, CURLINFO_RESPONSE_CODE) === $expected && str_contains($body, 'no-store'), "Expected $expected photo access and private cache policy");
+  check(str_contains($body, "\xff\xd8\xff") === ($expected === 200), 'Unexpected photo body');
+};
+$photo($owner, 200);
+$roomUpdate = $owner->request('PATCH', "/landlord/rooms/$room", ['coverPhoto' => $data]);
+check(count($roomUpdate['listing']['rooms'][0]['gallery']) === 1, 'Missing re-encoded room image');
+$photo($visitor, 404);
+$photo($boarder, 404);
+$db->prepare("UPDATE boarding_houses SET moderation_status = 'approved' WHERE boarding_house_id = ?")->execute([$id]);
+$photo($visitor, 200);
+$live = $visitor->request('GET', $path)['listing'];
+check($live['landlord']['phone'] === null && $live['legacySlug'] === null, 'Private phone or demo alias exposed');
+check($visitor->request('POST', "$path/view")['counted'], 'First visit missing');
+check(!$boarder->request('POST', "$path/view")['counted'], 'Counted a second session on same network');
+check($db->query("SELECT views FROM boarding_houses WHERE boarding_house_id = $id")->fetchColumn() == 1, 'Wrong count');
+check(!$db->query("SELECT COUNT(*) FROM login_attempts WHERE kind='listing_view' AND ip_address='127.0.0.1'")->fetchColumn(), 'Raw network in view limits');
+echo "PASS published and private photo access, contact privacy, immutable links and cross-session view limits\n";
+$chat = $boarder->request('POST', '/conversations', ['listingId' => $id], 201)['conversation'];
+foreach (['boarder', 'landlord'] as $side) check(!array_key_exists('email', $chat[$side]), 'Shared login email');
+$request = ['roomId' => $room, 'moveIn' => (new DateTimeImmutable('tomorrow', new DateTimeZone('Asia/Manila')))->format('Y-m-d'),
+  'expectedRent' => 3150, 'expectedMoveInCosts' => $listing['rooms'][0]['moveInCosts']];
+$booking = $boarder->request('POST', '/reservations', $request, 201)['reservation'];
+check(!array_key_exists('email', $booking['boarder']) && $booking['boarder']['phone'] === null && $booking['listing']['landlord']['phone'] === null, 'Shared pending reservation contact');
+$db->prepare('UPDATE users SET is_active = 0 WHERE user_id = ?')->execute([$ownerId]);
+$visitor->request('GET', $path, null, 404);
+$photo($visitor, 404);
+$boarder->request('POST', '/conversations', ['listingId' => $id], 404);
+$boarder->request('POST', '/reservations', $request, 404);
+$boarder->request('POST', '/conversations/' . $chat['id'] . '/messages', ['body' => 'Hello'], 409);
+check(!$visitor->request('GET', '/listings/catalog')['listings'], 'Suspended property visible');
+check(count($boarder->request('GET', '/reservations')['reservations']) === 1, 'Lost booking history');
+check(count($boarder->request('GET', '/conversations')['conversations']) === 1, 'Lost chat history');
+$db->prepare('UPDATE users SET is_active = 1 WHERE user_id = ?')->execute([$ownerId]);
+$db->prepare('UPDATE boarding_houses SET deleted_at = NOW() WHERE boarding_house_id = ?')->execute([$id]);
+$photo($visitor, 404);
+echo "PASS suspension and removal hide photos and stop new business without losing history\n";
+$add = $db->prepare("INSERT INTO boarding_houses (landlord_id, name, address, area, moderation_status) VALUES (?, ?, 'A', 'Poblacion', 'approved')");
+for ($i=0; $i<52; $i++) $add->execute([$ownerId, "Property $i"]);
+$first = $visitor->request('GET', '/listings/catalog');
+$second = $visitor->request('GET', '/listings/catalog?after=' . $first['next']);
+check(count($first['listings']) === 50 && count($second['listings']) === 2 && $second['next'] === null, 'Unexpected page sizes');
+check(count(array_unique(array_column(array_merge($first['listings'], $second['listings']), 'id'))) === 52, 'Overlapping catalog');
+echo "PASS database catalog pages have bounded, distinct results\n";
+
+$large = imagecreate(4000, 4000);
+imagecolorallocate($large, 0, 0, 0);
+ob_start();
+imagepng($large);
+$oversized = 'data:image/png;base64,' . base64_encode(ob_get_clean());
+$owner->request('POST', '/me/avatar', ['image' => $oversized], 422);
+$db->exec("UPDATE login_attempts SET attempted_at = NOW() - INTERVAL 2 HOUR WHERE kind = 'photo'");
+$add = $db->prepare("INSERT INTO login_attempts (kind, identifier, ip_address) VALUES ('photo', ?, '127.0.0.1')");
+for ($i=0; $i<40; $i++) $add->execute([$ownerId]);
+$owner->request('POST', '/me/avatar', ['image' => $data], 429);
+echo "PASS real photo conversion, oversized pixel rejection and account upload budget\n";

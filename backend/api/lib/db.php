@@ -3,12 +3,13 @@
 require __DIR__ . '/../../config/database.php';
 
 try {
+  require_safe_database($username, $password);
   $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $username, $password, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
   ]);
   $pdo->exec("SET time_zone = '+08:00'");
-} catch (PDOException $e) {
+} catch (RuntimeException $e) {
   error_log('RoomEase API: ' . $e->getMessage());
   header('Retry-After: 300');
   fail(503, 'RoomEase is temporarily unavailable. Please try again in a few minutes.');

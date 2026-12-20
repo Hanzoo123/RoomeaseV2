@@ -40,6 +40,7 @@ require __DIR__ . '/routes/messages.php';
 // METHOD path => handler. {name} matches one path segment.
 $routes = [
   'GET /auth/me' => 'route_me',
+  'POST /auth/register-code' => 'route_register_code',
   'POST /auth/register' => 'route_register',
   'POST /auth/login' => 'route_login',
   'POST /auth/logout' => 'route_logout',
@@ -59,6 +60,7 @@ $routes = [
   'PATCH /me/preferences' => 'route_update_preferences',
   // Public listings (Find Place to Stay)
   'GET /lookups' => 'route_lookups',
+  'GET /listing-photos/{file}' => 'route_listing_photo',
   'GET /listings' => 'route_listings',
   'GET /listings/catalog' => 'route_listing_catalog',
   'GET /listings/{id}' => 'route_listing',

@@ -13,9 +13,37 @@ const CURFEW_LENGTH = 60;
 // Listings a landlord deleted are gone for them; ones an admin removed stay, with the reason.
 const OWN_LISTING = 'b.landlord_id = ? AND (b.deleted_at IS NULL OR b.deleted_by IS NULL OR b.deleted_by <> b.landlord_id)';
 
-// A photo that passed the checks but GD still couldn't open.
-class PhotoProblem extends RuntimeException
+// Resize before taking the room locks. Never use encoded bytes supplied
+// directly by a request as an output file.
+function prepare_listing_photos(&$photos, $user)
 {
+  foreach ($photos['list'] as &$photo) {
+    if (!isset($photo['data'])) continue;
+    reserve_attempt('photo', (string) $user['user_id'], $user['user_id']);
+    $source = open_photo($photo['data']);
+    if (!$source) fail(422, $photo['what'] . ' could not be read. Choose another photo.');
+    $image = fit_photo($source, LISTING_PHOTO_SIDE);
+    unset($source);
+    ob_start();
+    try {
+      $saved = imagejpeg($image, null, 82);
+      $bytes = ob_get_contents();
+    } finally {
+      ob_end_clean();
+      unset($image);
+    }
+    if (!$saved || !$bytes) fail(422, 'This photo could not be processed.');
+    $photo = ['jpeg' => $bytes];
+  }
+}
+
+// Invalidate any open moderation form in the same transaction as the edit.
+// Routine occupancy and availability confirmations do not affect review content.
+function advance_listing_review($listingId)
+{
+  db()->prepare('INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?)
+    ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)')
+    ->execute(['review_version_' . $listingId, bin2hex(random_bytes(16))]);
 }
 
 // GET /landlord/listings: every listing of the signed-in landlord, newest first.
@@ -117,6 +145,12 @@ function route_save_inventory_room($params)
   $body = body(LISTING_BODY_LIMIT);
   $listingId = (int) $params['id'];
   $roomId = isset($params['room']) ? (int) $params['room'] : null;
+  own_listing_row($user['user_id'], $listingId);
+  $errors = [];
+  if (!is_array($body['photos'] ?? null)) fail(422, 'Room photos are missing.');
+  $photos = read_photos($body['photos'], $roomId !== null ? ['boarding_house_id' => $listingId] : null, $errors, $roomId);
+  if ($errors) fail(422, reset($errors), $errors);
+  prepare_listing_photos($photos, $user);
   $pdo = db();
   $newFiles = [];
   ensure_stays();
@@ -137,8 +171,6 @@ function route_save_inventory_room($params)
     if (!is_array($values)) fail(422, 'Room information is required.');
     unset($values['id']);
     $rooms = read_rooms([$values], null, $errors);
-    if (!is_array($body['photos'] ?? null)) fail(422, 'Room photos are missing.');
-    $photos = read_photos($body['photos'], $roomId !== null ? ['boarding_house_id' => $listingId] : null, $errors, $roomId);
     if ($errors) fail(422, reset($errors), $errors);
     $room = $rooms['list'][0];
     foreach ($saved as $other) {
@@ -153,11 +185,11 @@ function route_save_inventory_room($params)
     save_rooms($listingId, ['list' => [$room], 'delete' => []]);
     $roomId ??= (int) $pdo->lastInsertId();
     $oldFiles = save_photos($listingId, $photos, $newFiles, $roomId);
+    advance_listing_review($listingId);
     $pdo->commit();
   } catch (Throwable $error) {
     $pdo->rollBack();
     foreach ($newFiles as $path) remove_photo($path, 'listings');
-    if ($error instanceof PhotoProblem) fail(422, $error->getMessage());
     throw $error;
   }
   foreach ($oldFiles as $path) remove_photo($path, 'listings');
@@ -170,6 +202,12 @@ function route_update_room($params)
   $user = require_user('landlord');
   $pdo = db();
   $body = body();
+  if (array_key_exists('coverPhoto', $body)) {
+    $errors = [];
+    $coverPhoto = read_photos([['data' => $body['coverPhoto']]], null, $errors);
+    if ($errors) fail(422, reset($errors), $errors);
+    prepare_listing_photos($coverPhoto, $user);
+  }
   ensure_stays();
   $pdo->beginTransaction();
   $stmt = $pdo->prepare('SELECT r.*, b.deleted_at FROM rooms r JOIN boarding_houses b ON b.boarding_house_id = r.boarding_house_id
@@ -180,9 +218,7 @@ function route_update_room($params)
   if ($room['deleted_at']) fail(409, 'This listing was removed, so its rooms can’t be changed.');
 
   if (array_key_exists('coverPhoto', $body)) {
-    $source = decode_photo($body['coverPhoto'], 'Room photo');
-    $image = fit_photo($source, LISTING_PHOTO_SIDE);
-    $path = save_photo($image, 'listings', 82);
+    $path = save_listing_jpeg($coverPhoto['list'][0]['jpeg']);
     try {
       $cover = $pdo->prepare('SELECT image_id, image_path FROM images WHERE room_id = ? AND is_primary = 1 ORDER BY image_id LIMIT 1 FOR UPDATE');
       $cover->execute([$room['room_id']]);
@@ -194,6 +230,7 @@ function route_update_room($params)
           ->execute([$room['boarding_house_id'], $room['room_id'], $path, $user['user_id'], $user['user_id']]);
       }
       $pdo->prepare('UPDATE rooms SET updated_at = NOW(), updated_by = ? WHERE room_id = ?')->execute([$user['user_id'], $room['room_id']]);
+      advance_listing_review($room['boarding_house_id']);
       $pdo->commit();
     } catch (Throwable $error) {
       $pdo->rollBack();
@@ -423,6 +460,7 @@ function read_listing_form($user, $existing)
   $form['photos'] = read_photos($body['photos'] ?? [], $existing, $errors);
 
   if ($errors) fail(422, count($errors) === 1 ? reset($errors) : 'Please fix the highlighted fields.', $errors);
+  prepare_listing_photos($form['photos'], $user);
   return $form;
 }
 
@@ -621,11 +659,11 @@ function save_listing_atomically($form, $saveHouse)
     if ($form['id']) merge_listing_inventory($id, $form['rooms']['list'], $form['originalOccupancy'], $form['originalRents'], $form['originalOpen'], $form['originalRoomDetails']);
     $roomFiles = save_rooms($id, $form['rooms']);
     $oldFiles = save_photos($id, $form['photos'], $newFiles);
+    advance_listing_review($id);
     $pdo->commit();
   } catch (Throwable $error) {
     $pdo->rollBack();
     foreach ($newFiles as $path) remove_photo($path, 'listings');
-    if ($error instanceof PhotoProblem) fail(422, $error->getMessage(), ['photos' => $error->getMessage()]);
     throw $error;
   }
   // Only once MySQL no longer points at them.
@@ -684,6 +722,19 @@ function save_rooms($listingId, $rooms)
   return $files;
 }
 
+function save_listing_jpeg(string $bytes): string
+{
+  $dir = UPLOADS_DIR . '/listings';
+  if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) throw new RuntimeException('Photo directory unavailable.');
+  $file = bin2hex(random_bytes(16)) . '.jpg';
+  $path = "uploads/listings/$file";
+  if (file_put_contents("$dir/$file", $bytes, LOCK_EX) !== strlen($bytes)) {
+    remove_photo($path, 'listings');
+    throw new RuntimeException('Could not store listing photo.');
+  }
+  return $path;
+}
+
 // Saves new photos and sets the order (first = cover). The rows are re-added in order, since
 // the photos are sorted by id. Returns the files of dropped photos, to delete after the commit.
 function save_photos($listingId, $photos, &$newFiles, $roomId = null)
@@ -695,12 +746,7 @@ function save_photos($listingId, $photos, &$newFiles, $roomId = null)
     if (isset($photo['path'])) {
       $path = $photo['path'];
     } else {
-      $source = open_photo($photo['data']);
-      if (!$source) throw new PhotoProblem("{$photo['what']} couldn’t be read. Try another one.");
-      $fitted = fit_photo($source, LISTING_PHOTO_SIDE);
-      imagedestroy($source);
-      $path = $newFiles[] = save_photo($fitted, 'listings', 82);
-      imagedestroy($fitted);
+      $path = $newFiles[] = save_listing_jpeg($photo['jpeg']);
     }
     $insert->execute([$listingId, $roomId, $path, (int) ($position === 0), $user['user_id'], $user['user_id']]);
   }

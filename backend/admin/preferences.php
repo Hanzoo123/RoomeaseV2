@@ -15,16 +15,8 @@ function reply($status, $body)
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(405, ['ok' => false, 'error' => 'Use POST.']);
-if (!isset($_SESSION['user_id'])) reply(401, ['ok' => false, 'error' => 'Please sign in again.']);
+require_admin_session($pdo, 'preferences');
 if (!csrf_ok()) reply(403, ['ok' => false, 'error' => 'Your session expired. Reload the page.']);
-
-// Still an active admin? (dashboard.php makes the same check on every page.)
-$me = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
-$me->execute([current_admin_id()]);
-$me = $me->fetch();
-if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true) || production_demo_account($me)) {
-  reply(401, ['ok' => false, 'error' => 'Please sign in again.']);
-}
 
 $action = $_POST['action'] ?? '';
 try {

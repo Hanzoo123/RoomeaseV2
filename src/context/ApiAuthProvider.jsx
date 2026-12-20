@@ -101,9 +101,12 @@ export default function ApiAuthProvider({ children }) {
     [applyUser],
   )
 
+  const requestSignupCode = useCallback(async (email) =>
+    result(await api('/auth/register-code', { method: 'POST', body: { email: email.trim() } })), [])
+
   const register = useCallback(
-    async ({ name, email, phone, password, role }) => {
-      const response = await api('/auth/register', { method: 'POST', body: { name: name.trim(), email: email.trim(), phone: phone.trim(), password, role } })
+    async ({ name, email, phone, password, role, emailCode }) => {
+      const response = await api('/auth/register', { method: 'POST', body: { name: name.trim(), email: email.trim(), phone: phone.trim(), password, role, emailCode } })
       if (!response.ok) return result(response)
       const next = toAppUser(response.data.user)
       applyUser(next)
@@ -218,6 +221,7 @@ export default function ApiAuthProvider({ children }) {
       sessionFailure,
       accounts,
       login,
+      requestSignupCode,
       register,
       updateProfile,
       requestEmailChange,
@@ -241,6 +245,7 @@ export default function ApiAuthProvider({ children }) {
       sessionFailure,
       accounts,
       login,
+      requestSignupCode,
       register,
       updateProfile,
       requestEmailChange,

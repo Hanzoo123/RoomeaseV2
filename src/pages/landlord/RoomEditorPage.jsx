@@ -194,7 +194,7 @@ function RoomForm({ listing, room, resetForm }) {
         </div>
       ) : (!incomingReservationsReady ? 'Loading boarders…' : people.length === 0 ? 'No approved boarders for this room.' :
         people.map((person) => <div className="tw:flex tw:items-center tw:flex-wrap tw:gap-2 tw:border-t tw:py-4 ui-small" key={person.id}>
-          <Avatar person={{ name: person.boarder, avatar: person.boarderAvatar }} /><div className="tw:grow tw:min-w-0"><strong>{person.boarder}</strong><small className="tw:block">{person.boarderEmail}</small>
+          <Avatar person={{ name: person.boarder, avatar: person.boarderAvatar }} /><div className="tw:grow tw:min-w-0"><strong>{person.boarder}</strong>
             <small className="tw:block tw:mb-2">{person.moveIn ? 'Requested arrival · ' + formatDate(person.moveIn) : 'Arrival date to confirm'}</small>
             <span className="workspace-status" data-state={person.stayStatus === 'moved_in' ? 'live' : person.stayStatus === 'moved_out' ? 'full' : 'review'}>
               {person.stayStatus === 'moved_in' ? 'Moved in' : person.stayStatus === 'moved_out' ? 'Moved out' : person.stayStatus === 'reserved' ? 'Bed reserved' : 'Awaiting move-in'}

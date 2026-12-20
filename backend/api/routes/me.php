@@ -13,8 +13,7 @@ function route_request_email_change()
       || strcasecmp($email, $user['email']) === 0) fail(422, 'Enter a different valid email address.');
 
   $id = (string) $user['user_id'];
-  fail_throttled('email_change', $id);
-  record_try('email_change', $id, $user['user_id']);
+  reserve_attempt('email_change', $id, $user['user_id']);
   $current = body()['current'] ?? null;
   if (!is_string($current) || !password_verify($current, $user['password_hash'])) {
     fail(422, 'Your current password is incorrect.');
@@ -88,6 +87,7 @@ function route_update_profile()
 function route_upload_avatar()
 {
   $user = require_user();
+  reserve_attempt('photo', (string) $user['user_id'], $user['user_id']);
   $source = decode_photo(body()['image'] ?? '');
   // Center-crop to a square and scale down to 256 × 256.
   $side = min(imagesx($source), imagesy($source));
@@ -153,6 +153,7 @@ function route_update_preferences()
 function route_change_password()
 {
   $user = require_user();
+  reserve_attempt('password_change', (string) $user['user_id'], $user['user_id']);
   $current = body()['current'] ?? '';
   $next = body()['next'] ?? '';
   if (!is_string($current) || !password_verify($current, $user['password_hash'])) {
@@ -163,7 +164,8 @@ function route_change_password()
   }
   if (password_verify($next, $user['password_hash'])) fail(422, 'Choose a password you haven’t been using.');
 
-  $newHash = password_hash($next, PASSWORD_DEFAULT);
+  clear_tries('password_change', (string) $user['user_id']);
+  $newHash = hash_account_password($next);
   db()->beginTransaction();
   $update = db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = user_id
     WHERE user_id = ? AND password_hash = ? AND is_active = 1 AND deleted_at IS NULL');

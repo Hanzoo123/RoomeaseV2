@@ -57,7 +57,7 @@ function csrf_field()
 
 function csrf_ok()
 {
-  return isset($_POST['csrf_token']) && hash_equals(csrf_token(), (string) $_POST['csrf_token']);
+  return is_string($_POST['csrf_token'] ?? null) && hash_equals(csrf_token(), $_POST['csrf_token']);
 }
 
 // ---------- Toasts that survive a redirect (Post/Redirect/Get) ----------

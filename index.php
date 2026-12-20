@@ -12,6 +12,7 @@ set_exception_handler(function (Throwable $error) use ($base) {
   render_status_page(500, $base);
 });
 require_once __DIR__ . '/backend/lib/runtime.php';
+setup_error_handling(false);
 if (env_value('ROOMEASE_MAINTENANCE') === '1') render_status_page(503, $base);
 
 $html = is_readable(__DIR__ . '/dist/index.html') ? file_get_contents(__DIR__ . '/dist/index.html') : false;
@@ -67,9 +68,11 @@ function dashboard_session_role(): ?string
 {
   if (empty($_COOKIE['ROOMEASE_API'])) return null;
   session_name('ROOMEASE_API');
+  session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => roomease_is_https()]);
   if (!session_start(['read_and_close' => true, 'cache_limiter' => '']) || empty($_SESSION['user_id'])) return null;
   require_once __DIR__ . '/backend/api/lib/auth.php';
   require __DIR__ . '/backend/config/database.php';
+  require_safe_database($username, $password);
   $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $username, $password);
   $query = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
   $query->execute([$_SESSION['user_id']]);

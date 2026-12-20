@@ -2,34 +2,8 @@
 const ADMIN_HTML_PAGE = true;
 require_once __DIR__ . '/includes/bootstrap.php';
 
-if (!isset($_SESSION['user_id'])) {
-  header("Location: index.php");
-  exit;
-}
-
-// Signed out if an admin deactivated or removed this account in the meantime.
-$me = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
-$me->execute([current_admin_id()]);
-$me = $me->fetch();
-if (!$me || !$me['is_active'] || $me['deleted_at'] || !in_array($me['role'], ADMIN_ROLES, true) || production_demo_account($me)) {
-  session_unset();
-  session_destroy();
-  header("Location: index.php");
-  exit;
-}
-$_SESSION['role'] = $me['role'];
-
-// Signed out after a while with nothing clicked (30 minutes; ROOMEASE_ADMIN_IDLE_MINUTES in .env
-// changes it), so a computer left open doesn't stay signed in. Each page load restarts the clock.
-$idleMinutes = max(5, (int) env_value('ROOMEASE_ADMIN_IDLE_MINUTES', 30));
-if (isset($_SESSION['last_seen']) && time() - (int) $_SESSION['last_seen'] > $idleMinutes * 60) {
-  session_unset();
-  session_destroy();
-  header("Location: index.php?timeout=1");
-  exit;
-}
-$_SESSION['last_seen'] = time();
-$_SESSION['must_change_password'] = (bool) $me['must_change_password'];
+$me = require_admin_session($pdo, 'dashboard');
+require_once __DIR__ . '/includes/reauth.php';
 
 // page => [file, who may open it]. 'admin' = admins and super admins.
 $pages = [
@@ -58,31 +32,21 @@ if (!is_string($page) || !isset($pages[$page])) {
 if ($pages[$page][1] === 'super_admin' && !is_super_admin()) {
   $page = 'forbidden';
 }
-// An admin given a temporary password sets their own before doing anything else.
-if ($_SESSION['must_change_password'] && $page !== 'profile') {
-  flash('Please choose a new password before you continue.', 'warning');
-  go('profile');
-}
-
-// Opening a contact message marks it read, before the sidebar counts unread ones.
-if ($page === 'inbox' && isset($_GET['view']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
-  $pdo->prepare('UPDATE contact_messages SET is_read = 1 WHERE contact_message_id = ?')->execute([(int) $_GET['view']]);
-}
-
 $toast_message = '';
 $toast_type = '';
 $page_script = '';
 // Detail tables need sorting, but only report and directory pages export files.
 $hasExports = in_array($page, ['listings', 'accounts', 'inbox', 'reports', 'view_users', 'activity'], true);
 $hasTables = $hasExports || in_array($page, ['view_listing', 'view_account'], true);
-$counts = sidebar_counts($pdo);
+$passwordOnly = $_SESSION['must_change_password'];
+$counts = $passwordOnly ? [] : sidebar_counts($pdo);
 
 // This admin's saved look (theme and colour), photo and notifications.
 require_once 'includes/preferences.php';
 require_once 'includes/avatar.php';
 require_once 'includes/notifications.php';
 $prefs = admin_prefs($pdo);
-$notifications = admin_notifications($pdo, $prefs['notif_seen']);
+$notifications = $passwordOnly ? [] : admin_notifications($pdo, $prefs['notif_seen']);
 $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name'], 'avatar_path' => $me['avatar_path']];
 ?>
 
@@ -109,14 +73,16 @@ $adminUser = ['first_name' => $me['first_name'], 'last_name' => $me['last_name']
   });
   window.addEventListener('pageshow', event => { if (event.persisted) restoreMenu(); });
 </script>
-<div class="app-wrapper">
+<div class="<?= $passwordOnly ? 'container py-4' : 'app-wrapper' ?>">
 <?php
-require_once 'includes/navbar.php';
-require_once 'includes/sidebar.php';
+if (!$passwordOnly) {
+  require_once 'includes/navbar.php';
+  require_once 'includes/sidebar.php';
+}
 
 require_once $pages[$page][0];
 
-require_once 'includes/footer.php';
+if (!$passwordOnly) require_once 'includes/footer.php';
 
 // A toast set before a redirect (flash) is shown on the page the browser lands on.
 if (empty($toast_message) && ($flash = take_flash())) {
@@ -125,7 +91,7 @@ if (empty($toast_message) && ($flash = take_flash())) {
 }
 ?>
 </div>
-<?php require_once 'includes/appearance.php'; ?>
+<?php if (!$passwordOnly) require_once 'includes/appearance.php'; ?>
 <!-- REQUIRED SCRIPTS -->
 <!-- jQuery remains for DataTables, Toastr and form handlers. -->
 <script src="plugins/jquery/jquery.min.js"></script>
@@ -140,7 +106,7 @@ if (empty($toast_message) && ($flash = take_flash())) {
 <?php if ($hasExports): ?>
 <script src="plugins/datatables-buttons/js/dataTables.buttons.min.js?v=5"></script>
 <script src="plugins/datatables-buttons/js/buttons.bootstrap5.min.js?v=5"></script>
-<script src="plugins/jszip/jszip.min.js"></script>
+<script src="plugins/jszip/jszip.min.js?v=3.10.1"></script>
 <script src="plugins/pdfmake/pdfmake.min.js"></script>
 <script src="plugins/pdfmake/vfs_fonts.js"></script>
 <script src="plugins/datatables-buttons/js/buttons.html5.min.js?v=5"></script>
@@ -244,7 +210,7 @@ $(document).ready(function() {
         const button = $(event.relatedTarget);
         $(this).find('input[name="id"]').val(button.attr('data-id'));
         $(this).find('.target-name').text(button.attr('data-name'));
-        $(this).find('textarea').val('');
+        $(this).find('textarea, input[type=password]').val('');
     });
     $('[data-review-draft]').on('click', function () {
         const reason = $(this).closest('.modal').find('textarea');

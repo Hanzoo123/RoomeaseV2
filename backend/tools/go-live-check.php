@@ -15,19 +15,36 @@ $check = function ($level, $label, $fix = null) use (&$results) {
 $root = realpath(__DIR__ . '/../..');
 
 // Settings
-is_file("$root/.env")
-  ? $check('OK', '.env exists')
+(is_file(ENV_FILE) || getenv('ROOMEASE_ENV'))
+  ? $check('OK', 'Runtime settings supplied')
   : $check('FIX', 'There is no .env file', 'Copy .env.example to .env in the project folder.');
 is_production()
   ? $check('OK', 'Production mode: PHP errors are never shown on a page')
   : $check('FIX', 'Not in production mode: PHP errors can show file paths and database details', 'Add ROOMEASE_ENV=production to .env.');
 mail_enabled()
   ? $check('OK', 'Email is set up (' . mail_config()['username'] . '). Test it: php backend/tools/send-test-email.php you@example.com')
-  : $check('FIX', 'Email isn\'t set up, so "Forgot password" can\'t send codes', 'Set ROOMEASE_MAIL_USERNAME and ROOMEASE_MAIL_PASSWORD in .env (README.md, "Email").');
+  : $check('FIX', 'Signup and password recovery need email delivery', 'Set ROOMEASE_MAIL_USERNAME and ROOMEASE_MAIL_PASSWORD in .env (README.md, "Email").');
 
 (env_value('ROOMEASE_GOOGLE_CLIENT_ID') !== '' && env_value('ROOMEASE_GOOGLE_CLIENT_SECRET') !== '')
   ? $check('OK', 'Continue with Google is set up (its redirect URI must be listed in the Google Cloud console)')
   : $check('OK', 'Continue with Google is off (optional: README.md, "Continue with Google")');
+
+// Check the resolved settings, without printing credentials or connecting as root.
+require __DIR__ . '/../config/database.php';
+try {
+  require_safe_database($username, $password);
+} catch (RuntimeException $error) {
+  stop($error->getMessage());
+}
+if (production_site_url() === null) {
+  $check('FIX', 'No canonical HTTPS site address', 'Set ROOMEASE_SITE_URL to the HTTPS address including the application folder.');
+}
+foreach (['settings' => ENV_FILE, 'logs' => LOGS_DIR, 'backups' => BACKUPS_DIR] as $purpose => $path) {
+  $target = realpath($path) ?: realpath(dirname($path));
+  if (!$target || $target === $root || str_starts_with($target, $root . DIRECTORY_SEPARATOR)) {
+    $check('WARN', "Review private storage for $purpose", 'Prefer paths outside the document root. Check server deny rules on shared hosting.');
+  }
+}
 
 // Accounts
 $pdo = tool_db();
@@ -49,9 +66,10 @@ elseif (array_filter($own, function ($admin) {
 else $check('OK', 'Your own super admin: ' . implode(', ', array_column($own, 'username')));
 
 // Files and folders
-foreach (['backend/uploads' => 'photos', 'backend/logs' => 'logs'] as $dir => $what) {
-  if (!is_dir("$root/$dir")) @mkdir("$root/$dir", 0775, true);
-  is_writable("$root/$dir")
+foreach (['backend/uploads' => 'photos', 'logs' => 'logs'] as $dir => $what) {
+  $target = $what === 'logs' ? logs_dir() : "$root/$dir";
+  if (!is_dir($target)) @mkdir($target, 0775, true);
+  is_writable($target)
     ? $check('OK', "$dir can be written ($what)")
     : $check('FIX', "PHP can't write to $dir ($what)", "Let the web server's user write to $dir.");
 }

@@ -15,7 +15,8 @@ LICENSES = {
     'backend/admin/plugins/bootstrap/LICENSE.txt',
     'backend/admin/plugins/datatables/LICENSE.txt',
 }
-# Only replace the unmodified rewrite rules shipped with main at 6328c95.
+# Only replace known stock rules from the two prior releases.
+TAILWIND_RULES = 'b84b9c3f4edc0512e3d74951e9cd70032dc473007309c2012398028f53a61231'
 OLD_RULES = '61b246ce808c967f716fdcc7f3395418de3177cb76b734222973e0328b644f36'
 
 
@@ -63,14 +64,14 @@ def refresh_rules(ftp):
     try:
         ftp.retrbinary('RETR .htaccess', current.extend)
     except error_perm:
-        print('::warning::Cannot verify .htaccess. Preserved hosting rules. Check dotted URL handling manually.')
+        print('::warning::Cannot verify .htaccess. Preserved hosting rules. Check private listing photo rules and dotted URLs manually.')
         return
     rules = Path('.htaccess').read_bytes()
     normalized = current.replace(b'\r\n', b'\n')
     if normalized == rules.replace(b'\r\n', b'\n'):
         return
-    if hashlib.sha256(normalized).hexdigest() != OLD_RULES:
-        print('::warning::Preserved custom .htaccess. Check dotted URL handling manually.')
+    if hashlib.sha256(normalized).hexdigest() not in (OLD_RULES, TAILWIND_RULES):
+        print('::warning::Preserved custom .htaccess. Check private listing photo rules and dotted URLs manually.')
         return
     with Path('.htaccess').open('rb') as stream:
         ftp.storbinary('STOR .htaccess', stream)

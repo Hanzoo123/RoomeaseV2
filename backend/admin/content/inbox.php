@@ -8,6 +8,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inbox_action'])) {
     $marked = $pdo->exec('UPDATE contact_messages SET is_read = 1 WHERE is_read = 0');
     flash($marked ? ($marked == 1 ? '1 message marked as read.' : "$marked messages marked as read.") : 'There were no unread messages.', $marked ? 'success' : 'info');
     go('inbox');
+  } elseif ($_POST['inbox_action'] === 'read') {
+    $pdo->prepare('UPDATE contact_messages SET is_read = 1 WHERE contact_message_id = ?')->execute([$id]);
+    flash('Marked as read.');
   } elseif ($_POST['inbox_action'] === 'unread') {
     $pdo->prepare('UPDATE contact_messages SET is_read = 0 WHERE contact_message_id = ?')->execute([$id]);
     flash('Marked as unread.', 'info');
@@ -117,7 +120,11 @@ function sender_badge($name)
           <form method="post">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="id" value="<?php echo (int) $open['contact_message_id']; ?>">
+            <?php if ($open['is_read']): ?>
             <button class="btn" name="inbox_action" value="unread"><i class="far fa-envelope"></i> Mark unread</button>
+            <?php else: ?>
+            <button class="btn" name="inbox_action" value="read"><i class="far fa-envelope-open"></i> Mark read</button>
+            <?php endif; ?>
           </form>
           <form method="post" data-confirm="Delete this message? This can't be undone.">
             <?php echo csrf_field(); ?>

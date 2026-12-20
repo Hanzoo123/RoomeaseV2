@@ -13,13 +13,12 @@ if ($_SERVER['REQUEST_METHOD']=="POST") {
 
   $username = trim($_POST['username'] ?? '');
   $email = trim($_POST['email'] ?? '');
-  $password = $_POST['password'] ?? '';
+  $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
   $firstname = trim($_POST['firstname'] ?? '');
   $middlename = trim($_POST['middlename'] ?? '');
   $lastname = trim($_POST['lastname'] ?? '');
   $role = $_POST['role'] ?? '';
   $status = $_POST['status'] ?? '';
-  $created_by = $_SESSION['user_id'];
   $problems = password_problems($password);
 
   if (!csrf_ok()) {
@@ -28,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD']=="POST") {
   } elseif (!preg_match('/^[A-Za-z0-9._-]{3,30}$/', $username)) {
     $toast_message = "Username: 3 to 30 letters, numbers, dots, dashes or underscores.";
     $toast_type = "error";
-  } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $firstname === '' || $lastname === '') {
+  } elseif (!valid_email($email) || production_demo_account(['email' => $email]) || $firstname === '' || $lastname === '') {
     $toast_message = "Please fill in a valid email, first name and last name.";
     $toast_type = "error";
   } elseif ($problems) {
@@ -38,43 +37,29 @@ if ($_SERVER['REQUEST_METHOD']=="POST") {
     $toast_message = "Choose a role and a status.";
     $toast_type = "error";
   } else {
-    $stmt = $pdo->prepare("SELECT count(*) FROM users WHERE username = ? OR email = ?");
-    $stmt->execute([$username, $email]);
-
-    if ($stmt->fetchColumn()>0) {
-      $toast_message="Error: Username or Email already exist!";
-      $toast_type="error";
-    } else {
-      // Hash password
-      $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-
-      // must_change_password: the new admin picks their own password at first sign-in.
-      $insert = $pdo->prepare("
-        INSERT INTO users (username, email, password_hash, first_name, middle_name, last_name,
-          role, is_active, must_change_password, created_by)
-        VALUES (:username, :email, :password, :firstname, :middlename, :lastname, :role, :status, 1, :created_by) ");
-
     try {
-      $insert->execute([
-        'username' => $username,
-        'email' => $email,
-        'password' => $hashed_password,
-        'firstname' => $firstname,
-        'middlename' => $middlename !== '' ? $middlename : null,
-        'lastname' => $lastname,
-        'role' => $role,
-        'status' => $status === 'active' ? 1 : 0,
-        'created_by' => $created_by,
-      ]);
-      audit($pdo, 'admin.created', 'user', (int) $pdo->lastInsertId(), "$firstname $lastname", role_label($role));
-      $toast_message = "User added successfully! They will choose a new password at their first sign-in.";
-      $toast_type = "success";
-      $added = true;
-      } catch (PDOException $e) {
-      error_log('Admin account update: ' . $e->getMessage());
-      $toast_message = 'Could not save this account. Please try again.';
-      $toast_type = "error";
+      $toast_message = verified_admin_change($pdo, function ($actor) use ($pdo, $username, $email, $password, $firstname, $middlename, $lastname, $role, $status) {
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM users WHERE username = ? OR email = ?');
+        $stmt->execute([$username, $email]);
+        if ($stmt->fetchColumn()) throw new DomainException('Username or email already in use.');
+
+        $pdo->prepare('INSERT INTO users (username, email, password_hash, first_name, middle_name, last_name,
+          role, is_active, must_change_password, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)')
+          ->execute([$username, $email, hash_account_password($password), $firstname, $middlename !== '' ? $middlename : null,
+            $lastname, $role, (int) ($status === 'active'), $actor['user_id']]);
+        audit($pdo, 'admin.created', 'user', (int) $pdo->lastInsertId(), "$firstname $lastname", role_label($role));
+      }, true);
+      if ($toast_message === null) {
+        $toast_message = 'User added successfully! They will choose a new password at their first sign-in.';
+        $toast_type = 'success';
+        $added = true;
+      } else {
+        $toast_type = 'error';
       }
+    } catch (PDOException $e) {
+      error_log('Admin account creation: ' . $e->getMessage());
+      $toast_message = 'Could not save this account. Please try again.';
+      $toast_type = 'error';
     }
   }
 }
@@ -179,7 +164,7 @@ JS;
 
                 <div class="mb-3">
                   <label for="password">Temporary Password <span class="text-danger">*</span></label>
-                  <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="Password" required="" minlength="8">
+                  <input type="password" class="form-control form-control-sm" id="password" name="password" placeholder="Password" required="" minlength="8" autocomplete="new-password">
                   <small class="text-muted">8 or more characters with an uppercase letter, a lowercase letter, a number and a symbol. They change it at their first sign-in.</small>
                 </div>
 
@@ -200,6 +185,7 @@ JS;
                   </div>
                 </div>
 
+                <?php current_password_field('verify-admin-creation'); ?>
               </div>
 
               <div class="card-footer">

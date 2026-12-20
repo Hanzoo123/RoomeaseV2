@@ -99,6 +99,9 @@ function route_send_message($params)
 {
   $user = require_user();
   $conversation = conversation_or_404($params['id'], $user);
+  $active = db()->prepare('SELECT COUNT(*) FROM users WHERE user_id IN (?, ?) AND deleted_at IS NULL AND is_active = 1');
+  $active->execute([$conversation['landlord_id'], $conversation['boarder_id']]);
+  if ((int) $active->fetchColumn() !== 2) fail(409, 'This conversation is now read-only.');
   $text = trim(str_replace("\r\n", "\n", input('body')));
   if ($text === '') fail(422, 'Write a message first.');
   if (mb_strlen($text) > MESSAGE_MAX) fail(422, 'Keep your message under ' . number_format(MESSAGE_MAX) . ' characters.');
@@ -153,8 +156,8 @@ function load_conversations($where, $args, $user)
   ensure_chat_cursors();
   $me = (int) $user['user_id'];
   $stmt = db()->prepare("SELECT c.*, b.name AS listing_name, b.landlord_id AS owner_id,
-      bu.first_name AS b_first, bu.last_name AS b_last, bu.email AS b_email, bu.avatar_path AS b_avatar,
-      lu.first_name AS l_first, lu.last_name AS l_last, lu.email AS l_email, lu.avatar_path AS l_avatar,
+      bu.first_name AS b_first, bu.last_name AS b_last, bu.avatar_path AS b_avatar,
+      lu.first_name AS l_first, lu.last_name AS l_last, lu.is_demo AS demo_owner, lu.avatar_path AS l_avatar,
       lm.message_id AS last_id, lm.sender_id AS last_sender, lm.body AS last_body, lm.created_at AS last_at,
       (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.conversation_id AND (m.sender_id IS NULL OR m.sender_id <> ?)
         AND COALESCE(m.message_id > IF(c.boarder_id = ?, c.boarder_read_id, c.landlord_read_id),
@@ -168,12 +171,12 @@ function load_conversations($where, $args, $user)
     ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.conversation_id DESC");
   $stmt->execute(array_merge([$me, $me, $me], $args));
   return array_map(function ($row) {
-    $landlord = ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'email' => $row['l_email'], 'avatarPath' => $row['l_avatar']];
+    $landlord = ['id' => (int) $row['landlord_id'], 'name' => trim($row['l_first'] . ' ' . $row['l_last']), 'avatarPath' => $row['l_avatar']];
     return [
       'id' => (int) $row['conversation_id'],
       // The landlord's name lets the app match the listing to the listings it shows.
-      'listing' => ['id' => (int) $row['boarding_house_id'], 'name' => $row['listing_name'], 'landlord' => ['id' => (int) $row['owner_id'], 'name' => $landlord['name']]],
-      'boarder' => ['id' => (int) $row['boarder_id'], 'name' => trim($row['b_first'] . ' ' . $row['b_last']), 'email' => $row['b_email'], 'avatarPath' => $row['b_avatar']],
+      'listing' => ['legacySlug' => legacy_listing_slug($row), 'id' => (int) $row['boarding_house_id'], 'name' => $row['listing_name'], 'landlord' => ['id' => (int) $row['owner_id'], 'name' => $landlord['name']]],
+      'boarder' => ['id' => (int) $row['boarder_id'], 'name' => trim($row['b_first'] . ' ' . $row['b_last']), 'avatarPath' => $row['b_avatar']],
       'landlord' => $landlord,
       'lastMessage' => $row['last_id'] ? public_message(['message_id' => $row['last_id'], 'sender_id' => $row['last_sender'], 'body' => $row['last_body'], 'created_at' => $row['last_at']]) : null,
       'unread' => (int) $row['unread'],
@@ -276,11 +279,10 @@ function route_contact()
   if (mb_strlen($message) < 10) $fields['message'] = 'Please write a little more, so we know how to help.';
   elseif (mb_strlen($message) > 5000) $fields['message'] = 'Keep the message under 5,000 characters.';
   if ($fields) fail(422, reset($fields), $fields);
-  fail_throttled('contact', $email, 'You have sent several messages already. Please try again in an hour.');
+  reserve_attempt('contact', $email, null, 'You have sent several messages already. Please try again in an hour.');
 
   db()->prepare('INSERT INTO contact_messages (name, email, topic, message, ip_address) VALUES (?, ?, ?, ?, ?)')
     ->execute([$name, $email, $topic, $message, client_ip()]);
   $user = current_user();
-  record_try('contact', $email, $user['user_id'] ?? null);
   ok(['sent' => true], 201);
 }

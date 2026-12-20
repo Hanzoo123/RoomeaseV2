@@ -39,7 +39,6 @@ export function toAppReservation(reservation) {
     boarderAvatar: backendFileUrl(reservation.boarder.avatarPath),
     roomPhotos: reservation.roomPhotos?.map(backendFileUrl),
     roommates: reservation.roommates?.map((peer) => ({ id: peer.id, name: peer.name, avatar: backendFileUrl(peer.avatarPath) })),
-    boarderEmail: reservation.boarder.email,
     boarderPhone: reservation.boarder.phone,
   }
 }

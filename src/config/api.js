@@ -7,7 +7,11 @@ export const USE_API = import.meta.env.PROD || import.meta.env.VITE_USE_API !== 
 export const API_URL = `${BASE_PATH}backend/api`
 
 // A file the API saved (e.g. a profile photo), from its path relative to backend/.
-export const backendFileUrl = (path) => (path ? `${BASE_PATH}backend/${path}` : null)
+export function backendFileUrl(path) {
+  if (!path) return null
+  if (path.startsWith('uploads/listings/')) return `${API_URL}/listing-photos/${encodeURIComponent(path.slice(17))}`
+  return `${BASE_PATH}backend/${path}`
+}
 
 // Passwords of the demo accounts in database/roomease.sql.
 export const API_DEMO_PASSWORDS = { boarder: 'Boarder#2026', landlord: 'Landlord#2026' }

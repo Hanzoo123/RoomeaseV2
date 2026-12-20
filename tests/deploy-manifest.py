@@ -10,6 +10,10 @@ release = runpy.run_path('.github/deploy.py')
 manifest = release['manifest']
 files = manifest('dist')
 assert list(files)[-3:] == ['page-routes.json', 'dist/index.html', 'index.php']
+assert {'backend/lib/listing-photo.php', 'backend/admin/listing-photo.php',
+        'backend/admin/includes/session.php', 'backend/admin/includes/reauth.php',
+        'backend/admin/plugins/jszip/jszip.min.js'} <= files.keys()
+assert 'RewriteRule ^backend/uploads/listings' in Path('.htaccess').read_text()
 assert {'dist/fonts/Cormorant-OFL.txt', 'backend/lib/status-page.php', *release['LICENSES']} <= files.keys()
 for target in files:
     assert not set(Path(target).parts) & {'config', 'uploads', 'logs', 'tools', 'backups', '.env'}
@@ -57,6 +61,11 @@ release['deploy'](server, '/htdocs', files, False)
 assert not server.uploads
 release['deploy'](server, '/htdocs', files, True)
 assert server.uploads == [*files, '.htaccess']
+tailwind = subprocess.check_output(['git', 'show', 'e6d5ce99bbbf6141b1ac673149ca9cc58fd5909c:.htaccess'])
+server = Server(tailwind)
+server.cwd('/htdocs')
+release['refresh_rules'](server)
+assert server.uploads == ['.htaccess']
 for rules in [None, old + b'# Customized', Path('.htaccess').read_bytes()]:
     server = Server(rules)
     server.cwd("/htdocs")

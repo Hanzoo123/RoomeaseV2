@@ -10,7 +10,8 @@
 // .env is ignored by git and refused by the web server (.htaccess). A real environment
 // variable with the same name wins over the file. See .env.example for every key.
 
-const ENV_FILE = __DIR__ . '/../../.env';
+// A trusted process setting can point outside the served tree.
+define('ENV_FILE', getenv('ROOMEASE_ENV_FILE') ?: __DIR__ . '/../../.env');
 
 // The value of $key, or $default when it isn't set (or is empty).
 function env_value($key, $default = '')

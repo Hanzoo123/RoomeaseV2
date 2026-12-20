@@ -1,0 +1,1 @@
+/* empty css                */import{t as e}from"./jsx-runtime-DyZJNswf.js";var t=e();function n({icon:e,children:n}){return(0,t.jsxs)(`h2`,{className:`account-heading`,children:[(0,t.jsx)(e,{size:20,strokeWidth:1.65,"aria-hidden":`true`}),n]})}export{n as t};

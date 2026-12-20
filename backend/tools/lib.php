@@ -8,7 +8,7 @@ date_default_timezone_set('Asia/Manila');
 require_once __DIR__ . '/../lib/runtime.php';
 require_once __DIR__ . '/../lib/validation.php';
 
-const BACKUPS_DIR = __DIR__ . '/../backups';
+define('BACKUPS_DIR', env_value('ROOMEASE_BACKUP_DIR', __DIR__ . '/../backups'));
 const TOOL_UPLOADS_DIR = __DIR__ . '/../uploads';
 
 // Sample Contact Us messages from database/demo-data.sql.

@@ -51,11 +51,11 @@ function Privacy() {
 
       <h2>Who can see it</h2>
       <ul>
-        <li>Anyone visiting RoomEase can see approved listings, including the landlord’s name, phone number, and the listing’s address and map pin.</li>
+        <li>Anyone visiting RoomEase can see approved listings, including the landlord’s name, any public listing contact number, and the listing’s address and map pin.</li>
         <li>Administrators can see account details and all listings, to review and manage the site.</li>
         <li>Your saved rooms are not shown to anyone else.</li>
-        <li>When you request a room or message a landlord, that landlord sees your name, email address, phone number if you gave one, and what you wrote.</li>
-        <li>OpenStreetMap supplies the map images and receives your IP address when they load, as any website does when you load its images.</li>
+        <li>When you request a room or message a landlord, that landlord sees your name, profile picture and what you wrote. When a request is approved, you and the landlord can see each other’s contact number until checkout.</li>
+        <li>OpenStreetMap supplies map images. It receives your IP address, the RoomEase site origin and the map area and zoom you view. The location dot stays on your device and does not determine which images load.</li>
       </ul>
 
       <h2>How long it is kept</h2>

@@ -65,7 +65,7 @@ if (password_problems($password)) stop('Could not make a password. Please run th
 
 $pdo->prepare("INSERT INTO users (username, email, password_hash, first_name, last_name, role, is_active, must_change_password)
   VALUES (?, ?, ?, ?, ?, 'super_admin', 1, 1)")
-  ->execute([$answers['username'], $answers['email'], password_hash($password, PASSWORD_DEFAULT), $answers['first'], $answers['last']]);
+  ->execute([$answers['username'], $answers['email'], hash_account_password($password), $answers['first'], $answers['last']]);
 $id = (int) $pdo->lastInsertId();
 $pdo->prepare("INSERT INTO audit_logs (actor_id, actor_role, action, target_type, target_id, target_label, detail) VALUES (NULL, 'system', 'admin.created', 'user', ?, ?, ?)")
   ->execute([$id, $answers['first'] . ' ' . $answers['last'], 'Super Admin (backend/tools/create-super-admin.php)']);

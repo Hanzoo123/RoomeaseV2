@@ -6,7 +6,9 @@ require_once __DIR__ . '/../includes/activity_labels.php';
 require_once __DIR__ . '/../../lib/room-costs.php';
 
 $id = (int) ($_GET['id'] ?? 0);
-$stmt = $pdo->prepare("SELECT b.*, u.first_name, u.last_name, u.email, u.phone_number, u.created_at AS landlord_since, u.is_active AS landlord_active,
+$stmt = $pdo->prepare("SELECT b.*, COALESCE((SELECT setting_value FROM site_settings
+      WHERE setting_key = CONCAT('review_version_', b.boarding_house_id)), 'initial') AS review_version,
+    u.first_name, u.last_name, u.email, u.phone_number, u.created_at AS landlord_since, u.is_active AS landlord_active,
     (SELECT COUNT(*) FROM boarding_houses x WHERE x.landlord_id = b.landlord_id) AS landlord_listings
   FROM boarding_houses b JOIN users u ON u.user_id = b.landlord_id WHERE b.boarding_house_id = ?");
 $stmt->execute([$id]);
@@ -206,7 +208,7 @@ $genders = ['any' => 'Anyone', 'female' => 'Female only', 'male' => 'Male only']
               <div class="row">
                 <?php foreach ($photos as $photo): ?>
                 <div class="col-sm-4 mb-3">
-                  <img src="../<?php echo e($photo['image_path']); ?>" class="img-fluid rounded" alt="Listing photo">
+                  <img src="listing-photo.php?file=<?php echo rawurlencode(basename($photo['image_path'])); ?>" class="img-fluid rounded" alt="Listing photo">
                   <?php if ($photo['is_primary']): ?><span class="badge text-bg-dark mt-1">Cover</span><?php endif; ?>
                 </div>
                 <?php endforeach; ?>

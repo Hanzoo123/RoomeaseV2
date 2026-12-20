@@ -52,6 +52,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['listing_action'])) {
       $pdo->beginTransaction();
       switch ($action) {
         case 'approve':
+          // Lock the same property first, then read the exact version that was reviewed.
+          $lock = $pdo->prepare('SELECT boarding_house_id FROM boarding_houses WHERE boarding_house_id = ? FOR UPDATE');
+          $lock->execute([$id]);
+          $version = $pdo->prepare('SELECT setting_value FROM site_settings WHERE setting_key = ? FOR UPDATE');
+          $version->execute(['review_version_' . $id]);
+          if (($_POST['review_version'] ?? null) !== ($version->fetchColumn() ?: 'initial')) break;
           $update = $pdo->prepare("UPDATE boarding_houses SET moderation_status = 'approved', rejection_reason = NULL, moderated_at = NOW(), moderated_by = ?, updated_by = ?
             WHERE boarding_house_id = ? AND deleted_at IS NULL AND moderation_status <> 'approved'");
           $update->execute([$admin, $admin, $id]);

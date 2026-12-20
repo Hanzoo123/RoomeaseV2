@@ -15,7 +15,7 @@ function photo_problem($dataUrl, $what = 'That photo', $maxBytes = 1536 * 1024, 
   if ($bytes === false || strlen($bytes) > $maxBytes) return "$what is too large. Choose a smaller one.";
   $type = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
   $size = @getimagesizefromstring($bytes);
-  if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true) || !$size || $size[0] > $maxSide || $size[1] > $maxSide) {
+  if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true) || !$size || $size[0] > $maxSide || $size[1] > $maxSide || $size[0] * $size[1] > 12000000) {
     return "$what isn’t a photo we can use. Try a JPG or PNG.";
   }
   return null;

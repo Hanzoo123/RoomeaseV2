@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Lock, Mail, Phone, User } from 'lucide-react'
+import { KeyRound, Lock, Mail, Phone, User } from 'lucide-react'
+import { USE_API } from '../config/api'
 import { ROLE_META } from '../config/navigation'
 import { useAuth, validateEmail } from '../context/AuthContext'
 import { passwordIsStrong, validatePhone } from '../data/validation'
@@ -13,6 +14,7 @@ import GoogleButton from '../components/auth/GoogleButton'
 import { Notice } from '../components/ui'
 
 const EMPTY = { name: '', email: '', phone: '', password: '', confirm: '' }
+const RESEND_DELAY_MS = 60_000
 
 function validate(form) {
   const errors = {}
@@ -24,8 +26,48 @@ function validate(form) {
   return errors
 }
 
+function secondsUntil(deadline) {
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+}
+
+function SignupCode({ challenge, code, onChange, onResend, busy }) {
+  const [seconds, setSeconds] = useState(() => secondsUntil(challenge.resendAt))
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const remaining = secondsUntil(challenge.resendAt)
+      setSeconds(remaining)
+      if (!remaining) clearInterval(timer)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [challenge])
+
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-2">
+      <p id="signup-instructions" className="ui-small tw:mb-0" role="status" style={{ overflowWrap: 'anywhere' }}>
+        Check <strong>{challenge.email}</strong> for a 6-digit code. Enter it in this browser within 10 minutes.
+      </p>
+      <IconField
+        id="signup-code"
+        label="Sign-up code"
+        icon={KeyRound}
+        autoFocus
+        aria-describedby="signup-instructions"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        disabled={busy}
+        value={code}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, 6))}
+      />
+      <button type="button" className="ui-button ui-button-link tw:p-0 ui-small tw:self-start" disabled={busy || seconds > 0} onClick={onResend}>
+        {seconds ? 'Resend code in ' + seconds + 's' : 'Send a new code'}
+      </button>
+    </div>
+  )
+}
+
 export default function Signup() {
-  const { user, register } = useAuth()
+  const { user, register, requestSignupCode } = useAuth()
   const { logEventAs } = useData()
   const navigate = useNavigate()
   const location = useLocation()
@@ -35,6 +77,9 @@ export default function Signup() {
   const [error, setError] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [challenge, setChallenge] = useState(null)
+  const [code, setCode] = useState('')
+  const needsCode = USE_API && challenge?.email !== form.email.trim()
   const [passwordType, passwordToggle] = usePasswordToggle()
   const toast = useToast()
 
@@ -46,15 +91,30 @@ export default function Signup() {
     setErrors(({ [key]: _cleared, ...rest }) => rest)
   }
 
+  async function sendCode() {
+    if (busy) return
+    const email = form.email.trim()
+    setBusy(true)
+    setError('')
+    const result = await requestSignupCode(email)
+    setBusy(false)
+    if (!result.ok) return setError(result.error)
+    setCode('')
+    setChallenge({ email, resendAt: Date.now() + RESEND_DELAY_MS })
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
+    if (busy) return
     const nextErrors = validate(form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return setError('')
     if (!agreed) return setError('Please agree to the Terms & Conditions to continue.')
+    if (needsCode) return sendCode()
+    if (USE_API && code.length !== 6) return setError('Enter the 6-digit code from your email.')
 
     setBusy(true)
-    const result = await register({ name: form.name, email: form.email, phone: form.phone, password: form.password, role })
+    const result = await register({ name: form.name, email: form.email, phone: form.phone, password: form.password, role, emailCode: code })
     setBusy(false)
     if (!result.ok) {
       if (result.fields) setErrors(result.fields)
@@ -75,7 +135,7 @@ export default function Signup() {
 
       <form onSubmit={handleSubmit} noValidate className="tw:flex tw:flex-col tw:gap-4 tw:mt-4">
         <IconField id="name" label="Full name" icon={User} autoComplete="name" placeholder="Juan Dela Cruz" value={form.name} onChange={set('name')} error={errors.name} />
-        <IconField id="email" label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={set('email')} error={errors.email} />
+        <IconField id="email" label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={set('email')} error={errors.email} disabled={busy} />
         <IconField id="phone" label="Mobile number" icon={Phone} type="tel" autoComplete="tel" placeholder="0917 123 4567" value={form.phone} onChange={set('phone')} error={errors.phone} />
         <div className="ui-grid tw:gutter-4">
           <div className="tw:sm:w-1/2">
@@ -114,10 +174,13 @@ export default function Signup() {
           </label>
         </div>
 
+        {challenge && !needsCode && (
+          <SignupCode key={challenge.resendAt} challenge={challenge} code={code} onChange={setCode} onResend={sendCode} busy={busy} />
+        )}
         {error && <Notice tone="error">{error}</Notice>}
 
         <button type="submit" className="ui-button ui-button-primary tw:w-full" style={{ height: '2.75rem' }} disabled={busy}>
-          Create {ROLE_META[role].label} account
+          {needsCode ? (busy ? 'Sending code…' : 'Email me a sign-up code') : 'Create ' + ROLE_META[role].label + ' account'}
         </button>
       </form>
 

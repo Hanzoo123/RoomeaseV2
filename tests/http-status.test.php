@@ -14,6 +14,8 @@ function check_page($path, $status, $browser = null)
   $actual = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
   check($actual === $status, "$path expected $status, got $actual");
   [$headers, $body] = explode("\r\n\r\n", $response, 2);
+  check(str_contains($headers, "frame-ancestors 'self'") && str_contains($headers, 'X-Content-Type-Options: nosniff')
+    && str_contains($headers, 'Permissions-Policy: camera=()'), 'Missing response hardening');
   if ($status === 503) check(str_contains($headers, 'Retry-After: 300'), "$path missing Retry-After");
   if ($status >= 400) check(str_contains($headers, 'no-store'), "$path error must not be cached");
   check(!str_contains($headers, 'Set-Cookie:'), "$path changed a session cookie");
@@ -45,8 +47,8 @@ echo "PASS HTML and JSON maintenance responses with Retry-After\n";
 
 foreach (['boarder' => 'landlord', 'landlord' => 'boarder'] as $role => $other) {
   $browser = new TestBrowser();
-  $browser->request('POST', '/auth/register', ['role' => $role, 'email' => "status-$role@example.test", 'name' => 'Status Fixture',
-    'phone' => '09171234567', 'password' => 'Fixture#' . bin2hex(random_bytes(10)) . '2'], 201);
+  $browser->register(['role' => $role, 'email' => "status-$role@example.test", 'name' => 'Status Fixture',
+    'phone' => '09171234567', 'password' => 'Fixture#' . bin2hex(random_bytes(10)) . '2']);
   $browser->request('GET', '/missing-endpoint', null, 404);
   $browser->request('GET', '/auth/login', null, 405);
   if ($role === 'boarder') {

@@ -35,13 +35,14 @@ function google_config()
 function google_enabled()
 {
   $config = google_config();
-  return $config['client_id'] !== '' && $config['client_secret'] !== '';
+  return $config['client_id'] !== '' && $config['client_secret'] !== ''
+    && (!is_production() || production_site_url() !== null);
 }
 
 // http(s)://host[:port] this request came to (ngrok and other proxies say https in X-Forwarded-Proto).
 function request_origin()
 {
-  $https = is_https() || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+  $https = roomease_is_https();
   return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 }
 
@@ -55,6 +56,7 @@ function api_path()
 // URIs" of the OAuth client in the Google Cloud console.
 function google_redirect_uri()
 {
+  if (is_production()) return website_url() . 'backend/api/auth/google/callback';
   return env_value('ROOMEASE_GOOGLE_REDIRECT_URI', request_origin() . api_path() . '/auth/google/callback');
 }
 
@@ -62,6 +64,7 @@ function google_redirect_uri()
 // host (the dev server's port differs), else the one next to this API.
 function website_url($candidate = '')
 {
+  if (is_production()) return production_site_url() ?? fail(503, 'Sign-in with Google is temporarily unavailable.');
   $parts = is_string($candidate) ? parse_url($candidate) : false;
   $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? 'localhost')[0]);
   if ($parts && in_array($parts['scheme'] ?? '', ['http', 'https'], true) && strtolower($parts['host'] ?? '') === $host && !isset($parts['user'])) {
@@ -326,9 +329,8 @@ function google_find_account($googleId, $email)
   // Deactivated or removed accounts aren't linked; the callback refuses them.
   if ($account['deleted_at'] || !$account['is_active']) return [$account, null, false];
 
-  // Link it. The old password stops working: sign-up never proved the email was theirs, so
-  // someone else could have registered it with a password they know. The owner can set a
-  // new password with "Forgot password".
+  // Legacy accounts may predate signup verification. Invalidate the old
+  // password on linking. The owner can set a new one with "Forgot password".
   $replacement = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
   db()->beginTransaction();
   $link = db()->prepare('UPDATE users SET google_id = ?, password_hash = ?, updated_by = user_id WHERE user_id = ? AND email = ? AND google_id IS NULL');

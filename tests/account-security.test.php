@@ -4,42 +4,6 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 require_once __DIR__ . '/api-fixture.php';
-const MAIL_CAPTURE = '/tmp/qa-mail';
-
-function parallelResponses($handles)
-{
-  $multi = curl_multi_init();
-  foreach ($handles as $handle) curl_multi_add_handle($multi, $handle);
-  do {
-    check(curl_multi_exec($multi, $active) === CURLM_OK, 'Parallel request failed');
-    if ($active) curl_multi_select($multi);
-  } while ($active);
-  $responses = [];
-  foreach ($handles as $handle) {
-    $responses[] = [
-      curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
-      json_decode(curl_multi_getcontent($handle), true, 512, JSON_THROW_ON_ERROR),
-    ];
-    curl_multi_remove_handle($multi, $handle);
-  }
-  return $responses;
-}
-
-function capturedMessage($to, $subject)
-{
-  $lines = array_reverse(file(MAIL_CAPTURE, FILE_IGNORE_NEW_LINES));
-  foreach ($lines as $line) {
-    [$recipient, $title, $text] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
-    if ($recipient === $to && $title === $subject) return $text;
-  }
-  throw new RuntimeException("Missing test message: $subject");
-}
-
-function codeFor($to, $subject)
-{
-  check(preg_match('/\b[0-9]{6}\b/', capturedMessage($to, $subject), $match) === 1, 'Missing confirmation code');
-  return $match[0];
-}
 
 $suffix = bin2hex(random_bytes(8));
 $email = "before-$suffix@example.test";
@@ -48,7 +12,7 @@ $password = 'Qa!' . bin2hex(random_bytes(16)) . '1';
 $next = $password . 'x';
 $browser = new TestBrowser();
 $boarder = ['name' => 'Test Boarder', 'email' => $email, 'phone' => '09171234567'];
-$browser->request('POST', '/auth/register', $boarder + ['password' => $password, 'role' => 'boarder'], 201);
+$browser->register($boarder + ['password' => $password, 'role' => 'boarder']);
 $boarder['email'] = $newEmail;
 $browser->request('PATCH', '/me', $boarder, 422);
 $browser->request('POST', '/me/email-change', ['email' => $newEmail, 'current' => 'incorrect'], 422);

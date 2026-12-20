@@ -9,6 +9,43 @@ function check($condition, $message)
   if (!$condition) throw new RuntimeException($message);
 }
 
+const MAIL_CAPTURE = '/tmp/qa-mail';
+
+function parallelResponses($handles)
+{
+  $multi = curl_multi_init();
+  foreach ($handles as $handle) curl_multi_add_handle($multi, $handle);
+  do {
+    check(curl_multi_exec($multi, $active) === CURLM_OK, 'Parallel request failed');
+    if ($active) curl_multi_select($multi);
+  } while ($active);
+  $responses = [];
+  foreach ($handles as $handle) {
+    $responses[] = [
+      curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
+      json_decode(curl_multi_getcontent($handle), true, 512, JSON_THROW_ON_ERROR),
+    ];
+    curl_multi_remove_handle($multi, $handle);
+  }
+  return $responses;
+}
+
+function capturedMessage($to, $subject)
+{
+  $lines = array_reverse(file(MAIL_CAPTURE, FILE_IGNORE_NEW_LINES));
+  foreach ($lines as $line) {
+    [$recipient, $title, $text] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+    if ($recipient === $to && $title === $subject) return $text;
+  }
+  throw new RuntimeException("Missing test message: $subject");
+}
+
+function codeFor($to, $subject)
+{
+  check(preg_match('/\b[0-9]{6}\b/', capturedMessage($to, $subject), $match) === 1, 'Missing confirmation code');
+  return $match[0];
+}
+
 final class TestBrowser
 {
   private $handle;
@@ -44,6 +81,19 @@ final class TestBrowser
     check($response['ok'] === ($expected < 400), "$method $path returned an unexpected envelope");
     $this->csrf = $response['data']['csrfToken'] ?? $this->csrf;
     return $response['data'] ?? null;
+  }
+
+  public function signupCode($email)
+  {
+    $response = $this->request('POST', '/auth/register-code', ['email' => $email]);
+    check($response === null, 'Unexpected signup code response');
+    return codeFor($email, 'Confirm your RoomEase signup');
+  }
+
+  public function register($person)
+  {
+    $person['emailCode'] = $this->signupCode($person['email']);
+    return $this->request('POST', '/auth/register', $person, 201);
   }
 
   public function rememberCookie()

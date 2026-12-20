@@ -37,7 +37,7 @@ export default function MapView({ markers = [], onMarkerClick, onMapClick, cente
 
   useEffect(() => {
     const map = L.map(containerRef.current, { center, zoom, scrollWheelZoom: false, zoomControl: true })
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION })
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION, referrerPolicy: 'strict-origin' })
       .on('tileerror', () => setTilesFailed(true))
       .on('tileload', () => setTilesFailed(false))
       .addTo(map)
@@ -94,10 +94,12 @@ export default function MapView({ markers = [], onMarkerClick, onMapClick, cente
     }
 
     // Re-fit only when the set of pins changes, not when one is highlighted.
-    const key = markers.map((marker) => `${marker.id}:${marker.coords}`).join('|')
-    if (fit && key !== fittedKey.current && markers.length) {
+    // The private location dot must not determine the tiles requested.
+    const pins = markers.filter((marker) => marker.kind !== 'me')
+    const key = pins.map((marker) => `${marker.id}:${marker.coords}`).join('|')
+    if (fit && key !== fittedKey.current && pins.length) {
       fittedKey.current = key
-      const coords = markers.map((marker) => marker.coords)
+      const coords = pins.map((marker) => marker.coords)
       // Without animation: leaving the page during a zoom animation makes Leaflet touch the
       // removed map ("Cannot read properties of undefined (reading '_leaflet_pos')").
       fitView.current = () => {

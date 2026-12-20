@@ -44,7 +44,7 @@ function save_avatar_from_data_url($dataUrl)
   if ($bytes === false || strlen($bytes) > AVATAR_MAX_BYTES) return [null, 'That photo is too large. Choose a smaller one.'];
   $type = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
   $size = @getimagesizefromstring($bytes);
-  if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true) || !$size || $size[0] > 6000 || $size[1] > 6000) {
+  if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true) || !$size || $size[0] > 6000 || $size[1] > 6000 || $size[0] * $size[1] > 12000000) {
     return [null, 'That isn’t a photo we can use. Try a JPG or PNG.'];
   }
   $source = @imagecreatefromstring($bytes);

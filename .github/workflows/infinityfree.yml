@@ -19,23 +19,44 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=moderate
       - run: npm run lint
       - run: node --test
       - name: Check PHP syntax and password recovery
         run: |
           find backend/api backend/admin backend/lib -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/password-reset-response.test.php
+          php tests/review-checks.test.php
+          php -l index.php
       - run: npm run build
+      - name: Check deployment contents and disposable database upgrades
+        run: |
+          python3 tests/deploy-manifest.py
+          bash tests/run-tailwind-upgrade.sh
+          bash tests/hosting-apache.sh
+      - name: Check accounts, administrator access and booking privacy
+        run: |
+          bash tests/run-account-security.sh
+          bash tests/admin-security.sh
+      - name: Exercise signup, role dashboards and exports in Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          source "$RUNNER_TEMP/browser/bin/activate"
+          pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          bash tests/run-account-security.sh --signup-ui
+          bash tests/run-workspace-release.sh
       - uses: actions/upload-artifact@v4
         with:
           name: frontend

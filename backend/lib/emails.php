@@ -17,9 +17,14 @@ require_once __DIR__ . '/preferences.php';
 // address people use, e.g. an ngrok or real domain), else the address of this request.
 function site_url($path = '')
 {
-  $base = env_value('ROOMEASE_SITE_URL');
+  $base = is_production() ? production_site_url() : env_value('ROOMEASE_SITE_URL');
+  if ($base === null) {
+    // Never build production email links from request headers.
+    error_log('Decision email skipped. Set ROOMEASE_SITE_URL to the canonical HTTPS address.');
+    return null;
+  }
   if ($base === '') {
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $https = roomease_is_https();
     $folder = preg_replace('#/backend/.*$#', '', str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''));
     $base = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $folder;
   }
@@ -37,6 +42,7 @@ function wants_decision_email(PDO $pdo, array $person, $aboutReservations)
 // message, line breaks kept) and more paragraphs after it, and a button.
 function send_decision_email($to, $firstName, $subject, array $paragraphs, $buttonLabel, $url, $quote = null, array $after = [])
 {
+  if (!$url) return false;
   $quoteText = $quote === null ? '' : "\r\n\r\n" . preg_replace('/^/m', '    ', str_replace("\r", '', $quote));
   $afterText = $after ? "\r\n\r\n" . implode("\r\n\r\n", $after) : '';
   $text = "Hi $firstName,\r\n\r\n" . implode("\r\n\r\n", $paragraphs) . $quoteText . $afterText . "\r\n\r\n$buttonLabel: $url\r\n\r\nRoomEase\r\n";

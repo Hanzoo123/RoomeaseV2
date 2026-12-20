@@ -55,3 +55,6 @@ web=$(docker run --rm -d --network "container:$db" --user "$(id -u):$(id -g)" \
 url="http://$(docker port "$db" 8080/tcp)"
 curl --retry 5 --retry-connrefused -fsS "$url/backend/api/auth/me" -o /dev/null
 python3 tests/workspace-release.py "$url"
+# Use an export marker only in the disposable fixture.
+docker exec "$db" mariadb -uroot roomease -e "UPDATE boarding_houses SET name='+QA Export' ORDER BY boarding_house_id LIMIT 1"
+python3 tests/admin-export.py "$url"

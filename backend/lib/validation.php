@@ -2,10 +2,32 @@
 // Input rules shared by the admin panel and the API. Same rules as the React app
 // (src/data/validation.js) and the PHP version.
 
+// Preserve existing hashes on login. Use the host's native Argon2id when available.
+function account_hash_algorithm()
+{
+  return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+}
+
+function hash_account_password(string $password): string
+{
+  return password_hash($password, account_hash_algorithm());
+}
+
+function account_needs_rehash(string $hash): bool
+{
+  return password_needs_rehash($hash, account_hash_algorithm());
+}
+
 // The password rules a password misses, as words for a message ("a number", …).
 function password_problems($password)
 {
   $problems = [];
+  $maxBytes = account_hash_algorithm() === PASSWORD_BCRYPT ? 72 : 256;
+  if (strlen($password) > $maxBytes) $problems[] = "at most $maxBytes bytes";
+  if (str_contains($password, chr(0))) $problems[] = 'no null characters';
+  if (preg_match('/^(password|qwerty|letmein|welcome|admin|roomease|iloveyou)[^a-z]*$/iD', $password)) {
+    $problems[] = 'a less predictable phrase';
+  }
   if (mb_strlen($password) < 8) $problems[] = '8 or more characters';
   if (!preg_match('/\p{Lu}/u', $password)) $problems[] = 'an uppercase letter';
   if (!preg_match('/\p{Ll}/u', $password)) $problems[] = 'a lowercase letter';

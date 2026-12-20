@@ -2,6 +2,8 @@
 // Accounts: who am I, sign up, sign in, sign out, and "Forgot password".
 
 const ROLE_LABELS = ['boarder' => 'Boarder', 'landlord' => 'Landlord'];
+const SIGNUP_CODE_MINUTES = 10;
+const SIGNUP_MAX_TRIES = 5;
 const RESET_CODE_MINUTES = 10;
 const RESET_MAX_TRIES = 5;
 
@@ -46,10 +48,58 @@ function email_taken($email, $exceptUserId = 0)
   return $stmt->fetchColumn() > 0;
 }
 
-// POST /auth/register { name, email, phone, password, role }: creates the account and signs in.
+// POST /auth/register-code { email }. Check account availability only after
+// confirmation so this endpoint gives the same response for existing addresses.
+function route_register_code()
+{
+  $email = input('email');
+  if (!valid_email($email) || production_demo_account(['email' => $email])) {
+    fail(422, 'Enter your own valid email address.');
+  }
+  reserve_attempt('register', $email, null, 'Too many sign-up code requests. Please wait %d minutes and try again.');
+  $code = (string) random_int(100000, 999999);
+  $minutes = SIGNUP_CODE_MINUTES;
+  $text = "Enter this code in the browser where you started signing up for RoomEase: $code.\r\n\r\n"
+    . "It expires in $minutes minutes. Never share it with anyone.\r\n"
+    . "If you didn't request this code, ignore this email. No account has been created or changed.";
+  if (send_mail($email, 'Confirm your RoomEase signup', $text) !== true) {
+    fail(503, 'We couldn’t send the sign-up code. Please try again later.');
+  }
+  // Only a delivered replacement supersedes this browser's current code.
+  $_SESSION['signup_code'] = [
+    'email' => $email, 'hash' => password_hash($code, PASSWORD_DEFAULT),
+    'expires' => time() + 60 * SIGNUP_CODE_MINUTES, 'remaining' => SIGNUP_MAX_TRIES,
+  ];
+  ok();
+}
+
+function confirm_signup_email($email)
+{
+  // CSRF validation opens the session and holds its lock through the request.
+  $pending = $_SESSION['signup_code'] ?? null;
+  if (!$pending || $pending['email'] !== $email || $pending['expires'] <= time() || !$pending['remaining']) {
+    fail(422, 'Request a new sign-up code for this email address in this browser.');
+  }
+  $code = input('emailCode');
+  if (!preg_match('/^[0-9]{6}$/D', $code)) fail(422, 'Enter the 6-digit sign-up code.');
+  if (!password_verify($code, $pending['hash'])) {
+    if (--$_SESSION['signup_code']['remaining'] === 0) {
+      unset($_SESSION['signup_code']);
+      fail(429, 'Too many incorrect codes. Request a new sign-up code.');
+    }
+    fail(422, 'Incorrect sign-up code. Check the most recent email and try again.');
+  }
+  unset($_SESSION['signup_code']);
+  // Persist consumption before sign-in deletes the old session file. Another
+  // worker may already have it open and be waiting for the session lock.
+  if (!session_write_close() || !session_start()) {
+    fail(503, 'We couldn’t confirm your session. Please request a new sign-up code.');
+  }
+}
+
+// POST /auth/register { name, email, emailCode, phone, password, role }.
 function route_register()
 {
-  fail_throttled('register', client_ip(), 'Too many sign-ups from this network. Please wait %d minutes.');
   [$fields, $person] = validate_person(true);
   $password = body()['password'] ?? '';
   $role = input('role');
@@ -59,13 +109,13 @@ function route_register()
   if (!in_array($role, API_ROLES, true)) $fields['role'] = 'Choose Boarder or Landlord.';
   if ($fields) fail(422, reset($fields), $fields);
 
-  record_try('register', client_ip());
+  confirm_signup_email($person['email']);
   if (email_taken($person['email'])) {
     fail(409, 'An account with this email already exists. Sign in instead.', ['email' => 'This email already has an account.']);
   }
   try {
     db()->prepare('INSERT INTO users (email, password_hash, first_name, last_name, phone_number, role) VALUES (?, ?, ?, ?, ?, ?)')
-      ->execute([$person['email'], password_hash($password, PASSWORD_DEFAULT), $person['first'], $person['last'], $person['phone'], $role]);
+      ->execute([$person['email'], hash_account_password($password), $person['first'], $person['last'], $person['phone'], $role]);
   } catch (PDOException $e) {
     // Two sign-ups with the same email at the same moment.
     if ($e->getCode() === '23000') fail(409, 'An account with this email already exists. Sign in instead.');
@@ -88,7 +138,7 @@ function route_login()
   $password = body()['password'] ?? '';
   $role = input('role');
   if ($email === '' || !is_string($password) || $password === '') fail(422, 'Enter your email and password.');
-  fail_throttled('login', $email, 'Too many wrong tries. Please wait %d minutes and try again.');
+  reserve_attempt('login', $email, null, 'Too many wrong tries. Please wait %d minutes and try again.');
 
   $stmt = db()->prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL LIMIT 1');
   $stmt->execute([$email]);
@@ -96,7 +146,6 @@ function route_login()
   // Check a password even when there's no account, so the answer takes as long either way.
   $hash = $account['password_hash'] ?? '$2y$10$ATdeEpZfCcYF0BEoYT3V.eeFluE/DF55SncJjt9OB2STt5WRZagge';
   if (!password_verify($password, $hash) || !$account || production_demo_account($account)) {
-    record_try('login', $email, $account['user_id'] ?? null);
     fail(401, 'Incorrect email or password.');
   }
   if (!$account['is_active']) {
@@ -111,9 +160,9 @@ function route_login()
   }
 
   clear_tries('login', $email);
-  if (password_needs_rehash($account['password_hash'], PASSWORD_DEFAULT)) {
-    $newHash = password_hash($password, PASSWORD_DEFAULT);
-    $update = db()->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND password_hash = ?');
+  if (!is_demo_account($account) && account_needs_rehash($account['password_hash']) && strlen($password) <= 72) {
+    $newHash = hash_account_password($password);
+    $update = db()->prepare('UPDATE users SET password_hash = ? WHERE user_id = ? AND BINARY password_hash = ?');
     $update->execute([$newHash, $account['user_id'], $account['password_hash']]);
     if (!$update->rowCount()) {
       // Another login or password change won the update. Verify the current credential.
@@ -148,8 +197,7 @@ function route_forgot()
 {
   $email = input('email');
   if (!valid_email($email)) fail(422, 'Enter the email address on your account.');
-  fail_throttled('reset', $email, 'Too many code requests. Please wait %d minutes.');
-  record_try('reset', $email);
+  reserve_attempt('reset', $email, null, 'Too many code requests. Please wait %d minutes.');
 
   // Serialize recovery issuance with changes to this account.
   db()->beginTransaction();
@@ -212,6 +260,7 @@ function route_verify_code()
   $email = input('email');
   $code = input('code');
   if (!preg_match('/^\d{6}$/', $code)) fail(422, 'Enter the 6-digit code.');
+  reserve_attempt('reset_code', $email);
   $reset = latest_reset($email);
   if (!account_can_sign_in($reset) || !$reset['live']) fail(422, 'This code has expired. Request a new one.');
   // Reserve an attempt before the password check, including concurrent requests.
@@ -254,7 +303,7 @@ function route_reset()
     fail(422, 'Your reset session expired. Start again.');
   }
   db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0, updated_by = user_id WHERE user_id = ?')
-    ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
+    ->execute([hash_account_password($password), $row['user_id']]);
   invalidate_password_resets($row['user_id']);
   db()->prepare('DELETE FROM remember_tokens WHERE user_id = ?')->execute([$row['user_id']]);
   db()->commit();

@@ -95,7 +95,6 @@ export default function ReservationDialog({ reservation, listingName, onClose, o
         <div>
           <strong>{reservation.boarder}</strong>
           {reservation.boarderPhone && <small>{reservation.boarderPhone}</small>}
-          {reservation.boarderEmail && <small>{reservation.boarderEmail}</small>}
         </div>
       </div>
       <RequestSummary reservation={reservation}>{listingName}</RequestSummary>
