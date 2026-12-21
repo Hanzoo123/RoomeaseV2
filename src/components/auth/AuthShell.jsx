@@ -42,7 +42,7 @@ export default function AuthShell({ role, children }) {
     <div ref={layout} data-theme={role} className="ui-fluid site auth-site">
       <div className="ui-grid tw:min-h-screen">
         <aside className="tw:lg:w-1/2 tw:hidden tw:lg:block auth-panel">
-          <img src={photo(PANEL_PHOTO[role])} alt="" />
+          <img key={role} src={photo(PANEL_PHOTO[role])} alt="" />
           <div className="shade" />
           <div className="inner">
             <Link to="/" className="site-logo" aria-label="RoomEase home">

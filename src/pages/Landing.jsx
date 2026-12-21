@@ -8,10 +8,12 @@ import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { formatPeso } from '../data/mockData'
 import { homeInventory } from '../data/homeInventory'
+import { freeSlotsOf } from '../data/rooms'
 import { ListingsError, ListingsLoading } from '../components/listings/ListingsStatus'
 import { BannerPhoto, photo } from '../components/site/SiteParts'
 import FeaturedRooms, { ReviewSpotlight } from '../components/site/FeaturedRooms'
 import HeroSearch from '../components/site/HeroSearch'
+import { CountUp } from '../components/ui/CountUp'
 import '../styles/home.css'
 
 function Hero() {
@@ -20,7 +22,10 @@ function Hero() {
     <header ref={banner} className="site-banner home-hero">
       <BannerPhoto image={photo('pages/home-day-night')} dayNight />
       <div className="ui-wrap body">
-        <h1>Find your room in<br /><em>Baybay City</em></h1>
+        <h1>
+          <span className="line-mask"><span className="line-rise">Find your room in</span></span>
+          <span className="line-mask"><span className="line-rise" style={{ '--line-i': 1 }}><em>Baybay City</em></span></span>
+        </h1>
         <p className="lede">Compare rent, room types and open beds in boarding houses near VSU and around town.</p>
         <HeroSearch />
         <nav className="home-shortcuts" aria-label="Quick searches">
@@ -31,6 +36,42 @@ function Hero() {
         </nav>
       </div>
     </header>
+  )
+}
+
+function HomePulse({ open, types, areas }) {
+  const openBeds = open.reduce((total, house) => {
+    const counted = house.roomCounts?.freeSlots
+    if (typeof counted === 'number') return total + counted
+    const rooms = house.roomOptions ?? house.rooms ?? []
+    return total + rooms.reduce((sum, room) => sum + (room.freeSlots ?? freeSlotsOf(room)), 0)
+  }, 0)
+  const rents = types.map(({ rent }) => rent).filter((rent) => rent > 0)
+  const lowestRent = rents.length ? Math.min(...rents) : 0
+
+  return (
+    <section className="ui-wrap home-pulse-wrap" aria-label="Live directory summary">
+      <dl className="home-pulse reveal-stagger">
+        <div>
+          <dt>Open houses</dt>
+          <dd className="stat-num"><CountUp value={open.length} duration={850} /></dd>
+        </div>
+        <div>
+          <dt>Beds available</dt>
+          <dd className="stat-num"><CountUp value={openBeds} duration={950} /></dd>
+        </div>
+        <div>
+          <dt>Areas covered</dt>
+          <dd className="stat-num"><CountUp value={Math.max(1, areas.length)} duration={850} /></dd>
+        </div>
+        {lowestRent > 0 && (
+          <div>
+            <dt>Starting monthly rent</dt>
+            <dd className="stat-num"><CountUp value={lowestRent} format={formatPeso} duration={1050} /></dd>
+          </div>
+        )}
+      </dl>
+    </section>
   )
 }
 
@@ -56,6 +97,7 @@ function RoomTypes({ types }) {
           <Link viewTransition className="home-type" key={name}
             to={`/rooms?roomType=${encodeURIComponent(name)}&available=1&sort=price-asc#room-results`}>
             <img src={photo(typeImages[name])} alt="" />
+            <span className="home-type-arrow" aria-hidden="true"><ArrowUpRight size={16} /></span>
             <strong>{name}</strong>
             <span>{rent > 0 ? `From ${formatPeso(rent)} / month` : 'See available rooms'}</span>
           </Link>
@@ -82,7 +124,7 @@ function Areas({ areas }) {
           </Link>
         ))}
       </div>
-      <Link viewTransition className="home-map" to="/rooms?view=map&available=1#room-results">
+      <Link viewTransition className="home-map reveal-photo" to="/rooms?view=map&available=1#room-results">
         <img src={photo('home/baybay')} alt="" loading="lazy" />
         <span><Map size={17} /> See houses on map</span>
       </Link>
@@ -116,7 +158,7 @@ function Guide({ listings }) {
           <Link viewTransition to="/services">How RoomEase works <ArrowRight size={17} /></Link>
         </div>
         {highlights.length > 0 ? <ReviewSpotlight reviews={highlights} /> :
-          <img alt="" loading="lazy" src={photo('pages/about-story-1')} />}
+          <img className="reveal-photo" alt="" loading="lazy" src={photo('pages/about-story-1')} />}
       </div>
     </section>
   )
@@ -135,6 +177,7 @@ export default function Landing() {
         <div className="home-block ui-wrap"><ListingsLoading className="tw:md:w-1/3" /></div>
       ) : open.length ? (
         <>
+          <HomePulse open={open} types={types} areas={areas} />
           <RoomTypes types={types} />
           <FeaturedRooms listings={open} ratingOf={ratingOf} />
           {open.length > 1 && <Areas areas={areas} />}

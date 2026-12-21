@@ -54,8 +54,12 @@ export function PageBanner({ current, title, accent, lede, image, dayNight = fal
           </span>
         </nav>
         <h1>
-          {title}
-          {accent && <> <em>{accent}</em></>}
+          <span className="line-mask">
+            <span className="line-rise">
+              {title}
+              {accent && <> <em>{accent}</em></>}
+            </span>
+          </span>
         </h1>
         {lede && <p className="lede">{lede}</p>}
         {children}

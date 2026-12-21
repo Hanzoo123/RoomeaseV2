@@ -1,9 +1,9 @@
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BedDouble, ChevronLeft, ChevronRight, MapPin, Quote } from 'lucide-react'
+import { ArrowRight, BedDouble, ChevronLeft, ChevronRight, MapPin, Pause, Play, Quote } from 'lucide-react'
 import { distanceKm, formatDistance, VSU_COORDS } from '../../data/mockData'
 import { listingRoomPath, openBedsLabel } from '../../data/rooms'
-import { prefersReducedMotion, useRoomPhotoTransition } from '../../hooks/useMotion'
+import { prefersReducedMotion, useInView, useRoomPhotoTransition } from '../../hooks/useMotion'
 import { CardHeading, FavoriteButton, MonthlyRent } from '../listings/RoomCard'
 import { useData } from '../../context/DataContext'
 import { Stars } from '../reviews/Stars'
@@ -112,15 +112,46 @@ function FeaturedList({ listings, ratingOf }) {
   )
 }
 
+const QUOTE_MS = 6500
+
 export function ReviewSpotlight({ reviews }) {
+  const [spotRef, inView] = useInView({ threshold: 0.35 })
   const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState(1)
+  const [paused, setPaused] = useState(false)
+  const [holding, setHolding] = useState(false)
   const active = index % reviews.length
-  const change = (step) => setIndex((current) => (current + step + reviews.length) % reviews.length)
+  const running = reviews.length > 1 && inView && !paused && !holding && !prefersReducedMotion()
+
+  const change = (step) => {
+    setDirection(step)
+    setIndex((current) => (current + step + reviews.length) % reviews.length)
+  }
+
+  useEffect(() => {
+    if (!running) return undefined
+    const timer = window.setTimeout(() => {
+      setDirection(1)
+      setIndex((current) => (current + 1) % reviews.length)
+    }, QUOTE_MS)
+    return () => window.clearTimeout(timer)
+  }, [running, active, reviews.length])
 
   return (
-    <aside id="reviews" className="featured-review" aria-label="Boarder reviews">
+    <aside
+      ref={spotRef}
+      id="reviews"
+      className="featured-review"
+      aria-label="Boarder reviews"
+      onPointerEnter={() => setHolding(true)}
+      onPointerLeave={() => setHolding(false)}
+      onFocus={() => setHolding(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHolding(false)
+      }}
+    >
       <Quote className="featured-mark" size={46} fill="currentColor" aria-hidden="true" />
-      <div className="featured-quotes" aria-live="polite" aria-atomic="true">
+      <div className="featured-quotes" data-dir={direction} aria-live={running ? 'off' : 'polite'} aria-atomic="true">
         {reviews.map(({ review, listing }, i) => (
           <figure key={review.id} aria-hidden={i !== active}>
             <blockquote>“{review.comment}”</blockquote>
@@ -133,10 +164,23 @@ export function ReviewSpotlight({ reviews }) {
         ))}
       </div>
       {reviews.length > 1 && (
-        <div className="featured-controls">
-          <button type="button" aria-label="Previous review" onClick={() => change(-1)}><ChevronLeft size={20} /></button>
-          <button type="button" aria-label="Next review" onClick={() => change(1)}><ChevronRight size={20} /></button>
-        </div>
+        <>
+          <div className="featured-controls">
+            <button
+              type="button"
+              aria-label={paused ? 'Resume review rotation' : 'Pause review rotation'}
+              aria-pressed={paused}
+              onClick={() => setPaused((current) => !current)}
+            >
+              {paused ? <Play size={17} /> : <Pause size={17} />}
+            </button>
+            <button type="button" aria-label="Previous review" onClick={() => change(-1)}><ChevronLeft size={20} /></button>
+            <button type="button" aria-label="Next review" onClick={() => change(1)}><ChevronRight size={20} /></button>
+          </div>
+          <div className="featured-review-track" aria-hidden="true">
+            <span key={active} className={running ? 'is-running' : ''} style={{ '--quote-ms': `${QUOTE_MS}ms` }} />
+          </div>
+        </>
       )}
     </aside>
   )

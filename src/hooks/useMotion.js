@@ -35,7 +35,8 @@ export function useSmoothWheel(rootRef) {
   useEffect(() => easeMouseWheel(rootRef.current), [rootRef, key])
 }
 
-const REVEAL = '.reveal, .reveal-stagger > *'
+const REVEAL = '.reveal, .reveal-stagger > *, .reveal-photo'
+const SPOTLIGHT = '.featured-card, .list-card, .home-type, .info-steps > li'
 
 // Observe each item separately so mobile stacks and long result grids appear a row at a time.
 // Content stays fully readable if the observer is unavailable, on initial paint and on Back.
@@ -45,21 +46,51 @@ export function useScrollReveal(rootRef) {
     if (!root || typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) return
 
     const seen = new WeakSet()
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting, boundingClientRect, rootBounds } of entries) {
-        if (!isIntersecting && boundingClientRect.bottom >= 0) continue
-        observer.unobserve(target)
-        // Skip items already high in the viewport after a jump or restored position.
-        if (isIntersecting && rootBounds && boundingClientRect.top > rootBounds.height * .65 && !prefersReducedMotion()) {
-          target.classList.add('is-in')
-        }
+    const pending = new Set()
+    let lastY = window.scrollY
+    let jumpedUntil = 0
+
+    const clearPending = () => {
+      for (const el of pending) el.classList.remove('is-pending')
+      pending.clear()
+    }
+
+    const onScroll = () => {
+      const nowY = window.scrollY
+      if (Math.abs(nowY - lastY) > window.innerHeight * 1.15) {
+        jumpedUntil = performance.now() + 140
       }
-    })
+      lastY = nowY
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let batch = 0
+        for (const { target, isIntersecting, boundingClientRect } of entries) {
+          if (!isIntersecting && boundingClientRect.bottom >= 0) continue
+          target.classList.remove('is-pending')
+          pending.delete(target)
+          observer.unobserve(target)
+          if (isIntersecting && performance.now() > jumpedUntil && !prefersReducedMotion()) {
+            target.style.setProperty('--reveal-i', String(Math.min(batch++, 5)))
+            target.classList.add('is-in')
+          }
+        }
+      },
+      { rootMargin: '0px 0px -5% 0px', threshold: 0.02 },
+    )
 
     const watch = (el) => {
-      if (seen.has(el)) return
+      if (seen.has(el) || prefersReducedMotion()) return
       seen.add(el)
-      if (el.getBoundingClientRect().top >= window.innerHeight) observer.observe(el)
+      const top = el.getBoundingClientRect().top
+      if (top >= window.innerHeight * 0.94) {
+        el.classList.add('is-pending')
+        pending.add(el)
+        observer.observe(el)
+      } else if (top >= window.innerHeight * 0.58 && performance.now() > jumpedUntil) {
+        el.classList.add('is-in')
+      }
     }
     const scan = (node) => {
       if (node.matches(REVEAL)) watch(node)
@@ -71,21 +102,72 @@ export function useScrollReveal(rootRef) {
       for (const record of records) {
         for (const node of record.removedNodes) {
           if (node.nodeType === 1 && !node.isConnected) {
+            pending.delete(node)
             observer.unobserve(node)
-            node.querySelectorAll(REVEAL).forEach((el) => observer.unobserve(el))
+            node.querySelectorAll(REVEAL).forEach((el) => {
+              pending.delete(el)
+              observer.unobserve(el)
+            })
           }
         }
         for (const node of record.addedNodes) if (node.nodeType === 1) scan(node)
       }
     })
+
+    const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onMotionChange = () => {
+      if (prefersReducedMotion()) clearPending()
+    }
+    const rootAttr = new MutationObserver(onMotionChange)
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    reducedMedia.addEventListener('change', onMotionChange)
+    rootAttr.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
     mutations.observe(root, { childList: true, subtree: true })
     scan(root)
     return () => {
+      window.removeEventListener('scroll', onScroll)
+      reducedMedia.removeEventListener('change', onMotionChange)
+      rootAttr.disconnect()
       mutations.disconnect()
       observer.disconnect()
+      clearPending()
     }
   }, [rootRef])
 }
+
+// Tracks fine-pointer coordinates as --spot-x / --spot-y on interactive cards for ambient light hover sheens.
+export function useSpotlightCards(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || typeof window === 'undefined') return undefined
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
+    if (!fine.matches || prefersReducedMotion()) return undefined
+
+    let frame = 0
+    let latest = null
+    const paint = () => {
+      frame = 0
+      if (!latest || prefersReducedMotion()) return
+      const { card, x, y } = latest
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--spot-x', `${(x - rect.left).toFixed(1)}px`)
+      card.style.setProperty('--spot-y', `${(y - rect.top).toFixed(1)}px`)
+    }
+    const onMove = (event) => {
+      const card = event.target.closest?.(SPOTLIGHT)
+      if (!card) return
+      latest = { card, x: event.clientX, y: event.clientY }
+      if (!frame) frame = requestAnimationFrame(paint)
+    }
+    root.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      root.removeEventListener('pointermove', onMove)
+      cancelAnimationFrame(frame)
+    }
+  }, [rootRef])
+}
+
 
 // Slides a banner's photo down slowly as the page scrolls up, so it trails the text. Sets --shift
 // on the banner; the stylesheet turns that into a transform. Only runs while the banner is on screen.

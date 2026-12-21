@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Mail, MapPin, Menu, Search, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Logo from '../ui/Logo'
-import { useScrolledPast } from '../../hooks/useMotion'
+import { prefersReducedMotion, useScrolledPast } from '../../hooks/useMotion'
 import useHeaderMenu from '../../hooks/useHeaderMenu'
 import { ThemeToggle } from '../ui/feedback'
 
@@ -22,11 +22,27 @@ export default function SiteHeader({ overlay }) {
   const { open, triggerRef, menuRef, close, toggle } = useHeaderMenu('(min-width: 1200px)')
   // Keep the same navigation mounted as it settles into the floating bar.
   const stuck = useScrolledPast(48)
+  const navRef = useRef(null)
   const [intro, setIntro] = useState(true)
   useEffect(() => {
     const timer = window.setTimeout(() => setIntro(false), 2400)
     return () => window.clearTimeout(timer)
   }, [])
+
+  function moveNavHighlight(target) {
+    const list = navRef.current
+    const link = target?.closest?.('a')
+    if (!list || !link || !list.contains(link) || prefersReducedMotion()) return
+    const listRect = list.getBoundingClientRect()
+    const linkRect = link.getBoundingClientRect()
+    list.style.setProperty('--nav-pill-x', `${(linkRect.left - listRect.left - 12).toFixed(1)}px`)
+    list.style.setProperty('--nav-pill-w', `${(linkRect.width + 24).toFixed(1)}px`)
+    list.style.setProperty('--nav-pill-o', '1')
+  }
+
+  function hideNavHighlight() {
+    navRef.current?.style.setProperty('--nav-pill-o', '0')
+  }
 
   return (
     <header className={`site-header ${overlay ? 'is-overlay' : 'is-solid'} ${stuck ? 'is-stuck' : ''}`}>
@@ -64,7 +80,16 @@ export default function SiteHeader({ overlay }) {
           </Link>
 
           <nav aria-label="Main" className="tw:hidden tw:xl:block tw:mx-auto">
-            <ul className="site-nav">
+            <ul
+              ref={navRef}
+              className="site-nav"
+              onPointerOver={(event) => moveNavHighlight(event.target)}
+              onPointerLeave={hideNavHighlight}
+              onFocus={(event) => moveNavHighlight(event.target)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) hideNavHighlight()
+              }}
+            >
               {SITE_NAV.map(({ to, label, end }) => (
                 <li key={to}>
                   <NavLink viewTransition to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
