@@ -36,7 +36,7 @@ export function useSmoothWheel(rootRef) {
 }
 
 const REVEAL = '.reveal, .reveal-stagger > *, .reveal-photo'
-const SPOTLIGHT = '.featured-card, .list-card, .home-type, .info-steps > li'
+const SPOTLIGHT = '.featured-card, .list-card, .home-type, .home-step-card, .info-steps > li'
 
 // Observe each item separately so mobile stacks and long result grids appear a row at a time.
 // Content stays fully readable if the observer is unavailable, on initial paint and on Back.
@@ -81,7 +81,7 @@ export function useScrollReveal(rootRef) {
     )
 
     const watch = (el) => {
-      if (seen.has(el) || prefersReducedMotion()) return
+      if (seen.has(el) || prefersReducedMotion() || el.closest('[hidden]')) return
       seen.add(el)
       const top = el.getBoundingClientRect().top
       if (top >= window.innerHeight * 0.94) {
@@ -92,23 +92,32 @@ export function useScrollReveal(rootRef) {
         el.classList.add('is-in')
       }
     }
+    const release = (node) => {
+      if (node.matches?.(REVEAL)) {
+        node.classList.remove('is-pending')
+        pending.delete(node)
+        observer.unobserve(node)
+      }
+      node.querySelectorAll?.(REVEAL).forEach((el) => {
+        el.classList.remove('is-pending')
+        pending.delete(el)
+        observer.unobserve(el)
+      })
+    }
     const scan = (node) => {
       if (node.matches(REVEAL)) watch(node)
       node.querySelectorAll(REVEAL).forEach(watch)
     }
 
-    // Lazy routes and API responses can insert or remove cards after the first paint.
+    // Lazy routes and API responses can insert, remove, or hide elements after the first paint.
     const mutations = new MutationObserver((records) => {
       for (const record of records) {
+        if (record.type === 'attributes') {
+          if (record.target.hasAttribute('hidden')) release(record.target)
+          continue
+        }
         for (const node of record.removedNodes) {
-          if (node.nodeType === 1 && !node.isConnected) {
-            pending.delete(node)
-            observer.unobserve(node)
-            node.querySelectorAll(REVEAL).forEach((el) => {
-              pending.delete(el)
-              observer.unobserve(el)
-            })
-          }
+          if (node.nodeType === 1 && !node.isConnected) release(node)
         }
         for (const node of record.addedNodes) if (node.nodeType === 1) scan(node)
       }
@@ -123,7 +132,7 @@ export function useScrollReveal(rootRef) {
     window.addEventListener('scroll', onScroll, { passive: true })
     reducedMedia.addEventListener('change', onMotionChange)
     rootAttr.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
-    mutations.observe(root, { childList: true, subtree: true })
+    mutations.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] })
     scan(root)
     return () => {
       window.removeEventListener('scroll', onScroll)

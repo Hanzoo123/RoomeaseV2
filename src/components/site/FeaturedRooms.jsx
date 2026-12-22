@@ -190,12 +190,18 @@ export default function FeaturedRooms({ listings, ratingOf }) {
   const picks = listings.slice(0, 3)
   const rated = listings.length >= 3 && picks.every((listing) => ratingOf(listing.id).count > 0)
   return (
-    <section id="rooms" className="home-block ui-wrap featured-rooms" aria-labelledby="featured-heading">
-      <div className="home-heading reveal">
-        <h2 id="featured-heading">{rated ? 'Top-rated houses' : 'Available now'}</h2>
-        <Link viewTransition={!prefersReducedMotion()} to="/rooms?available=1&sort=rating#room-results">View all <ArrowRight size={18} /></Link>
+    <section id="rooms" className="home-band home-band--tinted featured-rooms" aria-labelledby="featured-heading">
+      <div className="ui-wrap">
+        <div className="home-heading reveal">
+          <div className="home-heading-copy">
+            <span className="home-eyebrow">Featured stays</span>
+            <h2 id="featured-heading">{rated ? 'Top-rated houses' : 'Available now'}</h2>
+            <p className="home-subhead">Approved boarding houses with open beds, clear monthly rates and boarder ratings.</p>
+          </div>
+          <Link viewTransition={!prefersReducedMotion()} to="/rooms?available=1&sort=rating#room-results">View all <ArrowRight size={18} aria-hidden="true" /></Link>
+        </div>
+        <FeaturedList listings={picks} ratingOf={ratingOf} />
       </div>
-      <FeaturedList listings={picks} ratingOf={ratingOf} />
     </section>
   )
 }

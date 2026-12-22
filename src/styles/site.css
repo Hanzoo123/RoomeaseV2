@@ -1068,6 +1068,9 @@ dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
   html:not([data-motion="reduced"]) .home-shortcuts > :nth-child(2) { animation-delay: 0.36s; }
   html:not([data-motion="reduced"]) .home-shortcuts > :nth-child(3) { animation-delay: 0.41s; }
   html:not([data-motion="reduced"]) .home-shortcuts > :nth-child(4) { animation-delay: 0.46s; }
+  html:not([data-motion="reduced"]) .home-trust {
+    animation: hero-fade-up 0.58s var(--ease-out-expo) 0.48s backwards;
+  }
 
   /* Below-the-fold scroll reveals: pre-armed only while IntersectionObserver watches them */
   html:not([data-motion="reduced"]) :is(.reveal, .reveal-stagger > *).is-pending:not(:focus-within, :target) {
@@ -1106,18 +1109,18 @@ dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
 
   /* Fine-pointer elevation, directional icon glide & ambient card spotlight */
   @media (hover: hover) and (pointer: fine) {
-    .landing :is(.home-type, .featured-card, .list-card, .home-map) {
+    .landing :is(.home-type, .featured-card, .list-card, .home-map, .home-step-card) {
       transition: translate .36s var(--ease-out-expo), box-shadow .36s var(--ease-out-expo), border-color .24s ease;
     }
-    .landing :is(.home-type, .featured-card, .list-card, .home-map):hover {
+    .landing :is(.home-type, .featured-card, .list-card, .home-map, .home-step-card):hover {
       translate: 0 -4px;
       box-shadow: 0 16px 36px -8px rgb(5 25 55 / 16%);
     }
-    .landing :is(.featured-card, .list-card):hover {
+    .landing :is(.featured-card, .list-card, .home-step-card):hover {
       border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
     }
 
-    :is(.featured-card, .list-card, .info-steps > li)::after {
+    :is(.featured-card, .list-card, .home-step-card, .info-steps > li)::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -1131,14 +1134,14 @@ dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
       );
       transition: opacity 280ms ease;
     }
-    [data-mode="dark"] :is(.featured-card, .list-card, .info-steps > li)::after {
+    [data-mode="dark"] :is(.featured-card, .list-card, .home-step-card, .info-steps > li)::after {
       background: radial-gradient(
         380px circle at var(--spot-x, 50%) var(--spot-y, 50%),
         rgba(var(--accent-light-rgb), 0.11),
         transparent 68%
       );
     }
-    :is(.featured-card, .list-card, .info-steps > li):hover::after {
+    :is(.featured-card, .list-card, .home-step-card, .info-steps > li):hover::after {
       opacity: 1;
     }
 
@@ -1161,10 +1164,10 @@ dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
       opacity: 1;
     }
 
-    .landing :is(.home-heading a, .home-area, .info-type, .support-options a) svg:last-child {
+    .landing :is(.home-heading a, .home-step-link, .home-inline-link, .home-area, .info-type, .support-options a) svg:last-child {
       transition: translate .28s var(--ease-out-expo);
     }
-    .landing :is(.home-heading a, .home-area, .info-type, .support-options a):hover svg:last-child {
+    .landing :is(.home-heading a, .home-step-link, .home-inline-link, .home-area, .info-type, .support-options a):hover svg:last-child {
       translate: 4px 0;
     }
   }

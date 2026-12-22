@@ -43,12 +43,26 @@ def check_animated(browser, base):
     page.mouse.move(box["x"] + 60, box["y"] + 50)
     page.wait_for_function("() => document.querySelector('.featured-card').style.getPropertyValue('--spot-x') !== ''")
 
+    step_card = page.locator(".home-step-card").first
+    step_card.scroll_into_view_if_needed()
+    step_box = step_card.bounding_box()
+    page.mouse.move(step_box["x"] + 60, step_box["y"] + 50)
+    page.wait_for_function("() => document.querySelector('.home-step-card').style.getPropertyValue('--spot-x') !== ''")
+
     # Scroll through the page and verify below-the-fold reveals fire and leave zero pending items.
-    for step in range(1, 7):
-        page.evaluate(f"window.scrollTo(0, document.body.scrollHeight * {step} / 6)")
+    for step in range(1, 9):
+        page.evaluate(f"window.scrollTo(0, document.body.scrollHeight * {step} / 8)")
         page.wait_for_timeout(120)
     assert page.locator(".is-pending").count() == 0
     assert page.locator(".is-in").count() > 0
+
+    # Landing FAQ accordion toggles aria-expanded and reveals answer cleanly.
+    faq_buttons = page.locator("#home-faq .home-faq-item button")
+    expect(faq_buttons.nth(0)).to_have_attribute("aria-expanded", "true")
+    expect(faq_buttons.nth(1)).to_have_attribute("aria-expanded", "false")
+    faq_buttons.nth(1).click()
+    expect(faq_buttons.nth(1)).to_have_attribute("aria-expanded", "true")
+    expect(faq_buttons.nth(0)).to_have_attribute("aria-expanded", "false")
 
     # ReviewSpotlight directional controls and WCAG 2.2.2 pause toggle.
     reviews = page.locator("#reviews")
