@@ -49,12 +49,22 @@ def check_animated(browser, base):
     page.mouse.move(step_box["x"] + 60, step_box["y"] + 50)
     page.wait_for_function("() => document.querySelector('.home-step-card').style.getPropertyValue('--spot-x') !== ''")
 
+    benefit_card = page.locator(".home-benefit-card").first
+    benefit_card.scroll_into_view_if_needed()
+    benefit_box = benefit_card.bounding_box()
+    page.mouse.move(benefit_box["x"] + 50, benefit_box["y"] + 40)
+    page.wait_for_function("() => document.querySelector('.home-benefit-card').style.getPropertyValue('--spot-x') !== ''")
+
     # Scroll through the page and verify below-the-fold reveals fire and leave zero pending items.
-    for step in range(1, 9):
-        page.evaluate(f"window.scrollTo(0, document.body.scrollHeight * {step} / 8)")
+    for step in range(1, 13):
+        page.evaluate(f"window.scrollTo(0, document.body.scrollHeight * {step} / 12)")
         page.wait_for_timeout(120)
     assert page.locator(".is-pending").count() == 0
     assert page.locator(".is-in").count() > 0
+    expect(page.locator("#why-roomease")).to_be_visible()
+    expect(page.locator("#reinforce")).to_be_visible()
+    expect(page.locator("#boarder-reviews .home-story-card").first).to_be_visible()
+    expect(page.locator("#for-landlords")).to_be_visible()
 
     # Landing FAQ accordion toggles aria-expanded and reveals answer cleanly.
     faq_buttons = page.locator("#home-faq .home-faq-item button")

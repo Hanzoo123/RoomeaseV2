@@ -36,7 +36,7 @@ export function useSmoothWheel(rootRef) {
 }
 
 const REVEAL = '.reveal, .reveal-stagger > *, .reveal-photo'
-const SPOTLIGHT = '.featured-card, .list-card, .home-type, .home-step-card, .info-steps > li'
+const SPOTLIGHT = '.featured-card, .list-card, .home-type, .home-step-card, .home-benefit-card, .home-story-card, .info-steps > li'
 
 // Observe each item separately so mobile stacks and long result grids appear a row at a time.
 // Content stays fully readable if the observer is unavailable, on initial paint and on Back.

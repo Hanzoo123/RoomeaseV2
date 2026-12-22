@@ -1109,18 +1109,18 @@ dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
 
   /* Fine-pointer elevation, directional icon glide & ambient card spotlight */
   @media (hover: hover) and (pointer: fine) {
-    .landing :is(.home-type, .featured-card, .list-card, .home-map, .home-step-card) {
+    .landing :is(.home-type, .featured-card, .list-card, .home-map, .home-step-card, .home-benefit-card, .home-story-card) {
       transition: translate .36s var(--ease-out-expo), box-shadow .36s var(--ease-out-expo), border-color .24s ease;
     }
-    .landing :is(.home-type, .featured-card, .list-card, .home-map, .home-step-card):hover {
+    .landing :is(.home-type, .featured-card, .list-card, .home-map, .home-step-card, .home-benefit-card, .home-story-card):hover {
       translate: 0 -4px;
       box-shadow: 0 16px 36px -8px rgb(5 25 55 / 16%);
     }
-    .landing :is(.featured-card, .list-card, .home-step-card):hover {
+    .landing :is(.featured-card, .list-card, .home-step-card, .home-benefit-card, .home-story-card):hover {
       border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
     }
 
-    :is(.featured-card, .list-card, .home-step-card, .info-steps > li)::after {
+    :is(.featured-card, .list-card, .home-step-card, .home-benefit-card, .home-story-card, .info-steps > li)::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -1134,14 +1134,14 @@ dialog.app-drawer::backdrop { background: rgb(0 0 0 / 50%); }
       );
       transition: opacity 280ms ease;
     }
-    [data-mode="dark"] :is(.featured-card, .list-card, .home-step-card, .info-steps > li)::after {
+    [data-mode="dark"] :is(.featured-card, .list-card, .home-step-card, .home-benefit-card, .home-story-card, .info-steps > li)::after {
       background: radial-gradient(
         380px circle at var(--spot-x, 50%) var(--spot-y, 50%),
         rgba(var(--accent-light-rgb), 0.11),
         transparent 68%
       );
     }
-    :is(.featured-card, .list-card, .home-step-card, .info-steps > li):hover::after {
+    :is(.featured-card, .list-card, .home-step-card, .home-benefit-card, .home-story-card, .info-steps > li):hover::after {
       opacity: 1;
     }
 
