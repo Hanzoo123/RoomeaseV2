@@ -56,7 +56,7 @@ export default function SiteHeader({ overlay }) {
                     <Mail size={16} aria-hidden="true" />
                     hello@roomease.ph
                   </a>
-                  <span className="tw:inline-flex tw:items-center tw:gap-2 tw:hidden tw:sm:inline-flex">
+                  <span className="tw:items-center tw:gap-2 tw:hidden tw:sm:inline-flex">
                     <MapPin size={16} aria-hidden="true" />
                     Baybay City, Leyte
                   </span>
