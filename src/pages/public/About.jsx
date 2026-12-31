@@ -80,11 +80,11 @@ export default function About() {
             <p>We built RoomEase so you can check rent, compare houses and ask the landlord questions before heading out for a visit.</p>
             <PillLink to="/rooms?available=1#room-results" arrow>Find an open room</PillLink>
           </div>
-          <img src={photo('home/baybay')} alt="" loading="lazy" />
+          <img className="reveal-photo" src={photo('home/baybay')} alt="" loading="lazy" />
         </section>
         <HowItWorks />
         <section className="info-panel reveal">
-          <img src={photo('pages/about-story-2')} alt="" loading="lazy" />
+          <img className="reveal-photo" src={photo('pages/about-story-2')} alt="" loading="lazy" />
           <div>
             <h2>What listing approval means</h2>
             <p>RoomEase administrators review new listings before they appear in the directory. Landlords provide the photos, prices, house rules and availability.</p>
@@ -93,7 +93,7 @@ export default function About() {
           </div>
         </section>
         <section>
-          <h2>The RoomEase team</h2>
+          <h2 className="reveal">The RoomEase team</h2>
           <ul className="info-team reveal-stagger">
             {TEAM.map((name) => {
               const words = name.split(' ')

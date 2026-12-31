@@ -43,7 +43,12 @@ More landlords for testing: `rosa@roomease.ph` and `ramon@roomease.ph` (password
 
 If you change anything in `src/`, run `npm run build` to update `dist/`; WAMP then shows the new version.
 
-**Updating an existing database?** Run `php backend/tools/upgrade-room-options.php` from the project folder before serving the updated app. On WAMP, use the PHP executable from your WAMP PHP folder if `php` is unavailable on your PATH. This adds nullable room fields for availability confirmation and move-in costs and keeps your data. The tool can be run again safely. A fresh import already includes these fields. Reimporting `database/roomease.sql` replaces existing data.
+**Updating an existing database from the previous main branch?** Export and verify a backup first.
+In phpMyAdmin, select your existing RoomEase database and import **[upgrade-tailwind.sql](database/upgrade-tailwind.sql)**.
+It adds any missing room availability and move-in fields, plus the tables for reservation prices and appearance preferences.
+The final checks should show four room fields and two tables. It is safe to repeat the upgrade.
+Existing reservations keep their history without inventing a past quote. The older room-only upgrade does not install the two tables.
+Do **not** import the full `database/roomease.sql` on a live system. It replaces existing data.
 
 ### Email (Gmail): reset codes and decisions
 
@@ -120,6 +125,40 @@ Before other people use RoomEase (on your network, through ngrok, or on a host),
 `.env`, `backend/tools/`, `backend/logs/` and `backend/backups/` can't be opened from a browser, and the site sends basic security headers and shows no folder listings (`.htaccess`).
 
 See the [security checklist](docs/security-checklist.md) for the security review findings and verification steps.
+
+### InfinityFree deployment
+
+The **RoomEase InfinityFree** workflow tests and builds pushes to `main` on GitHub Actions.
+It expects an existing HTTPS installation with the root `index.php`, `dist/index.html`,
+`backend/api`, `backend/admin` and `backend/lib` in place.
+
+1. Under **Settings → Secrets and variables → Actions**, set repository secrets
+   `FTP_SERVER` (hostname only), `FTP_USERNAME` and `FTP_PASSWORD`. Set the repository variable
+   `FTP_SITE_ROOT` to the site's absolute FTP folder, such as `/htdocs`.
+2. Back up the site. In **Actions → RoomEase InfinityFree → Run workflow**, select `main`
+   and leave upload unchecked to test the FTPS connection and folders without writing.
+3. Run again with upload checked for a one-time release. Set the repository variable
+   `AUTO_DEPLOY` to `true` to publish successful builds automatically. Set it to `false` to pause.
+4. Check the **deploy** job for upload success. Verify sign-in, listings and the admin dashboard.
+
+FTPS updates files in place. It publishes the built assets, API, shared libraries, admin application
+and `page-routes.json` before `dist/index.html` and the root `index.php`. It leaves both config folders,
+`.env`, uploads, logs, tools and backups alone. It replaces root `.htaccess` only if it matches the
+unmodified rules from `6328c95`. If the deploy job warns about custom or unreadable rules, compare
+the dotted HTML URL fallback in [the current rules](.htaccess) with your host’s rules before merging it manually.
+If interrupted, rerun the latest release. Review obsolete files manually because the workflow never deletes them.
+
+**Database and rollback for the Tailwind release**
+
+- FTPS does not run SQL. Apply the [upgrade](database/upgrade-tailwind.sql) separately and verify the results.
+  On the site, save and reload an appearance setting, check an existing reservation and open a listing directly.
+- To check the upgrade locally with Docker and the original Git history, run `bash tests/run-tailwind-upgrade.sh`.
+  After building, run `python3 tests/deploy-manifest.py` for an offline upload simulation.
+- The branch `backup/main-before-shaddesign445-6328c95` preserves the previous application code.
+  For an immediate rollback of this merge, revert the merge with `git revert -m 1 <merge-commit>`
+  on a branch from main, test and release it. The old uploader skips root files, so restore
+  the earlier root `index.php` and any changed rewrite rules from the pre-release site backup too.
+  Keep the additive database changes in place. Restoring an older database can discard newer bookings.
 
 ### Error pages and maintenance
 

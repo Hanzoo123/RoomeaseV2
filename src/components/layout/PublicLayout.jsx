@@ -1,7 +1,7 @@
 import { Suspense, useRef } from 'react'
 import { Outlet, useLocation, useMatch } from 'react-router-dom'
 import { PUBLIC_PATHS, SitePathsProvider } from '../../context/SitePaths'
-import { useScrollReveal, useSmoothWheel } from '../../hooks/useMotion'
+import { useScrollReveal, useSmoothWheel, useSpotlightCards } from '../../hooks/useMotion'
 import { useScrollRestoration } from '../../hooks/useScrollRestoration'
 import { CompareBar, useCompareBarVisible } from '../listings/CompareControls'
 import RoomsBanner from '../site/RoomsBanner'
@@ -24,6 +24,7 @@ export default function PublicLayout() {
   const layout = useRef(null)
   useSmoothWheel(layout)
   useScrollReveal(layout)
+  useSpotlightCards(layout)
 
   // New page: top (or its #section); Back: where you were.
   useScrollRestoration()

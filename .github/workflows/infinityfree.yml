@@ -1,0 +1,66 @@
+name: RoomEase InfinityFree
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload frontend, PHP API, shared libraries and admin dashboard
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+concurrency:
+  group: infinityfree-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: node --test
+      - name: Check PHP syntax and password recovery
+        run: |
+          find backend/api backend/admin backend/lib -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/password-reset-response.test.php
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend
+          path: built-frontend
+      - name: Check InfinityFree and deploy over FTPS when enabled
+        env:
+          HOST: ${{ secrets.FTP_SERVER }}
+          USERNAME: ${{ secrets.FTP_USERNAME }}
+          PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          ROOT: ${{ vars.FTP_SITE_ROOT }}
+          UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+        run: python3 .github/deploy.py

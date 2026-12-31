@@ -20,7 +20,7 @@ function RoomGuide() {
 
   return (
     <section id="room-types" className="info-split reveal-stagger">
-      <img src={photo('home/double-sharing')} alt="" loading="lazy" />
+      <img className="reveal-photo" src={photo('home/double-sharing')} alt="" loading="lazy" />
       <div>
         <h2>Compare room types</h2>
         <p>Starting rents reflect rooms with open beds. Ask the landlord whether the price covers one bed or the entire room.</p>
@@ -56,7 +56,7 @@ export default function Services() {
       />
       <div className="ui-wrap info-page">
         <section>
-          <h2>How to find a room</h2>
+          <h2 className="reveal">How to find a room</h2>
           <ol className="info-steps reveal-stagger">
             <li>
               <MapPin aria-hidden="true" />
@@ -90,7 +90,7 @@ export default function Services() {
             {user?.role === 'landlord' && <PillLink to="/landlord/listings" arrow>Manage listings</PillLink>}
             {user?.role === 'boarder' && <ArrowLink to="/contact">Ask about listing a property</ArrowLink>}
           </div>
-          <img src={photo('pages/about-story-1')} alt="" loading="lazy" />
+          <img className="reveal-photo" src={photo('pages/about-story-1')} alt="" loading="lazy" />
         </section>
       </div>
     </>

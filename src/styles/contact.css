@@ -44,6 +44,7 @@
 .support-options h3 { margin: 0; font-weight: 650; font-size: 1.05rem; line-height: 1.45; }
 .support-options p { font-size: .95rem; margin: .3rem 0; }
 .support-options a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: .45rem;
@@ -54,7 +55,22 @@
   text-decoration: none;
 }
 .support-options a:has(+ a) { margin-right: 1.2rem; }
-.support-options a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.support-options a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  pointer-events: none;
+}
+.support-options a:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
 .support-faq {
   margin-top: var(--support-gap);
   padding-top: var(--support-gap);
@@ -88,8 +104,12 @@
 .support-answer p::after { content: ""; display: block; height: 1.35rem; }
 .support-answer[aria-hidden="true"] { grid-template-rows: 0fr; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .support-answer { transition: grid-template-rows .25s ease, opacity .2s ease; }
-  .support-question button svg { transition: transform .25s ease; }
+  .support-options a::after { transition: transform .28s var(--ease-out-expo); }
+  .support-options > div > svg { transition: translate .26s var(--ease-out-expo), scale .26s var(--ease-out-expo); }
+  .support-options > div:hover > svg { translate: 0 -2px; scale: 1.08; }
+  .support-question button { transition: color .18s ease; }
+  .support-answer { transition: grid-template-rows .36s var(--ease-out-expo), opacity .26s ease; }
+  .support-question button svg { transition: transform .34s var(--ease-out-expo); }
 }
 @media (max-width: 991.98px) {
   .support-main, .support-faq { grid-template-columns: minmax(0, 1fr); }
